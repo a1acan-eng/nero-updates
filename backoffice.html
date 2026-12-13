@@ -359,7 +359,7 @@ function dishes(){
   <label class="pill" style="margin:0"><input type="checkbox" id="fdel" ${F.del?'checked':''}> удалённые</label><span style="flex:1"></span><button class="btn" data-act="newDish">Создать позицию</button>`)}
  <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th class="hide-s">Категория</th><th class="num">Цена</th><th class="hide-s">Метод списания</th><th>Состав</th><th></th></tr></thead><tbody>
  ${list.map(p=>{const iss=dishIssues(p);const sz=p.sizes[0]?.id||'';const c=costOf(p,sz);
-  return `<tr><td class="id">${p.id.slice(1)}</td><td><b>${esc(p.n)}</b> <span class="u">(${uS(p.u)})</span>${netTag(p)}${p.del?' <span class="tag bad">удалено</span>':''}<br><span class="u">${p.sizes.map(s=>s.code+' '+(s.vol??'')).join(' · ')||'без размеров'}</span>${iss.map(t=>` <span class="tag w">${t}</span>`).join('')}
+  return `<tr><td class="id">${p.id.slice(1)}</td><td><b>${esc(p.n)}</b> <span class="u">(${uS(p.u)})</span>${netTag(p)}${p.del?' <span class="tag bad">удалено</span>':''}${p.season?` <span class="tag">${esc(p.season)}</span>`:''}${p.note?` <span class="tag w">${esc(p.note)}</span>`:''}<br><span class="u">${p.sizes.map(s=>s.code+' '+(s.vol??'')).join(' · ')||'без размеров'}</span>${iss.map(t=>` <span class="tag w">${t}</span>`).join('')}
   ${F.open[p.id]?compBlock(p):''}</td>
   <td class="hide-s">${esc(catN(p.cat))||'<span class="tag w">—</span>'}</td><td class="num">${so(p.price)} сум</td><td class="hide-s">${WO[p.wo]}</td>
   <td><button class="lnk" data-act="comp" data-id="${p.id}">${F.open[p.id]?'Скрыть':'Показать'}</button></td>
@@ -550,7 +550,7 @@ function ing(){
  $('#main').innerHTML=`<h1 class="h">Ингредиенты</h1><p class="sub">Всё, что лежит на складе: молоко, зерно, стаканы, сиропы. У каждого — единица, в которой его считают на складе; в этой же единице пишется расход в техкартах и модификаторах.</p>${lockBanner()}
  ${filterBar('ingredient','Поиск по названию ингредиента',`<span style="flex:1"></span><button class="btn2" data-act="goImport">Загрузить из Excel</button><button class="btn" data-act="newIng">Создать ингредиент</button>`)}
  <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th>Группа</th><th class="num">Цена за ед.</th><th class="num hide-s">Где используется</th><th></th></tr></thead><tbody>
- ${list.map(x=>`<tr><td class="id">${x.id.slice(1)}</td><td><b>${esc(x.n)}</b> <span class="u">(${uS(x.u)})</span>${netTag(x)}</td><td>${esc(catN(x.cat))||'—'}</td><td class="num">${x.price?so(x.price)+' сум/'+uS(x.u):'<span class="tag w">нет цены</span>'}</td><td class="num hide-s">${usesIng(x.id).length} блюд</td>
+ ${list.map(x=>`<tr><td class="id">${x.id.slice(1)}</td><td><b>${esc(x.n)}</b> <span class="u">(${uS(x.u)})</span>${netTag(x)}${x.keep?`<br><span class="u">хранение: ${esc(x.keep)}</span>`:''}</td><td>${esc(catN(x.cat))||'—'}</td><td class="num">${x.price?so(x.price)+' сум/'+uS(x.u):'<span class="tag w">нет цены</span>'}</td><td class="num hide-s">${usesIng(x.id).length} блюд</td>
   <td class="num"><button class="btn2" data-act="ingE" data-id="${x.id}">${canEdit(x)?'Ред.':'Просм.'}</button></td></tr>`).join('')||`<tr><td colspan="6" class="empty">Ничего не найдено</td></tr>`}</tbody></table></div>`;
  bindFilter(ing);
 }
@@ -578,7 +578,7 @@ function semis(){
  $('#main').innerHTML=`<h1 class="h">Полуфабрикаты</h1><p class="sub">То, что бар готовит заранее: сиропы, заготовки. Состав пишется на 1 единицу выпуска. На складе полуфабрикат приходит актом приготовления (этап «Склад»), а продажа списывает уже его, а не сырьё.</p>${lockBanner()}
  <div class="bar"><span style="flex:1"></span><button class="btn" data-act="newSemi">Создать полуфабрикат</button></div>
  <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th>Состав на 1 ед.</th><th class="num">Себестоимость ед.</th><th></th></tr></thead><tbody>
- ${D.semis.map(s=>{const u=unitPrice({k:'semi',id:s.id});return `<tr><td class="id">${s.id.slice(1)}</td><td><b>${esc(s.n)}</b> <span class="u">(${uS(s.u)})</span>${netTag(s)}</td><td>${s.tk.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}`).join(', ')||'<span class="tag w">нет состава</span>'}</td><td class="num">${u.p!==undefined?so(u.p)+' сум':'—'}</td><td class="num"><button class="btn2" data-act="semi" data-id="${s.id}">${canEdit(s)?'Ред.':'Просм.'}</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Полуфабрикатов нет</td></tr>'}</tbody></table></div>`;
+ ${D.semis.map(s=>{const u=unitPrice({k:'semi',id:s.id});return `<tr><td class="id">${s.id.slice(1)}</td><td><b>${esc(s.n)}</b> <span class="u">(${uS(s.u)})</span>${netTag(s)}${s.keep?`<br><span class="u">хранение: ${esc(s.keep)}</span>`:''}${s.note?`<br><span class="u">${esc(s.note)}</span>`:''}</td><td>${s.tk.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}`).join(', ')||'<span class="tag w">нет состава</span>'}</td><td class="num">${u.p!==undefined?so(u.p)+' сум':'—'}</td><td class="num"><button class="btn2" data-act="semi" data-id="${s.id}">${canEdit(s)?'Ред.':'Просм.'}</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Полуфабрикатов нет</td></tr>'}</tbody></table></div>`;
 }
 function editSemi(orig){
  const ro=orig&&!canEdit(orig);const dis=ro?'disabled':'';
@@ -668,6 +668,8 @@ function mapRow(o){const r={};for(const[k,names]of Object.entries(KEYS)){const k
 function importView(){
  const ok=rows.filter(r=>!r.err&&!r.dup);
  $('#main').innerHTML=`<h1 class="h">Загрузка из Excel</h1><p class="sub">Сотни позиций за раз: список поставщика или выгрузка из COYOTE. Сначала покажем, что получится, и только потом добавим.</p>
+ <div class="card" style="padding:14px 16px;margin-bottom:16px"><div class="sw" style="margin:0"><div style="flex:1"><b>Меню Caffelito из официальных файлов</b><span class="note">Меню A3 2026 (цены), основная рецептура 05.10.26, «Осень-Зима 26», заготовки 28.09.26, прайс отгрузки (себестоимость), сроки хранения. Блюда с размерами, техкарты, модификаторы, полуфабрикаты. Сначала покажем, что заменится.</span></div>
+ ${isHQ()?`<button class="btn" data-act="cfMenu">Загрузить меню Caffelito</button>`:''}${isHQ()&&localStorage.getItem(KEY+'-backup')?' <button class="lnk" data-act="cfUndo">Вернуть прежнее меню</button>':''}</div></div>
  <div class="tabs" style="margin-bottom:14px">${[['ingredient','Ингредиенты'],['dish','Блюда (как товар)']].map(([k,n])=>`<button class="${impKind===k?'on':''}" data-imp="${k}">${n}</button>`).join('')}</div>
  <div class="drop"><p style="margin:0 0 10px;font-weight:600">Перетащите файл .xlsx или .csv</p><input type="file" id="file" accept=".xlsx,.xls,.csv" style="max-width:320px;margin:auto;display:block;height:auto;padding:8px">
  <p class="note" style="margin:10px 0 0">Колонки: Наименование, ${impKind==='ingredient'?'Единица (г, кг, мл, л, шт), Цена за единицу, Группа':'Цена, Категория'}. Названия колонок можно по-русски, по-английски или по-турецки.</p></div>
@@ -676,6 +678,19 @@ function importView(){
  <div class="card scroll"><table><thead><tr><th>Наименование</th><th>${impKind==='ingredient'?'Ед.':'Категория'}</th><th class="num">Цена</th><th>Статус</th></tr></thead><tbody>${rows.slice(0,300).map(r=>`<tr><td>${esc(r.n)||'—'}</td><td>${impKind==='ingredient'?uS(r.u)||'—':esc(r.c)||'—'}</td><td class="num">${so(r.p)}</td><td>${r.err?`<span class="tag bad">${r.err}</span>`:r.dup?'<span class="tag">уже есть</span>':'<span class="tag ok">новый</span>'}</td></tr>`).join('')}</tbody></table></div>`:''}`;
  $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{try{const wb=XLSX.read(ev.target.result,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}).map(mapRow);importView()}catch(err){toast('Не удалось прочитать файл')}};rd.readAsArrayBuffer(f)};
 }
+
+/* ---------- Меню Caffelito (caffelito-menu.js, built from the official Caffelito files). Replaces the menu; the old one is kept as a backup. ---------- */
+function cfMenu(){const go=()=>{const N=JSON.parse(JSON.stringify(window.CF_MENU)),cur=D.prods.filter(p=>!p.del).length,
+  sale=N.prods.filter(p=>p.prices.length).length,noP=N.prods.filter(p=>!p.prices.length).map(p=>p.n),noTk=N.prods.filter(p=>p.wo==='techcard'&&!p.tks.length).map(p=>p.n);
+ $('#sheet').innerHTML=`<h2 class="h" style="font-size:22px">Загрузить меню Caffelito</h2>
+  <p class="sub">Будет: ${N.prods.length} блюд (${sale} с ценой для кассы), ${N.mods.length} модификаторов, ${N.ing.length} ингредиентов, ${N.semis.length} полуфабрикатов. Сейчас в меню ${cur} блюд: оно заменится целиком, копия сохранится («Вернуть прежнее меню»).</p>
+  ${noP.length?`<p class="note">Без цены, на кассу не пойдут, пока не впишете цену: ${noP.map(esc).join(', ')}.</p>`:''}
+  ${noTk.length?`<p class="note">Без техкарты (нет рецептуры в файлах): ${noTk.map(esc).join(', ')}.</p>`:''}
+  <p class="note">Бонус продавцу 5%: все снеки, кофе в зёрнах и дрип-пакеты. После загрузки нажмите «Отправить в кассы».</p>
+  <div class="sbar"><button class="btn2" id="cfx">Отмена</button><button class="btn" id="cgo">Заменить меню</button></div>`;openSheet();
+ $('#cfx').onclick=closeSheet;$('#cgo').onclick=()=>{try{localStorage.setItem(KEY+'-backup',JSON.stringify(D))}catch(e){}
+  N.mode=D.mode;if(D.settings&&D.settings.bonus)N.settings.bonus=D.settings.bonus;D=N;save();closeSheet();view='dishes';render();toast(`Загружено: ${D.prods.length} блюд. Теперь «Отправить в кассы»`)}};
+ if(window.CF_MENU)return go();const sc=document.createElement('script');sc.src='caffelito-menu.js';sc.onload=go;sc.onerror=()=>toast('Не удалось открыть файл меню');document.head.appendChild(sc)}
 
 /* ---------- Настройки меню ---------- */
 function msettings(){
@@ -703,6 +718,8 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-act],[da
   case 'catAdd':{const k=b.dataset.kind;const v=document.querySelector(`[data-newcat="${k}"]`).value.trim();if(!v)return;D.cats.push({id:uid('c'),n:v,kind:k});save();render();toast('Добавлено');break}
   case 'catDel':D.cats=D.cats.filter(c=>c.id!==id);save();render();break;
   case 'impClear':rows=[];importView();break;
+  case 'cfMenu':cfMenu();break;
+  case 'cfUndo':{const b=localStorage.getItem(KEY+'-backup');if(!b)return;D=JSON.parse(b);localStorage.removeItem(KEY+'-backup');save();render();toast('Прежнее меню возвращено');break}
   case 'impGo':{const ok=rows.filter(r=>!r.err&&!r.dup);ok.forEach(r=>{let c=D.cats.find(x=>x.kind===impKind&&x.n.toLowerCase()===r.c.toLowerCase());if(r.c&&!c){c={id:uid('c'),n:r.c,kind:impKind};D.cats.push(c)}
     if(impKind==='ingredient')D.ing.push({id:'i'+(D.nid.i++),n:r.n,cat:c?.id||'',u:r.u,price:r.p,net:true});
     else D.prods.push({id:'p'+(D.nid.p++),n:r.n,cat:c?.id||'',price:r.p,u:'pcs',wo:'product',sizes:[],groups:[],tks:[],prices:D.branches.map(bb=>({br:bb.id,size:'',ch:'pos',price:r.p,prep:'Касса'})),net:true,del:false,photo:'',cost:0})});

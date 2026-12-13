@@ -257,11 +257,11 @@ const tm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-dig
 
 /* ---- Sample data (from Caffelito iiko screens, prices approximate) ---- */
 const ING={beans:['Кофейное зерно','г',5000],decaf:['Зерно без кофеина','г',1000],cow:['Коровье молоко','мл',40000],lf:['Безлактозное молоко','мл',8000],coco:['Кокосовое молоко','мл',5000],alm:['Миндальное молоко','мл',5000],ban:['Банановое молоко','мл',4000],
- c300:['Стакан 300 мл','шт',400],c400:['Стакан 400 мл','шт',400],c500:['Стакан 500 мл','шт',300],lid:['Крышка','шт',1000],ice:['Лёд','г',20000],
+ c100:['Стакан 100 мл','шт',100],c200:['Стакан 200 мл','шт',200],c300:['Стакан 300 мл','шт',400],c400:['Стакан 400 мл','шт',400],c500:['Стакан 500 мл','шт',300],lid:['Крышка','шт',1000],ice:['Лёд','г',20000],
  sv:['Сироп ваниль','мл',1000],sc:['Сироп карамель','мл',1000],sb:['Сироп банан','мл',800],sh:['Сироп фундук','мл',800],ss:['Сироп солёная карамель','мл',800],sug:['Сахарный сироп','мл',2000],
  matcha:['Матча','г',500],cin:['Корица','г',300],tea:['Чайная смесь','г',2000],ginger:['Имбирь','г',800],choc:['Горячий шоколад (порошок)','г',1500],
  cro:['Круассан','шт',24],sand:['Сэндвич','шт',12],cake:['Чизкейк','шт',10],cia:['Чиабатта','шт',12],cook:['Печенье Cookies','шт',30]};
-const SZ={s:{l:'300 мл',ml:300,shots:1,milk:200,cup:'c300'},m:{l:'400 мл',ml:400,shots:2,milk:260,cup:'c400'},l:{l:'500 мл',ml:500,shots:3,milk:360,cup:'c500'}};
+const SZ={xs:{l:'100 мл',ml:100,shots:1,milk:70,cup:'c100'},d:{l:'200 мл',ml:200,shots:1,milk:140,cup:'c200'},s:{l:'300 мл',ml:300,shots:1,milk:200,cup:'c300'},m:{l:'400 мл',ml:400,shots:2,milk:260,cup:'c400'},l:{l:'500 мл',ml:500,shots:3,milk:360,cup:'c500'}};
 const milkQ=k=>SZ[k].milk, shotG=k=>SZ[k].shots*9;
 const GR={
  coffee:{n:'Эспрессо',req:1,opts:[{id:'reg',n:'С кофеином',p:0,r:k=>[['beans',shotG(k)]]},{id:'dec',n:'Без кофеина',p:0,r:k=>[['decaf',shotG(k)]]}]},
@@ -295,7 +295,7 @@ const catCol={'Кофе с молоком':'#e8780c','Чёрный кофе':'#7
 /* Upsell bonus: staff earn a % of non-coffee items and paid syrups they sell; paid at month end, shown daily in Nero Wallet. */
 const COF=['Кофе с молоком','Чёрный кофе','Холодные напитки'];
 /* ---- Menu from Caffelito Офис (cloud). Kept in 'nero-menu-cloud' so the kasa starts with it offline too.
-   Office products replace the built-in sample menu; sizes map by volume to 300/400/500 ml; milk and coffee options keep stock deduction. ---- */
+   Office products replace the built-in sample menu; sizes map by volume to 100/200/300/400/500 ml; milk and coffee options keep stock deduction. ---- */
 const PAL=['#e8780c','#7a4a28','#2f8fd0','#5e9e2f','#c98a12','#b0457a','#3b8a7a','#8a5bd0'];
 function applyMenu(doc){if(!doc||!Array.isArray(doc.prods)||!doc.prods.length)return false;
  const gk={},keyOf=(n,i)=>/сироп/i.test(n)?'syrup':/молок/i.test(n)?'milk':/коф|эспрессо/i.test(n)?'coffee':/лёд|лед/i.test(n)?'ice':'g'+i;
@@ -305,7 +305,7 @@ function applyMenu(doc){if(!doc||!Array.isArray(doc.prods)||!doc.prods.length)re
  doc.prods.forEach((d,pi)=>{const g=[];(d.groups||[]).forEach((x,i)=>{let k=keyOf(x.n,i);if(NG[k]&&NG[k].n!==x.n)k=k+'_'+pi+'_'+i;
    NG[k]=NG[k]||{n:x.n,req:x.min>0?1:0,max:x.max||1,opts:(x.opts||[]).map((o,j)=>({id:'o'+j,n:o.n,p:+o.p||0,def:!!o.def,r:optR(k,o.n)}))};
    NG[k].opts.sort((a,b)=>b.def-a.def);g.push(k)});
-  const pr={};(d.sizes&&d.sizes.length?d.sizes:[{code:'',vol:0}]).forEach((z,i)=>{const k=!d.sizes||!d.sizes.length?'x':z.vol&&z.vol<=300?'s':z.vol&&z.vol<=400?'m':z.vol?'l':['s','m','l'][i]||'l';if(pr[k]==null)pr[k]=+(z.price??d.price)||0});
+  const pr={};(d.sizes&&d.sizes.length?d.sizes:[{code:'',vol:0}]).forEach((z,i)=>{const k=!d.sizes||!d.sizes.length?'x':z.vol&&z.vol<=100?'xs':z.vol&&z.vol<=200?'d':z.vol&&z.vol<=300?'s':z.vol&&z.vol<=400?'m':z.vol?'l':['s','m','l'][i]||'l';if(pr[k]==null)pr[k]=+(z.price??d.price)||0});
   NP.push({id:'c'+(d.id||pi),n:d.n,c:d.c||'Меню',pr,g,img:d.photo||'',r:pr.x!=null?()=>[]:cupR})});
  P.length=0;P.push(...NP);Object.keys(GR).forEach(k=>delete GR[k]);Object.assign(GR,NG);
  [...new Set(NP.map(p=>p.c))].forEach((c,i)=>{if(!catCol[c])catCol[c]=PAL[i%PAL.length]});
@@ -329,7 +329,7 @@ const EXC=['Молоко','Уборка','Вода','Доставка / такс
 const load=()=>{try{return JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){return null}};
 const blank=()=>({stock:Object.fromEntries(Object.entries(ING).map(([k,v])=>[k,v[2]])),modDeduct:true,shift:null,user:null,sales:[],no:1});
 let S=load()||blank();
-const init=()=>{S.sales=S.sales||[];S.sales.forEach(s=>s.ts=s.ts||Date.now());S.bonus=S.bonus||clone(BDEF);S.price=S.price||{};
+const init=()=>{S.stock=S.stock||{};Object.entries(ING).forEach(([k,v])=>{if(S.stock[k]==null)S.stock[k]=v[2]});S.sales=S.sales||[];S.sales.forEach(s=>s.ts=s.ts||Date.now());S.bonus=S.bonus||clone(BDEF);S.price=S.price||{};
  S.work=S.work||[];S.staff=Array.isArray(S.staff)&&S.staff.length?S.staff:clone(STAFF0);S.pay=S.pay||{mode:'daily',daily:300000,hourly:40000};S.expenses=S.expenses||[];
  S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:true,from:8,to:11,pct:20,cats:['Еда']};
  S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'Спасибо! Ждём вас снова'};if(S.themeV!==2){S.theme='nero';S.themeV=2}
@@ -656,7 +656,7 @@ function zCheck(){S.orders=S.orders.filter(o=>o.lines.length);if(!S.orders.some(
 /* ---- Shift report (Z): replaces the paper "Сменный отчёт". Cups, payments, refunds and cash moves are filled automatically. ---- */
 let R=null;
 function reportSheet(){
- const sh=S.shift,x=summ(sh),by=x.by,s0=sh.stock0||S.stock,items=['c500','c400','c300','lid'];
+ const sh=S.shift,x=summ(sh),by=x.by,s0=sh.stock0||S.stock,items=['c500','c400','c300','c200','c100','lid'].filter(k=>s0[k]!=null);
  if(!R||R.id!==sh.id)R={id:sh.id,left:Object.fromEntries(items.map(k=>[k,Math.round(S.stock[k])])),exp:[{d:'',a:''}],counted:'',salary:String(shiftWork().reduce((a,w)=>a+wage(w),0)||''),leave:''};
  const kexp=S.expenses.filter(e=>e.shift===sh.id);
  const sum=a=>a.reduce((s,k)=>s+(by[k]||0),0),cash=by['Наличные']||0,term=sum(TERM),qr=sum(QR);
