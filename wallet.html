@@ -89,7 +89,7 @@ const tm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-dig
 const dt=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'short',weekday:'short'});
 const hm=h=>`${Math.floor(h)} ч ${String(Math.round(h%1*60)).padStart(2,'0')} мин`;
 let user=null,tab='ozet',demo=false,pin='';const ex={cat:'Молоко',amt:'',note:''};
-const BRANCH='Caffelito Chilonzor';const ord={cat:'',cart:{},note:''};
+let BRANCH=(REMOTE&&window.NC&&NC.place&&NC.place.branch)||(REMOTE&&S.branch)||'Caffelito Chilonzor';const ord={cat:'',cart:{},note:''};
 /* Wallet only reads until the person has entered their PIN on the kasa today: then expenses and supply orders open up. */
 const reload=()=>{let T=null;try{T=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(T){S.sales=T.sales||[];S.work=T.work||[];S.expenses=T.expenses||[];S.shift=T.shift;S.pay=T.pay||S.pay}};
 const onShift=()=>S.work.find(w=>w.n===user&&!w.out);
@@ -120,7 +120,11 @@ function days(d){
 }
 async function pull(){if(!REMOTE||!window.NC||!NC.place)return;const r=await NC.walletGet(cloudErr?null:snapAt);if(r&&r.same)return;if(!r){cloudErr=NC.error||'Касса ещё не отправила данные';return view()}
  cloudErr='';const old=snapGet();const loc=(old?.data?.expenses||[]).filter(e=>e.local);r.data.expenses=[...(r.data.expenses||[]),...loc.filter(e=>!(r.data.expenses||[]).some(x=>x.ts===e.ts&&x.by===e.by))];
- try{localStorage.setItem(WK,JSON.stringify({at:r.updated_at,data:r.data}))}catch(e){}snapAt=r.updated_at;if(r.data.staff)STAFF=r.data.staff;S=Object.assign(S||{},r.data);view()}
+ try{localStorage.setItem(WK,JSON.stringify({at:r.updated_at,data:r.data}))}catch(e){}if(r.data.branch)BRANCH=r.data.branch;supApply(r.data.supply);snapAt=r.updated_at;if(r.data.staff)STAFF=r.data.staff;S=Object.assign(S||{},r.data);view()}
+/* Phone: the shop's warehouse list and orders come from the kasa summary; orders sent from this phone stay marked until the kasa has taken them. */
+function supApply(sp){if(!sp||!Array.isArray(sp.items)||!window.NS)return;let old=null;try{old=JSON.parse(localStorage.getItem('nero-supply')||'null')}catch(e){}
+ const mine=(old&&old.orders||[]).filter(o=>o.local&&!sp.orders.some(x=>x.id===o.id)&&Date.now()-o.ts<3*86400000);
+ try{localStorage.setItem('nero-supply',JSON.stringify({v:1,deadline:sp.deadline||'14:00',branches:sp.branches||[BRANCH],items:sp.items,no:sp.no||1,orders:[...sp.orders,...mine]}))}catch(e){}NS.load()}
 function loginView(err){$('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a></header><div class="pin"><div><div class="cd mark" style="font-size:34px">Nero <b>Wallet</b></div>
  <p class="note">Один раз на этом телефоне: вход заведения (почта и пароль от управляющего). Потом каждый входит своим PIN.</p>
  <input class="in" id="le" type="email" placeholder="почта" autocomplete="username" style="font-size:16px;font-weight:400;margin-top:14px"><input class="in" id="lp" type="password" placeholder="пароль" autocomplete="current-password" style="font-size:16px;font-weight:400;margin-top:10px">
@@ -165,10 +169,10 @@ function view(){
   <label class="note" for="wn" style="display:block;margin-top:12px">Заметка</label><input class="in" id="wn" style="font-weight:400;font-size:16px" value="${esc(ex.note)}" placeholder="напр. 6 литров молока">
   <button class="go" id="wsave">Сохранить</button>
   <h2 class="cd">Твои расходы за месяц</h2>${mine.map(e=>`<div class="row"><div><b>${esc(e.cat)}</b><div class="s">${dt(e.ts)} · ${tm(e.ts)}${e.note?' · '+esc(e.note):''}</div></div><div class="r">${so(e.amount)}</div></div>`).join('')||'<p class="note">Расходов пока нет.</p>'}`}
- if(tab==='zakaz'&&REMOTE)body=`<section class="bal"><div class="lbl">Заказ на склад центра</div><div class="cd big" style="font-size:26px">С телефона скоро</div><div class="note">Пока отправляйте заказ с кассы (кнопка «Заказ»).</div></section>`;
+ if(tab==='zakaz'&&REMOTE&&!(S.supply&&S.supply.items))body=`<section class="bal"><div class="lbl">Заказ на склад центра</div><div class="cd big" style="font-size:26px">Нужно обновить кассу</div><div class="note">Список склада придёт с кассы после обновления Nero Касса до последней версии.</div></section>`;
  else if(tab==='zakaz'){const D=NS.load(),mine=D.orders.filter(o=>o.br===BRANCH).sort((a,b)=>b.ts-a.ts).slice(0,6);
   const its=D.items.filter(i=>!ord.cat||i.c===ord.cat),n=Object.values(ord.cart).filter(Boolean).length;
-  const list=`<h2 class="cd">Заказы филиала</h2>${mine.map(o=>`<div class="row"><div><b>№${o.no} · ${NS.ST[o.status]}</b><div class="s">${dt(o.ts)} · ${tm(o.ts)} · ${esc(o.by)} · ${o.lines.length} поз.</div></div><div class="r s">${o.status==='sent'?'принять на кассе':''}</div></div>`).join('')||'<p class="note">Заказов пока нет.</p>'}`;
+  const list=`<h2 class="cd">Заказы филиала</h2>${mine.map(o=>`<div class="row"><div><b>${o.local?'Новый заказ':'№'+o.no+' · '+NS.ST[o.status]}</b><div class="s">${dt(o.ts)} · ${tm(o.ts)} · ${esc(o.by)} · ${o.lines.length} поз.</div></div><div class="r s">${o.local?'отправляется на кассу…':o.status==='sent'?'принять на кассе':''}</div></div>`).join('')||'<p class="note">Заказов пока нет.</p>'}`;
   body=sh?`<section class="bal"><div class="lbl">Заказ на склад центра</div><div class="cd big" style="font-size:26px">${n?n+' поз. в заказе':'Что нужно привезти?'}</div><div class="note" id="onote">${NS.afterCut()?`После ${D.deadline} заказ соберут завтра.`:`До ${D.deadline} соберут сегодня.`} Офис увидит заказ сразу.</div></section>
   <div class="opts" style="margin-top:14px"><button class="opt ${!ord.cat?'on':''}" data-oc="">Все</button>${NS.CATS.map(c=>`<button class="opt ${ord.cat===c?'on':''}" data-oc="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   ${its.map(i=>{const q=ord.cart[i.id]||0;return `<div class="row"><div><b>${esc(i.n)}</b><div class="s">${i.qty>0?'в центре '+NS.fmt(i.qty)+' '+esc(i.u):'в центре нет'}</div></div><div class="r" style="display:flex;align-items:center;gap:6px"><button class="opt" data-od="${i.id}" aria-label="Меньше" style="min-width:44px">−</button><b style="min-width:56px;text-align:center">${q?NS.fmt(q)+' '+esc(i.u):'0'}</b><button class="opt" data-oi="${i.id}" aria-label="Больше" style="min-width:44px">+</button></div></div>`}).join('')}
@@ -191,10 +195,11 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.id==='wsave'){reload();if(!onShift())return view();if(!+ex.amt){$('#wa').focus();return}let T=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}T=T||S;T.expenses=T.expenses||[];T.expenses.push({ts:Date.now(),by:user,shift:T.shift?.id||null,cat:ex.cat,note:ex.note,amount:+ex.amt,from:'wallet'});try{localStorage.setItem('cfl-pos',JSON.stringify(T))}catch(e){}S.expenses=T.expenses;S.shift=T.shift;ex.amt='';ex.note='';view()}
  if(b.dataset.oc!==undefined){ord.cat=b.dataset.oc;view()}
  if(b.dataset.oi||b.dataset.od){reload();if(!onShift())return view();const i=NS.D.items.find(x=>x.id===(b.dataset.oi||b.dataset.od));ord.cart[i.id]=Math.max(0,Math.round(((ord.cart[i.id]||0)+(b.dataset.oi?1:-1)*i.pack)*100)/100);view()}
- if(b.id==='osend'){reload();if(!onShift())return view();const lines=Object.entries(ord.cart).filter(([,q])=>q>0).map(([id,q])=>({id,q}));if(!lines.length)return;const o=NS.send(BRANCH,user,'wallet',lines,ord.note);ord.cart={};ord.note='';view();const t=document.getElementById('onote');if(t)t.textContent=`Заказ №${o.no} отправлен · ${NS.dayLabel(o.ts)}`}
+ if(b.id==='osend'){reload();if(!onShift())return view();const lines=Object.entries(ord.cart).filter(([,q])=>q>0).map(([id,q])=>({id,q}));if(!lines.length)return;const o=NS.send(BRANCH,user,'wallet',lines,ord.note);if(REMOTE){o.local=true;NS.save();NC.queue('supply',{id:o.id,ts:o.ts,by:user,note:o.note,lines:o.lines.map(l=>({id:l.id,n:l.n,u:l.u,q:l.q}))},o.ts,o.id);NC.flush()}ord.cart={};ord.note='';view();const t=document.getElementById('onote');if(t)t.textContent=REMOTE?`Заказ отправлен на кассу · ${NS.dayLabel(o.ts)}`:`Заказ №${o.no} отправлен · ${NS.dayLabel(o.ts)}`}
  if(b.id==='out'){user=null;try{sessionStorage.removeItem('nw-user')}catch(e){}view()}});
 $('#app').addEventListener('input',e=>{if(e.target.id==='on')ord.note=e.target.value;if(e.target.id==='wa')ex.amt=e.target.value.replace(/\D/g,'');if(e.target.id==='wn')ex.note=e.target.value});
 addEventListener('storage',e=>{if(user&&(e.key==='cfl-pos'||e.key==='nero-supply'))view()});
+if(REMOTE)supApply(S.supply);
 view();
 if(REMOTE){pull();setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 }

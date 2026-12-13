@@ -330,9 +330,10 @@ const cloudSync=()=>{if(!window.NC)return;const C=S.cloudN=S.cloudN||{};
  /* Summary for phones: this month only, slim sales. */
  const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const t0=m0.getTime()-86400000*31;
  NC.wallet({v:1,at:Date.now(),branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,staff:STAFF.map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l})),
-  work:S.work.filter(w=>w.in>=t0),expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund}))})};
+  work:S.work.filter(w=>w.in>=t0),expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund})),
+  supply:window.NS?(()=>{const D=NS.load();return{v:1,deadline:D.deadline,no:D.no,branches:D.branches,items:D.items,orders:D.orders.filter(o=>o.br===BRANCH).sort((a,b)=>b.ts-a.ts).slice(0,12)}})():null})};
 const save=()=>{try{pullExp();cloudSync();localStorage.setItem('cfl-pos',JSON.stringify(S))}catch(e){}};
-addEventListener('storage',e=>{if(e.key==='cfl-pos'&&S&&pullExp())toast('Новый расход из Wallet')});
+addEventListener('storage',e=>{if(e.key==='cfl-pos'&&S&&pullExp())toast('Новый расход из Wallet');if(e.key==='nero-supply'&&S)cloudSync()});
 const setTheme=()=>{document.documentElement.dataset.theme=S.theme||'nero'};setTheme();
 const me=()=>STAFF.find(s=>s.n===S.user)||STAFF[1];
 const can=(u,r)=>ROLE[u.role].r.includes(r);
@@ -935,8 +936,15 @@ setTimeout(pullMenu,3000);setInterval(pullMenu,300000);
 async function pullRemoteExp(){if(!window.NC||!NC.place)return;const rows=await NC.remoteEvents('expense',S.remoteExpAt);if(!rows.length)return;
  const k=e=>e.ts+'|'+e.by+'|'+e.amount,have=new Set(S.expenses.map(k));let n=0;
  rows.forEach(r=>{const e=r.payload;if(e&&!have.has(k(e))){S.expenses.push({...e,shift:e.shift??S.shift?.id??null,remote:true});n++}S.remoteExpAt=r.received_at});save();if(n)toast(`Расход из Wallet: ${n}`)}
-setTimeout(pullRemoteExp,4000);setInterval(pullRemoteExp,15000);
-window.__nero={save,pullRemoteExp,pullMenu};if(window.NC){NC.on(cloudPill);cloudPill();save()}
+/* Supply orders sent from Wallet on a phone: they join this shop's orders, so the office sees them like a kasa order. */
+async function pullRemoteSup(){if(!window.NC||!NC.place||!window.NS)return;const rows=await NC.remoteEvents('supply',S.remoteSupAt);if(!rows.length)return;
+ const D=NS.load();let n=0;rows.forEach(r=>{const o=r.payload;if(o&&o.id&&Array.isArray(o.lines)&&!D.orders.some(x=>x.id===o.id)){
+  const lines=o.lines.filter(l=>+l.q>0).map(l=>{const i=D.items.find(x=>x.id===l.id||x.n===l.n);return{id:i?i.id:l.id,n:i?i.n:String(l.n||'?'),u:i?i.u:String(l.u||''),q:+l.q,ship:null,recv:null}});
+  if(lines.length){D.orders.push({id:o.id,no:D.no++,br:BRANCH,by:String(o.by||'Wallet'),from:'wallet',ts:+o.ts||Date.now(),status:'new',note:String(o.note||''),lines,hist:[{ts:Date.now(),st:'new',by:String(o.by||'Wallet')}]});n++}}
+  S.remoteSupAt=r.received_at});if(n)NS.save();save();if(n){toast(`Заказ с телефона: ${n}`);NS.D&&NS.load()}}
+const pullRemote=()=>{pullRemoteExp();pullRemoteSup()};
+setTimeout(pullRemote,4000);setInterval(pullRemote,15000);
+window.__nero={save,pullRemoteExp,pullRemoteSup,pullMenu};if(window.NC){NC.on(cloudPill);cloudPill();save()}
 render();
 }
 </script>

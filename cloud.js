@@ -27,7 +27,7 @@ window.NC=(()=>{
     const {error}=await sb.from('device_events').upsert(rows,{onConflict:'client_id',ignoreDuplicates:true});
     if(error)throw error;const sent=new Set(part.map(e=>e.client_id));put(OB,outbox().filter(e=>!sent.has(e.client_id)))}
    /* Small summary for Nero Wallet on phones: sent at most once a minute, only when it changed. */
-   if(walData&&Date.now()-walAt>WGAP){const sig=JSON.stringify(walData).length+':'+(walData.sales||[]).length+':'+(walData.work||[]).length+':'+(walData.expenses||[]).length+':'+(walData.shift?walData.shift.id:'');
+   if(walData&&Date.now()-walAt>WGAP){const js=JSON.stringify({...walData,at:0});let h=0;for(let i=0;i<js.length;i++)h=(h*31+js.charCodeAt(i))|0;const sig=js.length+':'+h;
     if(sig!==walSig){const {error}=await sb.from('device_snapshots').upsert({tenant_id:place.tenant_id,branch_id:place.branch_id,device:'wallet-'+(place.branch_id||place.tenant_id),data:walData,updated_at:new Date().toISOString()});if(error)throw error;walSig=sig}
     walAt=Date.now();walData=null}
    /* Full backup of the kasa's data: every 30 minutes (the event log above already holds every sale). */
