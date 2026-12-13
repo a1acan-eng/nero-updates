@@ -118,7 +118,7 @@ function days(d){
  return Object.values(g).sort((a,b)=>b.t-a.t).map(x=>{const h=x.w.reduce((a,w)=>a+((w.out||now)-w.in)/3600000,0);
   const pay=!x.w.length?0:S.pay.mode==='daily'?S.pay.daily:S.pay.mode==='hourly'?Math.round(h*S.pay.hourly/1000)*1000:0;return {...x,h,pay}});
 }
-async function pull(){if(!REMOTE||!window.NC||!NC.place)return;const r=await NC.walletGet();if(!r){cloudErr=NC.error||'Касса ещё не отправила данные';return view()}
+async function pull(){if(!REMOTE||!window.NC||!NC.place)return;const r=await NC.walletGet(cloudErr?null:snapAt);if(r&&r.same)return;if(!r){cloudErr=NC.error||'Касса ещё не отправила данные';return view()}
  cloudErr='';const old=snapGet();const loc=(old?.data?.expenses||[]).filter(e=>e.local);r.data.expenses=[...(r.data.expenses||[]),...loc.filter(e=>!(r.data.expenses||[]).some(x=>x.ts===e.ts&&x.by===e.by))];
  try{localStorage.setItem(WK,JSON.stringify({at:r.updated_at,data:r.data}))}catch(e){}snapAt=r.updated_at;if(r.data.staff)STAFF=r.data.staff;S=Object.assign(S||{},r.data);view()}
 function loginView(err){$('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a></header><div class="pin"><div><div class="cd mark" style="font-size:34px">Nero <b>Wallet</b></div>
@@ -196,7 +196,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('#app').addEventListener('input',e=>{if(e.target.id==='on')ord.note=e.target.value;if(e.target.id==='wa')ex.amt=e.target.value.replace(/\D/g,'');if(e.target.id==='wn')ex.note=e.target.value});
 addEventListener('storage',e=>{if(user&&(e.key==='cfl-pos'||e.key==='nero-supply'))view()});
 view();
-if(REMOTE){pull();setInterval(pull,60000)}
+if(REMOTE){pull();setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 }
 </script>
 </body>

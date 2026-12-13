@@ -5,7 +5,7 @@
    The publishable key below is meant to ship in apps; what it can reach is decided by row level security. */
 window.NC=(()=>{
  const URL='https://ongwkbfhqhqynkjwvqjz.supabase.co',KEY='sb_publishable_IWtNPK18M7OlOgLUdC0mzQ_8Z70MiSK';
- const OB='nero-outbox',PL='nero-place',DV='nero-device',MAX=20000;
+ const WGAP=8000,OB='nero-outbox',PL='nero-place',DV='nero-device',MAX=20000;
  const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}};
  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
  let device=localStorage.getItem(DV);if(!device){device=(window.NERO_DEVICE_KIND||'kasa')+'-'+Math.random().toString(36).slice(2,8);localStorage.setItem(DV,device)}
@@ -27,7 +27,7 @@ window.NC=(()=>{
     const {error}=await sb.from('device_events').upsert(rows,{onConflict:'client_id',ignoreDuplicates:true});
     if(error)throw error;const sent=new Set(part.map(e=>e.client_id));put(OB,outbox().filter(e=>!sent.has(e.client_id)))}
    /* Small summary for Nero Wallet on phones: sent at most once a minute, only when it changed. */
-   if(walData&&Date.now()-walAt>60000){const sig=JSON.stringify(walData).length+':'+(walData.sales||[]).length+':'+(walData.work||[]).length+':'+(walData.expenses||[]).length+':'+(walData.shift?walData.shift.id:'');
+   if(walData&&Date.now()-walAt>WGAP){const sig=JSON.stringify(walData).length+':'+(walData.sales||[]).length+':'+(walData.work||[]).length+':'+(walData.expenses||[]).length+':'+(walData.shift?walData.shift.id:'');
     if(sig!==walSig){const {error}=await sb.from('device_snapshots').upsert({tenant_id:place.tenant_id,branch_id:place.branch_id,device:'wallet-'+(place.branch_id||place.tenant_id),data:walData,updated_at:new Date().toISOString()});if(error)throw error;walSig=sig}
     walAt=Date.now();walData=null}
    /* Full backup of the kasa's data: every 30 minutes (the event log above already holds every sale). */
@@ -37,9 +37,14 @@ window.NC=(()=>{
   catch(e){state='error';lastErr=String(e&&e.message||e).slice(0,160)}
   finally{busy=false;emit()}}
  /* Full backup: kept in memory, sent at most every 3 minutes. */
- const snapshot=d=>{snapData=d};const wallet=d=>{walData=d};
+ const snapshot=d=>{snapData=d};
+ /* Wallet summary goes up a few seconds after each change (sale, expense, shift), at most once per WGAP. */
+ let wt=null;const wallet=d=>{walData=d;if(wt)return;wt=setTimeout(()=>{wt=null;flush()},Math.max(1500,WGAP-(Date.now()-walAt)+200))};
  /* Wallet on a phone: newest summary from the shop's kasa. */
- async function walletGet(){if(!sb||!place)return null;const {data,error}=await sb.from('device_snapshots').select('data,updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(error){lastErr=error.message;return null}return data&&data[0]||null}
+ async function walletGet(known){if(!sb||!place)return null;
+  /* Cheap check first: only the time of the newest summary; the full summary is fetched only when it changed. */
+  if(known){const {data:h,error:e0}=await sb.from('device_snapshots').select('updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(e0){lastErr=e0.message;return null}if(h&&h[0]&&h[0].updated_at===known)return{same:true}}
+  const {data,error}=await sb.from('device_snapshots').select('data,updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(error){lastErr=error.message;return null}return data&&data[0]||null}
  /* Expenses written on phones (other devices), for the kasa to add to its shift. */
  async function remoteEvents(kind,since){if(!sb||!place)return [];const {data,error}=await sb.from('device_events').select('client_id,payload,received_at').eq('kind',kind).neq('device',device).gt('received_at',since||'1970-01-01').order('received_at').limit(200);if(error){lastErr=error.message;return []}return data||[]}
  async function signIn(email,password){if(!sb)throw new Error('Модуль облака не загружен');

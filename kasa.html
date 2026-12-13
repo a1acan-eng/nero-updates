@@ -935,7 +935,7 @@ setTimeout(pullMenu,3000);setInterval(pullMenu,300000);
 async function pullRemoteExp(){if(!window.NC||!NC.place)return;const rows=await NC.remoteEvents('expense',S.remoteExpAt);if(!rows.length)return;
  const k=e=>e.ts+'|'+e.by+'|'+e.amount,have=new Set(S.expenses.map(k));let n=0;
  rows.forEach(r=>{const e=r.payload;if(e&&!have.has(k(e))){S.expenses.push({...e,shift:e.shift??S.shift?.id??null,remote:true});n++}S.remoteExpAt=r.received_at});save();if(n)toast(`Расход из Wallet: ${n}`)}
-setTimeout(pullRemoteExp,4000);setInterval(pullRemoteExp,60000);
+setTimeout(pullRemoteExp,4000);setInterval(pullRemoteExp,15000);
 window.__nero={save,pullRemoteExp,pullMenu};if(window.NC){NC.on(cloudPill);cloudPill();save()}
 render();
 }
