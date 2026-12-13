@@ -184,6 +184,19 @@ textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:v
 .keys.sm .key{width:58px;height:58px;font-size:22px}
 @media(max-width:1000px){.acts .btn2{font-size:13px}}
 #prt{display:none}
+/* Fits any kasa screen: square monoblocks (1024x768, 1280x1024), wide PCs and tablets. The top bar gives way first: role, shift label, logo. */
+.top{min-width:0;flex-wrap:nowrap}.top .btn2{flex:none;white-space:nowrap}.top .logo{flex:none}
+.top .pill{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .who{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+html.exe .home{display:none}
+@media(max-width:1500px){.top{gap:8px}.top .btn2{padding:0 12px}.who i{display:none}}
+@media(max-width:1300px){#shiftPill{display:none}.top .pill.cloud{max-width:150px}}
+@media(max-width:1100px){.top .logo{display:none}.top .btn2{padding:0 10px;font-size:14px}.top{gap:6px;padding:0 10px}}
+@media(max-width:900px){.top .pill.cloud{max-width:96px}.top .who{max-width:130px}.top .btn2{padding:0 8px;font-size:13px}}
+html.exe .top .logo{pointer-events:none}
+@media(max-width:1180px) and (min-width:1001px){.main{grid-template-columns:160px minmax(0,1fr) 320px}}
+@media(max-height:860px){.prod{min-height:108px}}
+@media(min-width:1700px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 @media print{@page{margin:0}html,body{background:#fff!important}body>*:not(#prt){display:none!important}
  #prt{display:block;color:#000;background:#fff;font:12px/1.35 Consolas,'Courier New',monospace;padding:2mm 3mm;word-break:break-word}
  #prt.w80{width:72mm}#prt.w58{width:48mm;font-size:10.5px}#prt b{font-weight:700}#prt .c{text-align:center}#prt hr{border:0;border-top:1px dashed #000;margin:4px 0}
@@ -193,6 +206,7 @@ textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:v
 </style>
 </head>
 <body>
+<script>if(window.__TAURI__||window.__TAURI_INTERNALS__)document.documentElement.classList.add('exe')</script>
 <div class="app" id="app">
  <header class="top">
   <a href="index.html" class="home" aria-label="Вернуться на главную Nero">← Nero</a>
