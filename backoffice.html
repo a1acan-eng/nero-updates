@@ -292,8 +292,9 @@ function menuDoc(){const br=D.branches[0]?.id;
  const priceOf=(p,size)=>{const r=p.prices.find(x=>x.br===br&&x.ch==='pos'&&(x.size||'')===(size||''));return r?+r.price:+p.price||0};
  const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&(p.prices.some(x=>x.ch==='pos')||p.price>0)).map(p=>({id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',
   sizes:p.sizes.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id)})),
+  bon:bonOf(p),
   groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
- return{v:1,at:new Date().toISOString(),prods}}
+ return{v:1,at:new Date().toISOString(),prods,bonus:{v:1,syrup:bonSet().syrup}}}
 async function publish(){const doc=menuDoc();if(!doc.prods.length)return toast('Нет блюд с ценой для кассы');
  if(!window.NC||!NC.place)return cloudLogin();
  const b=$('#pubBtn');b.disabled=true;b.textContent='Отправка…';
@@ -305,10 +306,10 @@ function cloudLogin(){$('#sheet').innerHTML=`<h2 class="h" style="font-size:22px
 $('#pubBtn').onclick=publish;
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;D.mode=b.dataset.mode;save();render();toast(isHQ()?'Вы в центре сети: меняете общее меню':'Вы в точке: общие позиции только для просмотра')};
 function crumb(t){$('#crumb').innerHTML=`${openGrp==='menu'||!soon?'Меню и цены':''} · <b>${esc(t)}</b>`;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===D.mode))}
-function renderSoon(t,stage){side();crumb(t);
+function renderSoon(t,stage){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();
  $('#main').innerHTML=`<h1 class="h">${esc(t)}</h1><p class="sub">Этот раздел повторяет структуру COYOTE и строится на этапе ${stage} плана. Сейчас готов раздел «Меню и цены»: на нём держатся касса, склад и себестоимость.</p>
  <div class="soon"><b>Порядок этапов</b><ol>${['Меню и цены (готово)','Касса: PIN, смены, модификаторы в чеке, Продажи','Склад: документы, партии, списание с продаж, инвентаризация','Персонал и контроль: права, табель, зарплата, подозрительные действия','Финансы и отчёты','Маркетинг: гости, скидки, 5+1, промокоды','Зал, экраны, фискализация и оплаты Узбекистана'].map((s,k)=>`<li>${k+1}. ${s}</li>`).join('')}</ol></div>`}
-function render(){side();if(soon)return renderSoon(soon,soon.stage);
+function render(){$('#main').onchange=$('#main').onclick=null;side();if(soon)return renderSoon(soon,soon.stage);
  const V={dishes,mods,ing,semis,sale:()=>sale('pos'),preorder:()=>sale('preorder'),tk,stop,cats:catsView,import:importView,msettings};
  crumb(MENU.find(m=>m[0]===view)[1]);V[view]();}
 const lockBanner=()=>isHQ()?'':`<div class="banner">Вы работаете как точка. Позиции с меткой <span class="tag net">сеть</span> ведёт центр Caffelito: название, состав, техкарты и ${D.settings.shopsSetPrices?'базовую цену':'цены'} меняет только центр. Вам доступны ${D.settings.shopsSetPrices?'цены продажи на ваших точках, ':''}стоп-лист и свои местные позиции.</div>`;
@@ -318,6 +319,36 @@ const filterBar=(kind,ph,extra='')=>`<div class="bar"><input type="search" id="q
 function bindFilter(redraw){const q=$('#q');if(q)q.oninput=()=>{F.q=q.value;redraw();const n=$('#q');n.focus();n.setSelectionRange(F.q.length,F.q.length)};
  const c=$('#fcat');if(c)c.onchange=()=>{F.cat=c.value;redraw()};const w=$('#fwo');if(w)w.onchange=()=>{F.wo=w.value;redraw()};const d=$('#fdel');if(d)d.onchange=()=>{F.del=d.checked;redraw()}}
 const match=x=>(!F.q||x.n.toLowerCase().includes(F.q.toLowerCase())||String(x.id).includes(F.q))&&(!F.cat||x.cat===F.cat);
+
+/* ---------- Персонал → Бонус за продажи ----------
+   Network program set by the Caffelito office: the seller gets a % of each snack sold (coffee not included).
+   Default: every item without cup sizes outside coffee categories = on at the network %. Office can switch any item.
+   Sent to the kasas with the menu («Отправить в кассы»); kasas show it read-only. */
+const COFRE=/коф|классик|холодн|эспрессо|латте|раф|капуч/i;
+const bonSet=()=>{D.settings.bonus=D.settings.bonus||{pct:5,syrup:{on:true,pct:5}};return D.settings.bonus};
+const bonDef=p=>!p.sizes.length&&!COFRE.test(catN(p.cat))&&!COFRE.test(p.n)&&!/вода|сок|кола|напит|лимонад|энергет/i.test(p.n);
+const bonOf=p=>p.bon?{on:!!p.bon.on,pct:+p.bon.pct}:{on:bonDef(p),pct:bonSet().pct};
+function bonusView(){const B=bonSet(),ro=!isHQ(),list=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&match(p));
+ const byCat={};list.forEach(p=>{(byCat[catN(p.cat)||'Без категории']=byCat[catN(p.cat)||'Без категории']||[]).push(p)});
+ const pr=p=>+(p.prices.find(x=>x.ch==='pos'&&!x.size)?.price??p.price)||0,on=list.filter(p=>bonOf(p).on).length;
+ $('#main').innerHTML=`<h1 class="h">Бонус за продажи</h1><p class="sub">Продавец получает процент с каждого проданного снека. Кофе не входит. Бонус виден сотруднику каждый день в Nero Wallet, в X- и Z-отчёте кассы и выплачивается в конце месяца вместе с зарплатой. Правило общее для всех касс сети: после изменений нажмите «Отправить в кассы».</p>
+ ${ro?'<div class="banner">Вы работаете как точка: бонус задаёт центр Caffelito, здесь только просмотр.</div>':''}
+ <div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><div style="flex:1"><b>Процент по сети</b><span class="note">Для всех снеков, где процент не задан отдельно. Сейчас с бонусом: ${on} из ${list.length}.</span></div>
+  <input id="bpct" inputmode="decimal" value="${B.pct}" style="width:70px" aria-label="Процент по сети" ${ro?'disabled':''}> %${ro?'':' <button class="btn2" data-act="bAll">Все снеки по сети</button>'}</div>
+  <div class="sw"><label style="flex:1;cursor:pointer"><input type="checkbox" id="bsyr" ${B.syrup.on?'checked':''} ${ro?'disabled':''}> <b>Платный сироп в кофе</b><span class="note">Сироп продаётся сверху к кофе: бонус с цены сиропа, не с кофе.</span></label><input id="bsyp" inputmode="decimal" value="${B.syrup.pct}" style="width:70px" aria-label="Процент с сиропа" ${ro?'disabled':''}> %</div></div>
+ ${filterBar('dish','Поиск товара')}
+ ${Object.entries(byCat).map(([c,ps])=>`<div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><b class="h" style="font-size:18px;flex:1">${esc(c)}</b>${ro?'':`<button class="lnk" data-act="bCat" data-c="${esc(c)}" data-on="1">Всем вкл.</button> <button class="lnk" data-act="bCat" data-c="${esc(c)}" data-on="0">Всем выкл.</button>`}</div>
+  ${ps.map(p=>{const b=bonOf(p),base=pr(p);return `<div class="sw"><label style="flex:1;cursor:pointer;color:var(--ink)"><input type="checkbox" data-bon="${p.id}" ${b.on?'checked':''} ${ro?'disabled':''}> ${esc(p.n)} <span class="u">${p.sizes.length?'напиток с размерами':base?base.toLocaleString('ru-RU')+' сум':''}</span>${p.bon?' <span class="tag">своё</span>':''}</label>
+   ${b.on?`<span class="note">${!p.sizes.length&&base?'+'+Math.round(base*b.pct/100).toLocaleString('ru-RU')+' сум с шт.':''}</span><input data-bp="${p.id}" inputmode="decimal" value="${b.pct}" style="width:62px" aria-label="${esc(p.n)} процент" ${ro?'disabled':''}> %`:''}</div>`}).join('')}</div>`).join('')||'<p class="empty">Ничего не найдено</p>'}`;
+ bindFilter(bonusView);
+ const num=v=>Math.max(0,Math.min(100,+String(v).replace(',','.')||0));
+ $('#main').onchange=e=>{if(ro)return;const t=e.target,p=t.dataset.bon?prodBy(t.dataset.bon):t.dataset.bp?prodBy(t.dataset.bp):null;
+  if(t.id==='bpct')B.pct=num(t.value);else if(t.id==='bsyr')B.syrup.on=t.checked;else if(t.id==='bsyp')B.syrup.pct=num(t.value);
+  else if(p&&t.dataset.bon)p.bon={on:t.checked,pct:bonOf(p).pct};else if(p)p.bon={on:true,pct:num(t.value)};else return;
+  save();bonusView();toast('Сохранено. Нажмите «Отправить в кассы», чтобы кассы получили изменения')};
+ $('#main').onclick=e=>{const b=e.target.closest('[data-act]');if(!b||ro)return;
+  if(b.dataset.act==='bAll'){D.prods.forEach(p=>{if(bonDef(p))delete p.bon;else if(p.bon&&p.bon.on)delete p.bon});save();bonusView();toast('Все снеки: '+B.pct+'%, кофе без бонуса')}
+  if(b.dataset.act==='bCat'){list.filter(p=>(catN(p.cat)||'Без категории')===b.dataset.c).forEach(p=>p.bon={on:b.dataset.on==='1',pct:bonOf(p).pct});save();bonusView()}}}
 
 /* ---------- Блюда ---------- */
 function dishes(){

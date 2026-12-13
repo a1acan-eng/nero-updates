@@ -80,6 +80,7 @@ const REMOTE=!localStorage.getItem('cfl-pos');const WK='nero-wallet-snap';let sn
 const snapGet=()=>{try{return JSON.parse(localStorage.getItem(WK)||'null')}catch(e){return null}};
 let S=null;try{S=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}
 if(REMOTE){const c=snapGet();if(c){snapAt=c.at;if(c.data.staff)STAFF=c.data.staff}}
+else if(S&&Array.isArray(S.staff)&&S.staff.length)STAFF=S.staff.map(x=>({n:x.n,pin:x.pin,role:x.role}));
 S=S||{};S.sales=S.sales||[];S.work=S.work||[];S.pay=S.pay||{mode:'daily',daily:300000,hourly:40000};
 if(S.theme==='light')document.documentElement.dataset.theme='light';
 const D=86400000,day=t=>{const x=new Date(t);x.setHours(0,0,0,0);return x.getTime()};
@@ -110,7 +111,7 @@ function sample(n){
 }
 function data(){
  const own={sales:S.sales.filter(s=>s.by===user&&s.ts>=m0),work:S.work.filter(w=>w.n===user&&w.in>=m0)};
- demo=!own.sales.length&&!own.work.length;return demo?sample(user):own;
+ demo=!REMOTE&&!(S.sales||[]).length&&!own.work.length;return demo?sample(user):own;
 }
 function days(d){
  const g={};d.work.forEach(w=>{const k=day(w.in);(g[k]=g[k]||{t:k,w:[],b:0,items:[]}).w.push(w)});
@@ -156,7 +157,7 @@ function view(){
   <h2 class="cd">Последние дни</h2>${ds.slice(0,5).map(x=>`<div class="row"><div><b>${dt(x.t)}</b><div class="s">${x.w.map(w=>tm(w.in)+'–'+(w.out?tm(w.out):'сейчас')).join(', ')||'смены нет'} · ${hm(x.h)}</div></div><div class="r">${so(x.pay)}<div class="s acc">+${so(x.b)} бонус</div></div></div>`).join('')}`;
  if(tab==='bonus'){const all=ds.flatMap(x=>x.items).sort((a,b)=>b.ts-a.ts);
   const by={};all.forEach(i=>{by[i.n]=by[i.n]||{q:0,b:0};by[i.n].q+=i.q;by[i.n].b+=i.b});
-  body=`<section class="bal"><div class="lbl">Твой бонус за продажи в этом месяце</div><div class="cd big acc">+${so(bon)}</div><div class="note">Процент от проданных некофейных товаров (сэндвич, круассан, сироп…). Выплачивается в конце месяца вместе с зарплатой.</div></section>
+  body=`<section class="bal"><div class="lbl">Твой бонус за продажи в этом месяце</div><div class="cd big acc">+${so(bon)}</div><div class="note">Сегодня: <b class="acc">+${so(td?td.b:0)}</b>. Процент со снеков (сэндвич, круассан, печенье…), кофе не входит. Возвраты вычитаются. Выплачивается в конце месяца вместе с зарплатой.</div></section>
   <h2 class="cd">По товарам</h2>${Object.entries(by).sort((a,b)=>b[1].b-a[1].b).map(([n,v])=>`<div class="row"><div><b>${esc(n)}</b><div class="s">${v.q} шт.</div></div><div class="r acc">+${so(v.b)}</div></div>`).join('')||'<p class="note">Продаж с бонусом пока нет.</p>'}
   <h2 class="cd">Последние продажи</h2>${all.slice(0,15).map(i=>`<div class="row"><div><b>${i.q}× ${esc(i.n)}</b><div class="s">${dt(i.ts)} · ${tm(i.ts)}</div></div><div class="r acc">+${so(i.b)}</div></div>`).join('')}`}
  if(tab==='mesai')body=`<section class="bal"><div class="lbl">Этот месяц</div><div class="cd big">${hm(hrs)}</div><div class="note">Приход и уход отмечаются на кассе по PIN. Здесь только просмотр.</div></section>
