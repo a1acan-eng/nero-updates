@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Nero Касса</title>
 <meta name="claude:search" content="Nero Касса: сенсорный кассовый экран для кофейни, собранный из лучшего в iiko, COYOTE и Poster. Несколько открытых заказов, стоп-лист, скидки, смешанная оплата, возврат из чека, X-отчёт и журнал действий; с продаж снеков сотруднику начисляется процент бонуса, сменный отчёт заполняется сам. Тёмная тема с неоново-зелёным акцентом. Заказ на склад центра и приёмка товара; несколько сотрудников на одной смене.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -188,6 +188,8 @@ textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:v
 .top{min-width:0;flex-wrap:nowrap}.top .btn2{flex:none;white-space:nowrap}.top .logo{flex:none}
 .top .pill{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .who{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+/* Touch kasa: a double tap or two fingers never zoom the screen. Scrolling lists still works. */
+html,body{touch-action:pan-x pan-y}button,a,input,select,textarea,[data-p],[data-k]{touch-action:manipulation}
 html.exe .home{display:none}
 @media(max-width:1500px){.top{gap:8px}.top .btn2{padding:0 12px}.who i{display:none}}
 @media(max-width:1300px){#shiftPill{display:none}.top .pill.cloud{max-width:150px}}
@@ -207,6 +209,7 @@ html.exe .top .logo{pointer-events:none}
 </head>
 <body>
 <script>if(window.__TAURI__||window.__TAURI_INTERNALS__)document.documentElement.classList.add('exe')</script>
+<script>addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});['gesturestart','gesturechange'].forEach(t=>addEventListener(t,e=>e.preventDefault()));addEventListener('keydown',e=>{if(e.ctrlKey&&['+','-','=','0'].includes(e.key))e.preventDefault()})</script>
 <div class="app" id="app">
  <header class="top">
   <a href="index.html" class="home" aria-label="Вернуться на главную Nero">← Nero</a>

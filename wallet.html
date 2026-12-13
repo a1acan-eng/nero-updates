@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="manifest" href="wallet.webmanifest"><meta name="theme-color" content="#0b0b0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nero Wallet"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="wallet-icon.svg">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Nero Wallet</title>
 <meta name="claude:search" content="Nero Wallet: пример приложения для сотрудника кофейни. Сотрудник входит по PIN и видит зарплату за месяц, бонус за продажи, отработанные часы и время прихода и ухода по дням; записывает расходы за смену. Чёрный фон, неоново-зелёный акцент, крупные заголовки. Расходы и заказ на склад открываются, только когда сотрудник вошёл на кассе.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,7 +61,7 @@ nav button.on{background:var(--acc);color:#0b0b0c}
 .keys{display:grid;grid-template-columns:repeat(3,64px);gap:12px;justify-content:center;margin-top:16px}
 .key{width:64px;height:64px;border-radius:50%;background:var(--card);font-size:24px}
 .dots{display:flex;gap:12px;justify-content:center;margin-top:16px}.dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--mute)}.dot.f{background:var(--acc);border-color:var(--acc)}
-</style>
+html,body{touch-action:pan-x pan-y}button,a,input{touch-action:manipulation}</style>
 </head>
 <body>
 <div class="ph" id="app"></div>
