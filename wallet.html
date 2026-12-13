@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="wallet.webmanifest"><meta name="theme-color" content="#0b0b0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nero Wallet"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="wallet-icon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nero Wallet</title>
+<meta name="claude:search" content="Nero Wallet: пример приложения для сотрудника кофейни. Сотрудник входит по PIN и видит зарплату за месяц, бонус за продажи, отработанные часы и время прихода и ухода по дням; записывает расходы за смену. Чёрный фон, неоново-зелёный акцент, крупные заголовки. Расходы и заказ на склад открываются, только когда сотрудник вошёл на кассе.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a pay slip in your pocket: short, proud, exact.
+   IDEA: a wallet card that fills up every time you sell a sandwich.
+   PICTURE: the big month balance card with salary + bonus bar.
+   COLOUR and TYPE: near-black, neon lime accent; Inter, calm sentence case.
+   LAYOUT: one phone column; tabs Overview / Bonus / Hours / Expense at the bottom. */
+:root{color-scheme:dark;--bg:#0b0b0c;--card:#161719;--card2:#1e1f22;--ink:#f4f4f1;--mute:#9b9c97;--line:#27282b;--acc:#d4ff3a;--bad:#ff5a4f}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f3ef;--card:#fff;--card2:#f0f0ea;--ink:#111;--mute:#62635e;--line:#e2e2dc;--acc:#4f6b00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.ph{max-width:460px;margin:0 auto;padding:16px 16px 100px}
+.cd{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.02}
+header{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
+.mark{font-size:20px}.mark b{color:var(--acc)}
+.sp{flex:1}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chip{padding:6px 12px;border-radius:999px;background:var(--card);font-size:14px;color:var(--mute);min-height:36px}
+.bal{border-radius:26px;padding:22px;background:radial-gradient(120% 90% at 100% 0,rgba(212,255,58,.28),transparent 60%),var(--card);border:1px solid var(--line)}
+.bal .lbl{color:var(--mute);font-size:14px}
+.bal .big{font-size:clamp(32px,9.5vw,42px);margin:4px 0 2px}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--card2);margin:16px 0 10px}
+.bar i{display:block;height:100%}
+.lg{display:flex;justify-content:space-between;font-size:14px;gap:8px;flex-wrap:wrap}
+.lg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--c)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+.tile .v{font-size:22px;margin-top:2px}
+.tile .n{color:var(--mute);font-size:13px}
+.acc{color:var(--acc)}
+h2{font-size:21px;margin:26px 0 10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .s{color:var(--mute);font-size:13px}
+.row .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;box-shadow:0 0 10px var(--acc);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.live{animation:none}}
+.note{font-size:13px;color:var(--mute)}
+.demo{font-size:13px;color:var(--bg);background:var(--acc);border-radius:10px;padding:6px 10px;display:inline-block;margin-bottom:12px;font-weight:600}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;width:min(428px,calc(100% - 24px))}
+nav button{flex:1;border-radius:999px;font-weight:600;font-size:14px;padding:0 4px}
+nav button.on{background:var(--acc);color:#0b0b0c}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opt{padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}.opt.on{border-color:var(--acc);color:var(--acc)}
+.in{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 20px Inter,sans-serif;padding:0 14px;margin-top:6px}
+.go[disabled]{opacity:.35}
+.go{width:100%;height:54px;border-radius:16px;background:var(--acc);color:#0b0b0c;font-weight:700;font-size:17px;margin-top:16px}
+.home{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap;flex:none}.home:hover,.home:focus-visible{background:var(--acc);color:#0b0b0c;outline:none}
+.pin{min-height:80vh;display:grid;place-items:center;text-align:center}
+.who{display:grid;gap:10px;margin-top:20px;width:min(320px,100%)}
+.who button{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;font-weight:600}
+.who small{display:block;color:var(--mute);font-weight:400}
+.keys{display:grid;grid-template-columns:repeat(3,64px);gap:12px;justify-content:center;margin-top:16px}
+.key{width:64px;height:64px;border-radius:50%;background:var(--card);font-size:24px}
+.dots{display:flex;gap:12px;justify-content:center;margin-top:16px}.dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--mute)}.dot.f{background:var(--acc);border-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="ph" id="app"></div>
+<script src="supply.js"></script>
+<script>window.NERO_DEVICE_KIND='wallet'</script>
+<script src="vendor/supabase.js"></script>
+<script src="cloud.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const so=n=>Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ')+' сум';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let STAFF=[{n:'Hüseyin',pin:'1111',role:'Старший бариста'},{n:'Бариста 2',pin:'2222',role:'Бариста'},{n:'Управляющий',pin:'9999',role:'Управляющий'}];
+/* On the kasa computer Wallet reads the kasa's own data. On a phone (no kasa data here) it reads the summary the kasa sends to the cloud. */
+const REMOTE=!localStorage.getItem('cfl-pos');const WK='nero-wallet-snap';let snapAt=0,cloudErr='';
+const snapGet=()=>{try{return JSON.parse(localStorage.getItem(WK)||'null')}catch(e){return null}};
+let S=null;try{S=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}
+if(REMOTE){const c=snapGet();if(c){snapAt=c.at;if(c.data.staff)STAFF=c.data.staff}}
+S=S||{};S.sales=S.sales||[];S.work=S.work||[];S.pay=S.pay||{mode:'daily',daily:300000,hourly:40000};
+if(S.theme==='light')document.documentElement.dataset.theme='light';
+const D=86400000,day=t=>{const x=new Date(t);x.setHours(0,0,0,0);return x.getTime()};
+const now=Date.now(),m0=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).getTime()})();
+const mEnd=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0)})();
+const tm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+const dt=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'short',weekday:'short'});
+const hm=h=>`${Math.floor(h)} ч ${String(Math.round(h%1*60)).padStart(2,'0')} мин`;
+let user=null,tab='ozet',demo=false,pin='';const ex={cat:'Молоко',amt:'',note:''};
+const BRANCH='Caffelito Chilonzor';const ord={cat:'',cart:{},note:''};
+/* Wallet only reads until the person has entered their PIN on the kasa today: then expenses and supply orders open up. */
+const reload=()=>{let T=null;try{T=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(T){S.sales=T.sales||[];S.work=T.work||[];S.expenses=T.expenses||[];S.shift=T.shift;S.pay=T.pay||S.pay}};
+const onShift=()=>S.work.find(w=>w.n===user&&!w.out);
+const lock=what=>`<section class="bal"><div class="lbl">Закрыто</div><div class="cd big" style="font-size:26px">Сначала войди на кассе</div><div class="note">${what} можно, когда ты на смене: введи свой PIN на Nero Касса. Сейчас здесь видны только твои деньги и часы.</div></section>`;
+try{user=sessionStorage.getItem('nw-user')}catch(e){}
+
+/* Sample month, shown only in memory when this device has no real kasa data for the employee. */
+function sample(n){
+ const sales=[],work=[],items=[['Сэндвич',32000],['Чиабатта',35000],['Круассан',30000],['Чизкейк',45000],['Печенье Cookies',20000],['Добавка сиропа',8000]];
+ let seed=n.length*7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+ for(let t=m0;t<=day(now);t+=D){if(new Date(t).getDay()===1&&t!==day(now))continue;
+  const i=t+8*3600000+Math.round(rnd()*20)*60000,o=t===day(now)?null:t+(17+Math.round(rnd()*2))*3600000;
+  work.push({n,in:i,out:o});
+  const k=3+Math.floor(rnd()*7);for(let j=0;j<k;j++){const it=items[Math.floor(rnd()*items.length)],q=1+(rnd()>.8?1:0),b=Math.round(it[1]*q*.05);
+   const ts=Math.min(i+(j+1)*3600000*(o?7:Math.max(.3,(now-i)/3600000))/k,now);
+   sales.push({ts,by:n,bonus:b,bItems:[{n:it[0],q,b}],total:it[1]*q+34000})}}
+ return {sales,work};
+}
+function data(){
+ const own={sales:S.sales.filter(s=>s.by===user&&s.ts>=m0),work:S.work.filter(w=>w.n===user&&w.in>=m0)};
+ demo=!own.sales.length&&!own.work.length;return demo?sample(user):own;
+}
+function days(d){
+ const g={};d.work.forEach(w=>{const k=day(w.in);(g[k]=g[k]||{t:k,w:[],b:0,items:[]}).w.push(w)});
+ d.sales.forEach(s=>{const k=day(s.ts);(g[k]=g[k]||{t:k,w:[],b:0,items:[]});g[k].b+=s.bonus||0;(s.bItems||[]).forEach(x=>g[k].items.push({...x,ts:s.ts}))});
+ return Object.values(g).sort((a,b)=>b.t-a.t).map(x=>{const h=x.w.reduce((a,w)=>a+((w.out||now)-w.in)/3600000,0);
+  const pay=!x.w.length?0:S.pay.mode==='daily'?S.pay.daily:S.pay.mode==='hourly'?Math.round(h*S.pay.hourly/1000)*1000:0;return {...x,h,pay}});
+}
+async function pull(){if(!REMOTE||!window.NC||!NC.place)return;const r=await NC.walletGet();if(!r){cloudErr=NC.error||'Касса ещё не отправила данные';return view()}
+ cloudErr='';const old=snapGet();const loc=(old?.data?.expenses||[]).filter(e=>e.local);r.data.expenses=[...(r.data.expenses||[]),...loc.filter(e=>!(r.data.expenses||[]).some(x=>x.ts===e.ts&&x.by===e.by))];
+ try{localStorage.setItem(WK,JSON.stringify({at:r.updated_at,data:r.data}))}catch(e){}snapAt=r.updated_at;if(r.data.staff)STAFF=r.data.staff;S=Object.assign(S||{},r.data);view()}
+function loginView(err){$('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a></header><div class="pin"><div><div class="cd mark" style="font-size:34px">Nero <b>Wallet</b></div>
+ <p class="note">Один раз на этом телефоне: вход заведения (почта и пароль от управляющего). Потом каждый входит своим PIN.</p>
+ <input class="in" id="le" type="email" placeholder="почта" autocomplete="username" style="font-size:16px;font-weight:400;margin-top:14px"><input class="in" id="lp" type="password" placeholder="пароль" autocomplete="current-password" style="font-size:16px;font-weight:400;margin-top:10px">
+ ${err?`<p class="note" style="color:#ff6b6b">${esc(err)}</p>`:''}<button class="go" id="lgo">Войти</button></div></div>`}
+function pinView(){if(REMOTE&&(!window.NC||!NC.place))return loginView();
+ $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a></header><div class="pin"><div><div class="cd mark" style="font-size:34px">Nero <b>Wallet</b></div><p class="note">Смотри свой заработок, бонус и часы.</p>
+  <div class="dots">${[0,1,2,3].map(i=>`<span class="dot ${i<pin.length?'f':''}"></span>`).join('')}</div>
+  <div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-k="${k}">${k}</button>`).join('')}</div>
+  <p class="note" style="margin-top:18px">Тот же PIN, что и на кассе.${REMOTE?'':' Пример: 1111 (Hüseyin), 2222 (Бариста 2)'}</p>${REMOTE&&NC.place?`<p class="note">${esc(NC.place.branch||NC.place.tenant)}</p>`:''}</div></div>`;
+}
+function view(){
+ if(!user||(REMOTE&&(!window.NC||!NC.place)))return pinView();
+ reload();const sh=onShift();
+ const d=data(),ds=days(d),bon=ds.reduce((a,x)=>a+x.b,0),pay=ds.reduce((a,x)=>a+x.pay,0),hrs=ds.reduce((a,x)=>a+x.h,0),tot=bon+pay;
+ const td=ds.find(x=>x.t===day(now)),open=d.work.find(w=>!w.out);
+ const me=STAFF.find(s=>s.n===user);
+ let body='';
+ if(tab==='ozet')body=`
+  <section class="bal"><div class="lbl">${new Date().toLocaleDateString('ru-RU',{month:'long'})}: твой заработок</div><div class="cd big">${so(tot)}</div>
+   <div class="note">День выплаты: ${mEnd.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</div>
+   <div class="bar"><i style="width:${tot?pay/tot*100:0}%;background:#8a8b86"></i><i style="width:${tot?bon/tot*100:0}%;background:var(--acc)"></i></div>
+   <div class="lg"><span style="--c:#8a8b86">Зарплата ${so(pay)}</span><span style="--c:var(--acc)">Бонус ${so(bon)}</span></div></section>
+  <div class="grid">
+   <div class="tile"><div class="n">Сегодня</div><div class="cd v">${td?hm(td.h):'0 ч'}</div><div class="note">${open?`<span class="live"></span>работаешь с ${tm(open.in)}`:td?'Смена закончена':'Сегодня не было входа'}</div></div>
+   <div class="tile"><div class="n">Бонус сегодня</div><div class="cd v acc">+${so(td?td.b:0)}</div><div class="note">${td?td.items.length:0} продаж с бонусом</div></div>
+   <div class="tile"><div class="n">Отработано за месяц</div><div class="cd v">${Math.round(hrs)} ч</div><div class="note">${ds.filter(x=>x.w.length).length} дн.</div></div>
+   <div class="tile"><div class="n">Правило зарплаты</div><div class="cd v">${S.pay.mode==='daily'?'За день':S.pay.mode==='hourly'?'Почасово':'Выкл.'}</div><div class="note">${S.pay.mode==='daily'?so(S.pay.daily)+' / день':S.pay.mode==='hourly'?so(S.pay.hourly)+' / час':'Часы всё равно считаются'}</div></div>
+  </div>
+  <h2 class="cd">Последние дни</h2>${ds.slice(0,5).map(x=>`<div class="row"><div><b>${dt(x.t)}</b><div class="s">${x.w.map(w=>tm(w.in)+'–'+(w.out?tm(w.out):'сейчас')).join(', ')||'смены нет'} · ${hm(x.h)}</div></div><div class="r">${so(x.pay)}<div class="s acc">+${so(x.b)} бонус</div></div></div>`).join('')}`;
+ if(tab==='bonus'){const all=ds.flatMap(x=>x.items).sort((a,b)=>b.ts-a.ts);
+  const by={};all.forEach(i=>{by[i.n]=by[i.n]||{q:0,b:0};by[i.n].q+=i.q;by[i.n].b+=i.b});
+  body=`<section class="bal"><div class="lbl">Твой бонус за продажи в этом месяце</div><div class="cd big acc">+${so(bon)}</div><div class="note">Процент от проданных некофейных товаров (сэндвич, круассан, сироп…). Выплачивается в конце месяца вместе с зарплатой.</div></section>
+  <h2 class="cd">По товарам</h2>${Object.entries(by).sort((a,b)=>b[1].b-a[1].b).map(([n,v])=>`<div class="row"><div><b>${esc(n)}</b><div class="s">${v.q} шт.</div></div><div class="r acc">+${so(v.b)}</div></div>`).join('')||'<p class="note">Продаж с бонусом пока нет.</p>'}
+  <h2 class="cd">Последние продажи</h2>${all.slice(0,15).map(i=>`<div class="row"><div><b>${i.q}× ${esc(i.n)}</b><div class="s">${dt(i.ts)} · ${tm(i.ts)}</div></div><div class="r acc">+${so(i.b)}</div></div>`).join('')}`}
+ if(tab==='mesai')body=`<section class="bal"><div class="lbl">Этот месяц</div><div class="cd big">${hm(hrs)}</div><div class="note">Приход и уход отмечаются на кассе по PIN. Здесь только просмотр.</div></section>
+  <h2 class="cd">По дням</h2>${ds.map(x=>`<div class="row"><div><b>${dt(x.t)}</b><div class="s">${x.w.map(w=>tm(w.in)+' → '+(w.out?tm(w.out):'работает')).join(', ')||'смены нет'}</div></div><div class="r">${hm(x.h)}<div class="s">${so(x.pay)}</div></div></div>`).join('')}`;
+ if(tab==='gider'&&!sh)body=lock('Записывать расходы');
+ else if(tab==='gider'){const mine=(S.expenses||[]).filter(e=>e.by===user&&e.ts>=m0).slice().reverse();
+  body=`<section class="bal"><div class="lbl">Потратил деньги на смене?</div><div class="cd big" style="font-size:28px">Запиши расход</div><div class="note">${S.shift?'Добавится к открытой смене и в кассовый отчёт.':'Сейчас нет открытой смены; расход всё равно сохранится.'} Владелец увидит его в расчёте прибыли.</div></section>
+  <h2 class="cd">На что?</h2><div class="opts">${['Молоко','Уборка','Вода','Доставка / такси','Ремонт','Другое'].map(c=>`<button class="opt ${c===ex.cat?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
+  <label class="note" for="wa" style="display:block;margin-top:16px">Сумма (сум)</label><input class="in" id="wa" inputmode="numeric" value="${esc(ex.amt)}" placeholder="напр. 120000">
+  <label class="note" for="wn" style="display:block;margin-top:12px">Заметка</label><input class="in" id="wn" style="font-weight:400;font-size:16px" value="${esc(ex.note)}" placeholder="напр. 6 литров молока">
+  <button class="go" id="wsave">Сохранить</button>
+  <h2 class="cd">Твои расходы за месяц</h2>${mine.map(e=>`<div class="row"><div><b>${esc(e.cat)}</b><div class="s">${dt(e.ts)} · ${tm(e.ts)}${e.note?' · '+esc(e.note):''}</div></div><div class="r">${so(e.amount)}</div></div>`).join('')||'<p class="note">Расходов пока нет.</p>'}`}
+ if(tab==='zakaz'&&REMOTE)body=`<section class="bal"><div class="lbl">Заказ на склад центра</div><div class="cd big" style="font-size:26px">С телефона скоро</div><div class="note">Пока отправляйте заказ с кассы (кнопка «Заказ»).</div></section>`;
+ else if(tab==='zakaz'){const D=NS.load(),mine=D.orders.filter(o=>o.br===BRANCH).sort((a,b)=>b.ts-a.ts).slice(0,6);
+  const its=D.items.filter(i=>!ord.cat||i.c===ord.cat),n=Object.values(ord.cart).filter(Boolean).length;
+  const list=`<h2 class="cd">Заказы филиала</h2>${mine.map(o=>`<div class="row"><div><b>№${o.no} · ${NS.ST[o.status]}</b><div class="s">${dt(o.ts)} · ${tm(o.ts)} · ${esc(o.by)} · ${o.lines.length} поз.</div></div><div class="r s">${o.status==='sent'?'принять на кассе':''}</div></div>`).join('')||'<p class="note">Заказов пока нет.</p>'}`;
+  body=sh?`<section class="bal"><div class="lbl">Заказ на склад центра</div><div class="cd big" style="font-size:26px">${n?n+' поз. в заказе':'Что нужно привезти?'}</div><div class="note" id="onote">${NS.afterCut()?`После ${D.deadline} заказ соберут завтра.`:`До ${D.deadline} соберут сегодня.`} Офис увидит заказ сразу.</div></section>
+  <div class="opts" style="margin-top:14px"><button class="opt ${!ord.cat?'on':''}" data-oc="">Все</button>${NS.CATS.map(c=>`<button class="opt ${ord.cat===c?'on':''}" data-oc="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  ${its.map(i=>{const q=ord.cart[i.id]||0;return `<div class="row"><div><b>${esc(i.n)}</b><div class="s">${i.qty>0?'в центре '+NS.fmt(i.qty)+' '+esc(i.u):'в центре нет'}</div></div><div class="r" style="display:flex;align-items:center;gap:6px"><button class="opt" data-od="${i.id}" aria-label="Меньше" style="min-width:44px">−</button><b style="min-width:56px;text-align:center">${q?NS.fmt(q)+' '+esc(i.u):'0'}</b><button class="opt" data-oi="${i.id}" aria-label="Больше" style="min-width:44px">+</button></div></div>`}).join('')}
+  <label class="note" for="on" style="display:block;margin-top:16px">Комментарий для офиса</label><input class="in" id="on" style="font-weight:400;font-size:16px" value="${esc(ord.note)}" placeholder="напр. молоко до 10 утра">
+  <button class="go" id="osend" ${n?'':'disabled'}>Отправить заказ</button>${list}`:lock('Отправлять заказы')+list}
+ $('#app').innerHTML=`<header><a class="home" href="index.html" aria-label="Вернуться на главную Nero">←</a><div class="cd mark">Nero <b>Wallet</b></div><span class="sp"></span><button class="chip" id="out">${esc(user)} · выйти</button></header>
+  ${REMOTE?`<div class="note" style="margin:-6px 0 8px">${cloudErr?'<span style="color:#ff6b6b">'+esc(cloudErr)+'</span>':snapAt?'Данные кассы на '+tm(new Date(snapAt).getTime()):'Загрузка…'} · <button class="chip" id="rf" style="padding:2px 10px">Обновить</button></div>`:''}${demo?'<span class="demo">Демо-данные: на кассе пока нет твоих продаж</span>':''}<div class="note" style="margin:-6px 0 12px">${esc(me?.role||'')} · Caffelito · ${sh?`<span class="live"></span>на смене с ${tm(sh.in)}: расходы и заказы открыты`:'не на смене: только просмотр'}</div>${body}
+  <nav>${[['ozet','Обзор'],['bonus','Бонус'],['mesai','Часы'],['gider','Расход'],['zakaz','Заказ']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</nav>`;
+}
+$('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.k!==undefined){pin=b.dataset.k==='⌫'?pin.slice(0,-1):(pin+b.dataset.k).slice(0,4);
+  if(pin.length===4){const u=STAFF.find(s=>s.pin===pin);pin='';if(u){user=u.n;try{sessionStorage.setItem('nw-user',user)}catch(e){}}else{view();$('.note').textContent='Неверный PIN, попробуй ещё раз';return}}view();return}
+ if(b.dataset.t){tab=b.dataset.t;view();scrollTo(0,0)}
+ if(b.dataset.c){ex.cat=b.dataset.c;view()}
+ if(b.id==='lgo'){(async()=>{try{await NC.signIn($('#le').value,$('#lp').value);await pull();view()}catch(x){loginView(x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message)}})();return}
+ if(b.id==='rf'){pull();return}
+ if(b.id==='wsave'&&REMOTE){reload();if(!onShift())return view();if(!+ex.amt){$('#wa').focus();return}
+  const e={ts:Date.now(),by:user,shift:S.shift?.id||null,cat:ex.cat,note:ex.note,amount:+ex.amt,from:'wallet'};NC.queue('expense',e,e.ts,'w'+e.ts);
+  const c=snapGet();if(c){c.data.expenses=c.data.expenses||[];c.data.expenses.push({...e,local:true});try{localStorage.setItem(WK,JSON.stringify(c))}catch(x){}}S.expenses=(S.expenses||[]).concat([e]);ex.amt='';ex.note='';view();return}
+ if(b.id==='wsave'){reload();if(!onShift())return view();if(!+ex.amt){$('#wa').focus();return}let T=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}T=T||S;T.expenses=T.expenses||[];T.expenses.push({ts:Date.now(),by:user,shift:T.shift?.id||null,cat:ex.cat,note:ex.note,amount:+ex.amt,from:'wallet'});try{localStorage.setItem('cfl-pos',JSON.stringify(T))}catch(e){}S.expenses=T.expenses;S.shift=T.shift;ex.amt='';ex.note='';view()}
+ if(b.dataset.oc!==undefined){ord.cat=b.dataset.oc;view()}
+ if(b.dataset.oi||b.dataset.od){reload();if(!onShift())return view();const i=NS.D.items.find(x=>x.id===(b.dataset.oi||b.dataset.od));ord.cart[i.id]=Math.max(0,Math.round(((ord.cart[i.id]||0)+(b.dataset.oi?1:-1)*i.pack)*100)/100);view()}
+ if(b.id==='osend'){reload();if(!onShift())return view();const lines=Object.entries(ord.cart).filter(([,q])=>q>0).map(([id,q])=>({id,q}));if(!lines.length)return;const o=NS.send(BRANCH,user,'wallet',lines,ord.note);ord.cart={};ord.note='';view();const t=document.getElementById('onote');if(t)t.textContent=`Заказ №${o.no} отправлен · ${NS.dayLabel(o.ts)}`}
+ if(b.id==='out'){user=null;try{sessionStorage.removeItem('nw-user')}catch(e){}view()}});
+$('#app').addEventListener('input',e=>{if(e.target.id==='on')ord.note=e.target.value;if(e.target.id==='wa')ex.amt=e.target.value.replace(/\D/g,'');if(e.target.id==='wn')ex.note=e.target.value});
+addEventListener('storage',e=>{if(user&&(e.key==='cfl-pos'||e.key==='nero-supply'))view()});
+view();
+if(REMOTE){pull();setInterval(pull,60000)}
+}
+</script>
+</body>
+</html>

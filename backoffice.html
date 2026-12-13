@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nero Бэк-офис</title>
+<meta name="claude:search" content="Nero бэк-офис кофейни: блюда с размерами, группы модификаторов с расходом по размерам, ингредиенты, полуфабрикаты, техкарты по датам, цены по точкам, стоп-листы и плановая себестоимость. В карточке блюда можно загрузить фото и видео.">
+<meta name="theme-color" content="#0b0b0c">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, exact back office; the numbers lead, chrome stays out of the way.
+   IDEA: the network's menu book: one card per dish holds sizes, modifier groups, tech cards and branch prices.
+   PICTURE: the dish card open on a cappuccino, milk group with per-size litres, cost per size underneath.
+   COLOUR and TYPE: Nero near-black ground, neon lime accent used for action and "live" only; Inter for headings and data.
+   LAYOUT: grouped sidebar | content; editors in a wide sheet; tables scroll sideways on phones. */
+:root{color-scheme:dark;--bg:#0b0b0c;--card:#161719;--card2:#1d1e21;--ink:#f4f4f1;--mute:#9b9c97;--line:#27282b;--acc:#d4ff3a;--acc2:#252d0c;--warn:#ffb340;--bad:#ff5a4f;--lock:#7f8cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:40px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:10px;height:40px;padding:0 10px;width:100%}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+input:disabled,select:disabled{opacity:.65}
+.h{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:var(--card);border-right:1px solid var(--line);padding:14px 10px 24px;position:sticky;top:0;height:100vh;overflow:auto}
+.home{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600;font-size:13px;text-decoration:none}
+.logo{font-size:26px;padding:12px 10px 2px}.logo b{color:var(--acc)}
+.logo+small{display:block;color:var(--mute);font-size:12px;padding:0 10px 12px}
+.grp{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:10px;font-weight:600;font-size:14px;min-height:36px}
+.grp:hover{background:var(--card2)}
+.grp em{font-style:normal;font-size:11px;color:var(--mute);font-weight:500;border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+.nav{display:flex;justify-content:space-between;width:100%;text-align:left;padding:7px 10px 7px 22px;border-radius:10px;font-size:14px;color:var(--mute);min-height:34px}
+.nav:hover{color:var(--ink)}.nav.on{background:var(--acc2);color:var(--acc);font-weight:600}
+.nav span{font-size:12px;opacity:.8}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px clamp(16px,3vw,32px);border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,11,12,.92);backdrop-filter:blur(8px);z-index:3}
+.top .crumb{color:var(--mute);font-size:13px;flex:1}
+.top .crumb b{color:var(--ink);font-weight:600}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px}
+.seg button{min-height:32px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--mute)}
+.seg button.on{background:var(--acc);color:#0b0b0c;font-weight:600}
+main{padding:20px clamp(16px,3vw,32px) 60px;max-width:1320px}
+h1{font-size:30px;margin:0;line-height:1}
+.sub{color:var(--mute);margin:6px 0 18px;max-width:760px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.bar input[type=search]{flex:1 1 240px;width:auto}.bar select{width:auto;flex:0 1 210px}
+.btn{height:40px;padding:0 16px;border-radius:10px;background:var(--acc);color:#0b0b0c;font-weight:700;white-space:nowrap}
+.btn2{height:40px;padding:0 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:500;white-space:nowrap}
+.lnk{color:var(--acc);font-weight:600;font-size:13px;min-height:30px;padding:0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:12px;letter-spacing:0;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.id{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+.u{color:var(--mute);font-size:13px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.net{border-color:var(--lock);color:var(--lock)}
+.tag.w{border-color:var(--warn);color:var(--warn)}
+.tag.bad{border-color:var(--bad);color:var(--bad)}
+.tag.ok{border-color:var(--acc);color:var(--acc)}
+.comp{background:var(--card2);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px;color:var(--mute)}
+.comp b{color:var(--ink);font-weight:500}
+.empty{color:var(--mute);text-align:center;padding:36px}
+.note{font-size:13px;color:var(--mute)}
+.banner{border:1px solid var(--lock);background:rgba(127,140,255,.08);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;z-index:5;padding:24px 12px;overflow:auto}
+.shade.on{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);width:min(1060px,100%);border-radius:18px;padding:22px 22px 0}
+.sheet h2{margin:0 0 4px;font-size:32px}
+.media{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.mbox{border:1.5px dashed var(--line);border-radius:14px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;background:var(--card2,rgba(255,255,255,.03))}
+.mbox.drag{border-color:var(--acc)}
+.mbox img,.mbox video{max-width:100%;max-height:220px;border-radius:10px;object-fit:contain}
+.mbox .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.up{display:inline-flex;align-items:center;min-height:44px;font-size:15px;margin:0;padding:0 16px;border-radius:12px;background:var(--acc);color:#0b0b0c;font-weight:600;cursor:pointer}
+.up input{position:absolute;width:1px;height:1px;opacity:0}
+.up:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:700px){.media{grid-template-columns:1fr}}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+.box>.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.box>.hd .h{font-size:20px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+.r{display:grid;gap:8px;align-items:end;margin-bottom:8px}
+.x{width:40px;border-radius:10px;background:var(--card2);color:var(--mute);font-size:18px}
+.mv{width:28px;min-height:28px;color:var(--mute)}
+.mg{background:var(--card2);border-radius:12px;padding:10px;margin-bottom:10px}
+.mg .gh{display:grid;grid-template-columns:auto minmax(0,1fr) 90px 90px auto;gap:8px;align-items:end;margin-bottom:8px}
+.mi{display:grid;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.mi .nm{font-weight:500}
+.cost{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.cost div{background:var(--card2);border-radius:12px;padding:10px 14px;min-width:150px}
+.cost b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.cost .m{font-size:13px;color:var(--mute)}
+.good{color:var(--acc)}.warn{color:var(--warn)}
+.tabs{display:flex;gap:4px;margin:12px 0 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{padding:0 14px;border-bottom:2px solid transparent;color:var(--mute);font-weight:600;white-space:nowrap;border-radius:0}
+.tabs button.on{color:var(--ink);border-color:var(--acc)}
+.sbar{position:sticky;bottom:0;background:var(--card);display:flex;gap:8px;justify-content:flex-end;padding:14px 0 18px;margin-top:10px;border-top:1px solid var(--line)}
+.sw{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.sw:first-child{border-top:0}
+.sw b{display:block}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--card2);font-size:13px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:#0b0b0c;padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:9}
+.soon{border:1px dashed var(--line);border-radius:14px;padding:22px}
+.soon li{margin:6px 0;color:var(--mute)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center}
+.mtoggle{display:none}
+@media(max-width:860px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;inset:0 25% 0 0;z-index:6;transform:translateX(-102%);transition:transform .2s}
+ .side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
+ .mtoggle{display:inline-flex}
+ h1{font-size:26px}
+ .hide-s{display:none}
+ .sheet{padding:16px 14px 0}
+}
+@media(prefers-reduced-motion:reduce){.side{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <nav class="side" id="side" aria-label="Разделы бэк-офиса"></nav>
+ <div>
+  <div class="top">
+   <button class="btn2 mtoggle" id="menuBtn" aria-label="Открыть меню разделов">☰</button>
+   <div class="crumb" id="crumb"></div>
+   <div class="seg" role="group" aria-label="Кто работает">
+    <button data-mode="hq">Центр сети</button><button data-mode="shop">Точка (франчайзи)</button>
+   </div>
+   <button class="btn" id="pubBtn" title="Отправить меню и цены во все кассы сети">Отправить в кассы</button>
+  </div>
+  <main id="main"></main>
+ </div>
+</div>
+<div class="shade" id="shade"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="cloud.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const so=n=>n==null||isNaN(n)?'—':Math.round(n).toLocaleString('ru-RU');
+const dec=n=>(+n||0).toLocaleString('ru-RU',{maximumFractionDigits:4});
+const today=()=>new Date().toISOString().slice(0,10);
+let seq=0;const uid=p=>p+Date.now().toString(36)+(seq++).toString(36);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)};
+const UNITS=[['g','Граммы','г'],['kg','Килограммы','кг'],['ml','Миллилитры','мл'],['l','Литры','л'],['pcs','Штук','шт'],['portion','Порция','порц.'],['pack','Упаковка','уп']];
+const uS=u=>(UNITS.find(x=>x[0]===u)||['','',''])[2];
+const SIZES=['S','M','L','XL','2XL','3XL'];
+const WO={techcard:'по тех-карте',product:'по продукту'};
+
+/* ---------- Sample data (structure as in COYOTE; numbers are examples) ---------- */
+function seed(){
+ const D={v:2,settings:{modStock:true,shopsSetPrices:false},mode:'hq',branch:'b1',
+  branches:[{id:'b1',n:'Caffelito Чиланзар'},{id:'b2',n:'Caffelito Сергели'}],
+  cats:[], ing:[], semis:[], mods:[], prods:[], stop:[], nid:{p:50100,m:1001,i:2001,s:3001}};
+ const cat=(n,kind)=>{const c={id:uid('c'),n,kind};D.cats.push(c);return c.id};
+ const C={kl:cat('Классика','dish'),hol:cat('Холодные','dish'),tea:cat('Чаи и другое','dish'),bak:cat('Выпечка и десерты','dish'),kas:cat('Прикассовая зона','dish'),
+  gC:cat('Кофе','modifier'),gM:cat('Молоко','modifier'),gS:cat('Сироп','modifier'),gP:cat('Подсластитель','modifier'),gA:cat('Добавки','modifier'),gL:cat('Лёд','modifier'),
+  iM:cat('Молочное','ingredient'),iU:cat('Упаковка','ingredient'),iB:cat('Основы и пюре','ingredient'),iR:cat('Расходники','ingredient')};
+ D.C=C;
+ const I=(n,c,u,p)=>{const x={id:'i'+(D.nid.i++),n,cat:c,u,price:p,net:true};D.ing.push(x);return x.id};
+ const i={milk:I('Молоко 3,2%',C.iM,'l',14000),oat:I('Молоко овсяное',C.iM,'l',42000),alm:I('Молоко миндальное',C.iM,'l',46000),lf:I('Молоко безлактозное',C.iM,'l',22000),
+  beans:I('Кофе в зёрнах',C.iB,'kg',250000),decaf:I('Кофе декаф',C.iB,'kg',300000),sugar:I('Сахар',C.iB,'kg',12000),honey:I('Мёд',C.iB,'kg',90000),
+  cream:I('Сливки 33%',C.iM,'l',60000),vanS:I('Сироп ваниль',C.iB,'l',120000),carS:I('Сироп карамель',C.iB,'l',120000),ice:I('Лёд',C.iR,'kg',2000),
+  matcha:I('Матча',C.iB,'kg',800000),choc:I('Горячий шоколад',C.iB,'kg',120000),tea:I('Чай листовой',C.iB,'kg',150000),
+  c3:I('Стакан 0,3',C.iU,'pcs',600),c4:I('Стакан 0,4',C.iU,'pcs',700),c5:I('Стакан 0,5',C.iU,'pcs',800),lid:I('Крышка 90',C.iU,'pcs',300),cold:I('Стакан холодный 0,4',C.iU,'pcs',900),straw:I('Трубочка',C.iU,'pcs',150),
+  cro:I('Круассан классический',C.iR,'pcs',9000),cake:I('Чизкейк',C.iR,'pcs',15000)};
+ D.semis.push({id:'s'+(D.nid.s++),n:'Сироп сахарный (домашний)',u:'l',net:true,tk:[{k:'ingredient',id:i.sugar,q:0.8}]});
+ const M=(n,c,u,price,wo,ing,tk)=>{const x={id:'m'+(D.nid.m++),n,cat:c,u,price,wo,ing:ing||'',tk:tk||[],net:true};D.mods.push(x);return x.id};
+ const m={reg:M('Обычный кофе',C.gC,'kg',0,'product',i.beans),dec:M('Декаф',C.gC,'kg',3900,'product',i.decaf),
+  cow:M('Обычное молоко',C.gM,'l',0,'product',i.milk),oat:M('Овсяное',C.gM,'l',8000,'product',i.oat),alm:M('Миндальное',C.gM,'l',10000,'product',i.alm),lf:M('Безлактозное',C.gM,'l',6000,'product',i.lf),
+  van:M('Сироп ваниль',C.gS,'l',6000,'product',i.vanS),car:M('Сироп карамель',C.gS,'l',6000,'product',i.carS),
+  sug:M('Сахар',C.gP,'kg',0,'product',i.sugar),nos:M('Без сахара',C.gP,'pcs',0,'product',''),hon:M('Мёд',C.gP,'kg',3000,'product',i.honey),
+  shot:M('Шот эспрессо',C.gA,'pcs',8000,'techcard','',[{k:'ingredient',id:i.beans,q:0.009}]),whip:M('Взбитые сливки',C.gA,'kg',5000,'product',i.cream),
+  ice:M('Лёд',C.gL,'kg',0,'product',i.ice),noice:M('Без льда',C.gL,'kg',0,'product',i.ice)};
+ const sz=list=>list.map(([code,vol],k)=>({id:uid('z'),code,vol,u:'ml',sort:k}));
+ const cons=(sizes,arr)=>Object.fromEntries(sizes.map((s,k)=>[s.id,arr[k]]));
+ const it=(mod,def,sizes,arr,fromTk)=>({mod,def,fromTk:!!fromTk,cons:fromTk?{}:cons(sizes,arr)});
+ const cup=(sizes,extra)=>sizes.map((s,k)=>({id:uid('t'),n:'',size:s.id,from:'2025-01-01',to:'',lines:[{k:'ingredient',id:[i.c3,i.c4,i.c5][k]||i.c4,q:1},{k:'ingredient',id:i.lid,q:1},...(extra?extra(k):[])]}));
+ const coffeeG=s=>({cat:C.gC,min:1,max:1,items:[it(m.reg,1,s,[0.018,0.027,0.036]),it(m.dec,0,s,[0.018,0.027,0.036])]});
+ const milkG=(s,v)=>({cat:C.gM,min:1,max:1,items:[it(m.cow,1,s,v),it(m.oat,0,s,v),it(m.alm,0,s,v),it(m.lf,0,s,v)]});
+ const syrG=s=>({cat:C.gS,min:0,max:2,items:[it(m.van,0,s,[0.02,0.02,0.03]),it(m.car,0,s,[0.02,0.02,0.03])]});
+ const sugG=s=>({cat:C.gP,min:1,max:1,items:[it(m.sug,0,s,[0.015,0.02,0.025]),it(m.nos,1,s,[0,0,0]),it(m.hon,0,s,[0.02,0.03,0.04])]});
+ const addG=s=>({cat:C.gA,min:0,max:2,items:[it(m.shot,0,s,null,true),it(m.whip,0,s,[0.015,0.02,0.025])]});
+ const P=(n,c,base,wo,sizes,groups,tks,prices,extra)=>{const x={id:'p'+(D.nid.p++),n,cat:c,price:base,u:sizes.length?'pcs':'pcs',wo,sizes,groups,tks,net:true,del:false,photo:'',cost:0,
+  prices:[...prices.map((pr,k)=>({br:'b1',size:sizes[k]?.id||'',ch:'pos',price:pr,prep:'Бар'})),...prices.map((pr,k)=>({br:'b2',size:sizes[k]?.id||'',ch:'pos',price:pr,prep:'Бар'}))],...(extra||{})};D.prods.push(x);return x};
+ let s;
+ s=sz([['M',300],['L',400],['XL',500]]);P('Капучино',C.kl,30000,'techcard',s,[coffeeG(s),milkG(s,[0.29,0.38,0.46]),syrG(s),sugG(s),addG(s)],cup(s),[34000,38000,43000]);
+ s=sz([['M',300],['L',400],['XL',500]]);P('Латте',C.kl,30000,'techcard',s,[coffeeG(s),milkG(s,[0.24,0.33,0.42]),syrG(s),sugG(s),addG(s)],cup(s),[34000,38000,43000]);
+ s=sz([['M',300],['L',400],['XL',500]]);P('Американо',C.kl,26000,'techcard',s,[coffeeG(s),syrG(s),sugG(s),addG(s)],cup(s),[26000,30000,34000]);
+ s=sz([['L',400],['XL',500]]);P('Раф ванильный',C.kl,40000,'techcard',s,[{cat:C.gC,min:1,max:1,items:[it(m.reg,1,s,[0.018,0.027]),it(m.dec,0,s,[0.018,0.027])]},syrG(s)],
+  s.map((z,k)=>({id:uid('t'),n:'',size:z.id,from:'2025-01-01',to:'',lines:[{k:'ingredient',id:[i.c4,i.c5][k],q:1},{k:'ingredient',id:i.lid,q:1},{k:'ingredient',id:i.cream,q:[0.1,0.13][k]},{k:'ingredient',id:i.milk,q:[0.2,0.26][k]},{k:'semi',id:D.semis[0].id,q:[0.02,0.025][k]}]})),[44000,49000]);
+ s=sz([['L',400]]);P('Айс латте',C.hol,34000,'techcard',s,[{cat:C.gC,min:1,max:1,items:[it(m.reg,1,s,[0.027]),it(m.dec,0,s,[0.027])]},milkG(s,[0.25]),{cat:C.gL,min:1,max:1,items:[it(m.ice,1,s,[0.15]),it(m.noice,0,s,[0])]},syrG(s)],
+  [{id:uid('t'),n:'',size:s[0].id,from:'2025-01-01',to:'',lines:[{k:'ingredient',id:i.cold,q:1},{k:'ingredient',id:i.lid,q:1},{k:'ingredient',id:i.straw,q:1}]}],[38000]);
+ s=sz([['L',400]]);P('Матча латте',C.tea,36000,'techcard',s,[milkG(s,[0.3]),syrG(s),sugG(s)],cup(s.map(z=>z),k=>[{k:'ingredient',id:i.matcha,q:0.004}]).map(t=>({...t,lines:[{k:'ingredient',id:i.c4,q:1},...t.lines.slice(1)]})),[40000]);
+ s=sz([['L',400]]);P('Горячий шоколад',C.tea,32000,'techcard',s,[milkG(s,[0.3]),addG(s)],[{id:uid('t'),n:'',size:s[0].id,from:'2025-01-01',to:'',lines:[{k:'ingredient',id:i.c4,q:1},{k:'ingredient',id:i.lid,q:1},{k:'ingredient',id:i.choc,q:0.03}]}],[36000]);
+ P('Круассан классический',C.bak,22000,'techcard',[],[],[{id:uid('t'),n:'',size:'',from:'2025-01-01',to:'',lines:[{k:'ingredient',id:i.cro,q:1}]}],[22000]);
+ P('Чизкейк',C.bak,33000,'techcard',[],[],[{id:uid('t'),n:'',size:'',from:'2025-01-01',to:'',lines:[{k:'ingredient',id:i.cake,q:1}]}],[33000]);
+ P('Lotus Biscoff',C.kas,24000,'product',[],[],[],[24000],{cost:14000});
+ P('Вода 0,5',C.kas,8000,'product',[],[],[],[8000],{cost:3500});
+ const loc=P('Самса домашняя',C.bak,15000,'product',[],[],[],[],{cost:7000,net:false,prices:[{br:'b1',size:'',ch:'pos',price:15000,prep:'Кухня'}]});
+ P('Новый сезонный напиток',C.hol,0,'techcard',sz([['L',400]]),[],[],[]);
+ return D;
+}
+const KEY='nero-bo-menu';
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');return d&&d.v===2?d:null}catch(e){return null}};
+let D=load()||seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+
+/* ---------- Lookups and rules ---------- */
+const catN=id=>D.cats.find(c=>c.id===id)?.n||'';
+const cats=kind=>D.cats.filter(c=>c.kind===kind);
+const ingBy=id=>D.ing.find(x=>x.id===id), modBy=id=>D.mods.find(x=>x.id===id), prodBy=id=>D.prods.find(x=>x.id===id), semiBy=id=>D.semis.find(x=>x.id===id);
+const refName=r=>r.k==='ingredient'?(ingBy(r.id)?.n):r.k==='semi'?(semiBy(r.id)?.n):(prodBy(r.id)?.n);
+const refUnit=r=>uS(r.k==='ingredient'?ingBy(r.id)?.u:r.k==='semi'?semiBy(r.id)?.u:'pcs');
+const isHQ=()=>D.mode==='hq';
+const canEdit=x=>isHQ()||!x.net;                       // shop edits only its local items
+const canPrice=p=>isHQ()||!p.net||D.settings.shopsSetPrices;
+const sizeLabel=(p,id)=>{if(!id)return 'Без размера';const z=p.sizes.find(s=>s.id===id);return z?`${z.code} ${z.vol??''}`:'—'};
+const tkOn=(tks,size,date)=>{const fit=t=>t.from<=date&&(!t.to||t.to>=date);return tks.find(t=>fit(t)&&t.size===(size||''))||tks.find(t=>fit(t)&&!t.size)};
+// Unit price of a stock reference, with where it came from (Источник цены). Semis: cost of their tech card per unit.
+function unitPrice(r,depth=0){
+ if(r.k==='ingredient'){const x=ingBy(r.id);return x&&x.price>0?{p:x.price,src:'карточка'}:{p:undefined,src:'нет цены'}}
+ if(r.k==='semi'){const s=semiBy(r.id);if(!s||depth>3)return{p:undefined,src:'нет состава'};let t=0,ok=s.tk.length>0;for(const l of s.tk){const u=unitPrice(l,depth+1);if(u.p===undefined)ok=false;else t+=u.p*l.q}return ok?{p:t,src:'по составу'}:{p:undefined,src:'нет состава'}}
+ const p=prodBy(r.id);return p&&p.cost>0?{p:p.cost,src:'закупка'}:{p:undefined,src:'нет цены'};
+}
+// Consumption of one portion: tech card valid on date + default modifiers (COYOTE model). Same rules as src/domain/consumption.ts.
+function portion(p,size,date,chosen){
+ const lines=[],unknown=[];
+ const add=(r,q,from)=>{if(q>0)lines.push({...r,q,from})};
+ if(p.wo==='product')add({k:'product',id:p.id},1,'товар');
+ else{const t=tkOn(p.tks,size,date);if(!t)unknown.push('нет техкарты');else t.lines.forEach(l=>add(l,l.q,'техкарта'))}
+ if(D.settings.modStock){
+  const picks=chosen||p.groups.flatMap(g=>g.items.filter(i=>i.def>0).map(i=>({mod:i.mod,qty:i.def})));
+  for(const c of picks){
+   const it=p.groups.flatMap(g=>g.items).find(i=>i.mod===c.mod),m=modBy(c.mod);if(!it||!m)continue;
+   if(it.fromTk||m.wo==='techcard'){const t=tkOn(m.tk.length?[{size:'',from:'2000-01-01',to:'',lines:m.tk}]:[],'',date);if(!t)unknown.push('нет техкарты: '+m.n);else t.lines.forEach(l=>add(l,l.q*c.qty,m.n))}
+   else{const q=it.cons[size||'']??(size?undefined:Object.values(it.cons)[0]);if(q===undefined){unknown.push('нет расхода: '+m.n);continue}if(q>0&&!m.ing){unknown.push('нет товара склада: '+m.n);continue}if(m.ing)add({k:'ingredient',id:m.ing},q*c.qty,m.n)}
+  }
+ }
+ return{lines,unknown};
+}
+function costOf(p,size,date=today()){
+ const r=portion(p,size,date);let known=0,complete=!r.unknown.length;
+ const rows=r.lines.map(l=>{const u=unitPrice(l);if(u.p===undefined)complete=false;else known+=u.p*l.q;return{...l,price:u.p,src:u.src,cost:u.p===undefined?undefined:u.p*l.q}});
+ return{known:Math.round(known),complete,rows,unknown:r.unknown};
+}
+const priceAt=(p,br,size,ch='pos')=>p.prices.find(x=>x.br===br&&x.size===(size||'')&&x.ch===ch)?.price;
+function dishIssues(p){const out=[];if(!p.cat)out.push('нет категории');if(p.wo==='techcard'&&!p.tks.length)out.push('нет техкарты');if(!p.prices.length)out.push('нет в продаже');return out}
+
+/* ---------- Navigation ---------- */
+const GROUPS=[
+ ['sales','Продажи',3,['Сводка','Операции','Смены']],
+ ['reports','Отчёты',5,['Каталог','Недавние','Чеки','Акционный стакан','Финансовые отчёты']],
+ ['menu','Меню и цены',0,null],
+ ['stock','Склад',3,['Рабочий стол','Документы','Остатки','Движение товаров','Себестоимость','Наборы для пересчёта','Склады','Контрагенты','Фасовки','Прейскурант цен']],
+ ['fin','Финансы',5,['Кассы и инкассации','Приём платежей','Задолженность','Типы расходов','Регистр операционных расходов','Прибыль и убытки']],
+ ['mkt','Маркетинг',6,['Специальные предложения','Скидки','Персональная скидка','Промокоды','Бонусы гостей','Гости','Группы гостей','Отзывы']],
+ ['staff','Персонал',4,['Сотрудники','Должности и права','Расписание и табель','Зарплата','Бонус за продажи']],
+ ['ctrl','Контроль',4,['Подозрительные действия','Фотоотчёты и чек-листы','Журнал действий']],
+ ['hall','Зал и экраны',7,['Схема зала','Телевизоры']],
+ ['set','Настройки сети',7,['Точки и реквизиты','Организации','Печатные формы','Оборудование и терминалы','Интеграции']]];
+const MENU=[['dishes','Блюда',()=>D.prods.filter(p=>!p.del).length],['mods','Модификаторы',()=>D.mods.length],['ing','Ингредиенты',()=>D.ing.length],['semis','Полуфабрикаты',()=>D.semis.length],
+ ['sale','Блюда в продаже',null],['preorder','Блюда в продаже — предзаказы',null],['tk','Техкарты и себестоимость',null],['stop','Стоп-листы',()=>D.stop.filter(s=>s.br===D.branch).length||''],
+ ['cats','Категории и группы',null],['import','Загрузка из Excel',null],['msettings','Настройки меню',null]];
+let view='dishes',openGrp='menu',soon=null;
+let F={q:'',cat:'',wo:'',del:false,open:{}};
+function side(){
+ $('#side').innerHTML=`<a class="home" href="index.html">← Nero</a><div class="logo h">Ne<b>ro</b></div><small>Бэк-офис · ${isHQ()?'центр сети Caffelito':esc(D.branches.find(b=>b.id===D.branch)?.n)}</small>${isHQ()?'<a class="home" href="sklad.html" style="margin:8px 0">Склад центра и заказы →</a>':''}`+
+ GROUPS.map(([k,n,stage,items])=>{
+  const head=`<button class="grp" data-grp="${k}" aria-expanded="${openGrp===k}">${n}${stage?`<em>этап ${stage}</em>`:''}</button>`;
+  if(openGrp!==k)return head;
+  if(k==='menu')return head+MENU.map(([v,t,c])=>`<button class="nav ${view===v&&!soon?'on':''}" data-v="${v}">${t}${c?`<span>${c()}</span>`:''}</button>`).join('');
+  return head+items.map(t=>`<button class="nav ${soon===t?'on':''}" data-soon="${esc(t)}" data-stage="${stage}">${t}</button>`).join('');
+ }).join('');
+}
+$('#side').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.grp){openGrp=openGrp===b.dataset.grp?'':b.dataset.grp;side();return}
+ if(b.dataset.v){view=b.dataset.v;soon=null;F.q='';$('#side').classList.remove('open');render()}
+ if(b.dataset.soon){soon=b.dataset.soon;soon.stage=b.dataset.stage;$('#side').classList.remove('open');renderSoon(b.dataset.soon,b.dataset.stage)}};
+$('#menuBtn').onclick=()=>$('#side').classList.toggle('open');
+/* ---- Publish to the kasas (Supabase menu_docs). One document: dishes in sale with POS price per size, modifier groups, photos. ---- */
+function menuDoc(){const br=D.branches[0]?.id;
+ const priceOf=(p,size)=>{const r=p.prices.find(x=>x.br===br&&x.ch==='pos'&&(x.size||'')===(size||''));return r?+r.price:+p.price||0};
+ const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&(p.prices.some(x=>x.ch==='pos')||p.price>0)).map(p=>({id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',
+  sizes:p.sizes.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id)})),
+  groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
+ return{v:1,at:new Date().toISOString(),prods}}
+async function publish(){const doc=menuDoc();if(!doc.prods.length)return toast('Нет блюд с ценой для кассы');
+ if(!window.NC||!NC.place)return cloudLogin();
+ const b=$('#pubBtn');b.disabled=true;b.textContent='Отправка…';
+ try{const r=await NC.publishMenu(doc);toast(`Отправлено в кассы сети ${r.network}: ${doc.prods.length} блюд, версия ${r.version}`)}catch(e){toast('Ошибка: '+e.message)}finally{b.disabled=false;b.textContent='Отправить в кассы'}}
+function cloudLogin(){$('#sheet').innerHTML=`<h2 class="h" style="font-size:22px">Вход в облако</h2><p class="sub">Аккаунт офиса сети (тот же, что в кассе). Нужен один раз на этом компьютере.</p>
+ <div class="f"><label for="le">Почта</label><input id="le" type="email" autocomplete="username"></div><div class="f"><label for="lp">Пароль</label><input id="lp" type="password" autocomplete="current-password"></div>
+ <p class="sub" id="lerr" style="color:#ff6b6b"></p><div class="sbar"><button class="btn2" id="lcx">Отмена</button><button class="btn" id="lgo">Войти и отправить</button></div>`;openSheet();
+ $('#lcx').onclick=closeSheet;$('#lgo').onclick=async()=>{try{await NC.signIn($('#le').value,$('#lp').value);closeSheet();publish()}catch(e){$('#lerr').textContent=e.message==='Invalid login credentials'?'Неверная почта или пароль':e.message}}}
+$('#pubBtn').onclick=publish;
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;D.mode=b.dataset.mode;save();render();toast(isHQ()?'Вы в центре сети: меняете общее меню':'Вы в точке: общие позиции только для просмотра')};
+function crumb(t){$('#crumb').innerHTML=`${openGrp==='menu'||!soon?'Меню и цены':''} · <b>${esc(t)}</b>`;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===D.mode))}
+function renderSoon(t,stage){side();crumb(t);
+ $('#main').innerHTML=`<h1 class="h">${esc(t)}</h1><p class="sub">Этот раздел повторяет структуру COYOTE и строится на этапе ${stage} плана. Сейчас готов раздел «Меню и цены»: на нём держатся касса, склад и себестоимость.</p>
+ <div class="soon"><b>Порядок этапов</b><ol>${['Меню и цены (готово)','Касса: PIN, смены, модификаторы в чеке, Продажи','Склад: документы, партии, списание с продаж, инвентаризация','Персонал и контроль: права, табель, зарплата, подозрительные действия','Финансы и отчёты','Маркетинг: гости, скидки, 5+1, промокоды','Зал, экраны, фискализация и оплаты Узбекистана'].map((s,k)=>`<li>${k+1}. ${s}</li>`).join('')}</ol></div>`}
+function render(){side();if(soon)return renderSoon(soon,soon.stage);
+ const V={dishes,mods,ing,semis,sale:()=>sale('pos'),preorder:()=>sale('preorder'),tk,stop,cats:catsView,import:importView,msettings};
+ crumb(MENU.find(m=>m[0]===view)[1]);V[view]();}
+const lockBanner=()=>isHQ()?'':`<div class="banner">Вы работаете как точка. Позиции с меткой <span class="tag net">сеть</span> ведёт центр Caffelito: название, состав, техкарты и ${D.settings.shopsSetPrices?'базовую цену':'цены'} меняет только центр. Вам доступны ${D.settings.shopsSetPrices?'цены продажи на ваших точках, ':''}стоп-лист и свои местные позиции.</div>`;
+const netTag=x=>x.net?' <span class="tag net">сеть</span>':' <span class="tag">своё</span>';
+const filterBar=(kind,ph,extra='')=>`<div class="bar"><input type="search" id="q" placeholder="${ph}" value="${esc(F.q)}" aria-label="${ph}">
+ <select id="fcat" aria-label="Группа"><option value="">Все группы</option>${cats(kind).map(c=>`<option value="${c.id}" ${F.cat===c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select>${extra}</div>`;
+function bindFilter(redraw){const q=$('#q');if(q)q.oninput=()=>{F.q=q.value;redraw();const n=$('#q');n.focus();n.setSelectionRange(F.q.length,F.q.length)};
+ const c=$('#fcat');if(c)c.onchange=()=>{F.cat=c.value;redraw()};const w=$('#fwo');if(w)w.onchange=()=>{F.wo=w.value;redraw()};const d=$('#fdel');if(d)d.onchange=()=>{F.del=d.checked;redraw()}}
+const match=x=>(!F.q||x.n.toLowerCase().includes(F.q.toLowerCase())||String(x.id).includes(F.q))&&(!F.cat||x.cat===F.cat);
+
+/* ---------- Блюда ---------- */
+function dishes(){
+ const list=D.prods.filter(p=>match(p)&&(!F.wo||p.wo===F.wo)&&(F.del||!p.del));
+ const issues=D.prods.filter(p=>!p.del&&dishIssues(p).length).length;
+ $('#main').innerHTML=`<h1 class="h">Блюда</h1><p class="sub">${D.prods.filter(p=>!p.del).length} позиций. Карточка блюда хранит размеры, группы модификаторов с расходом по размерам, техкарты по датам и цены по точкам.${issues?` <span class="warn">${issues} требуют внимания.</span>`:''}</p>${lockBanner()}
+ ${filterBar('dish','Поиск по названию или ID',`<select id="fwo" aria-label="Метод списания"><option value="">Любой метод</option><option value="techcard" ${F.wo==='techcard'?'selected':''}>по тех-карте</option><option value="product" ${F.wo==='product'?'selected':''}>по продукту</option></select>
+  <label class="pill" style="margin:0"><input type="checkbox" id="fdel" ${F.del?'checked':''}> удалённые</label><span style="flex:1"></span><button class="btn" data-act="newDish">Создать позицию</button>`)}
+ <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th class="hide-s">Категория</th><th class="num">Цена</th><th class="hide-s">Метод списания</th><th>Состав</th><th></th></tr></thead><tbody>
+ ${list.map(p=>{const iss=dishIssues(p);const sz=p.sizes[0]?.id||'';const c=costOf(p,sz);
+  return `<tr><td class="id">${p.id.slice(1)}</td><td><b>${esc(p.n)}</b> <span class="u">(${uS(p.u)})</span>${netTag(p)}${p.del?' <span class="tag bad">удалено</span>':''}<br><span class="u">${p.sizes.map(s=>s.code+' '+(s.vol??'')).join(' · ')||'без размеров'}</span>${iss.map(t=>` <span class="tag w">${t}</span>`).join('')}
+  ${F.open[p.id]?compBlock(p):''}</td>
+  <td class="hide-s">${esc(catN(p.cat))||'<span class="tag w">—</span>'}</td><td class="num">${so(p.price)} сум</td><td class="hide-s">${WO[p.wo]}</td>
+  <td><button class="lnk" data-act="comp" data-id="${p.id}">${F.open[p.id]?'Скрыть':'Показать'}</button></td>
+  <td class="num"><button class="btn2" data-act="dish" data-id="${p.id}">${canEdit(p)?'Ред.':'Просм.'}</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">Ничего не найдено</td></tr>`}
+ </tbody></table></div>`;
+ bindFilter(dishes);
+}
+function compBlock(p){
+ const sizes=p.sizes.length?p.sizes:[{id:'',code:''}];
+ return sizes.map(s=>{const t=tkOn(p.tks,s.id,today());const c=costOf(p,s.id);
+  return `<div class="comp"><b>${s.code?esc(s.code+' '+(s.vol??'')):'Порция'}</b> · техкарта: ${t?t.lines.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}`).join(', '):p.wo==='product'?'списывается как товар':'<span class="warn">нет</span>'}
+  ${p.groups.length?`<br>модификаторы по умолчанию: ${p.groups.flatMap(g=>g.items.filter(i=>i.def>0).map(i=>{const m=modBy(i.mod);return m?`${esc(m.n)} ${i.fromTk?'(из техкарты)':dec(i.cons[s.id]??0)+' '+uS(m.u)}`:''})).join(', ')||'—'}`:''}
+  <br>плановая себестоимость: <b>${so(c.known)} сум</b>${c.complete?'':' <span class="warn">(известная часть)</span>'}</div>`}).join('');
+}
+
+/* Media: photos are shrunk to 800 px JPEG and kept with the dish; videos go to IndexedDB (in the working app: Supabase Storage). */
+const shrink=f=>new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(f)});
+const idb=()=>new Promise((ok,no)=>{const q=indexedDB.open('nero-media',1);q.onupgradeneeded=()=>q.result.createObjectStore('m');q.onsuccess=()=>ok(q.result);q.onerror=no});
+const mediaPut=(k,b)=>idb().then(db=>new Promise((ok,no)=>{const t=db.transaction('m','readwrite');t.objectStore('m').put(b,k);t.oncomplete=ok;t.onerror=no}));
+const mediaGet=k=>idb().then(db=>new Promise(ok=>{const q=db.transaction('m').objectStore('m').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})).catch(()=>null);
+/* Dish editor: the COYOTE card, section by section */
+function editDish(orig){
+ const ro=!canEdit(orig||{net:false}), pro=!canPrice(orig||{net:false});
+ const p=orig?JSON.parse(JSON.stringify(orig)):{id:'p'+(D.nid.p++),n:'',cat:F.cat||'',price:0,u:'pcs',wo:'techcard',sizes:[],groups:[],tks:[],prices:[],net:isHQ(),del:false,photo:'',cost:0};
+ let tab='main',ch='pos';
+ const dis=ro?'disabled':'';
+ const draw=()=>{
+  const sizes=p.sizes;
+  const sizeOpts=(sel)=>`<option value="">Без размера</option>`+sizes.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.code)} ${s.vol??''}</option>`).join('');
+  const refOpts=sel=>`<optgroup label="Ингредиенты">${D.ing.map(x=>`<option value="ingredient:${x.id}" ${sel==='ingredient:'+x.id?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</optgroup><optgroup label="Полуфабрикаты">${D.semis.map(x=>`<option value="semi:${x.id}" ${sel==='semi:'+x.id?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</optgroup><optgroup label="Блюда">${D.prods.filter(x=>x.id!==p.id&&x.wo==='product').map(x=>`<option value="product:${x.id}" ${sel==='product:'+x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</optgroup>`;
+  const costs=(sizes.length?sizes:[{id:'',code:'Порция'}]).map(s=>{const c=costOf(p,s.id);const pr=priceAt(p,D.branch,s.id)??p.price;const mg=pr?Math.round(100-c.known/pr*100):null;
+   return `<div><span class="m">${esc(s.code)} ${s.vol??''}</span><b>${so(c.known)} сум</b><span class="m">${c.complete?'':'<span class="warn">известная часть</span> · '}${mg!=null?`маржа <span class="${mg>=60?'good':'warn'}">${mg}%</span>`:''}</span></div>`}).join('');
+  $('#sheet').innerHTML=`<h2 class="h">${orig?(ro?'Просмотр':'Редактирование')+' блюда':'Новое блюдо'}</h2>
+  ${ro?`<div class="banner">Это общий товар сети. Название, категория, цена, размеры, техкарты и состав групп модификаторов меняет только центр. ${pro?'':'Вам доступны цены продажи на ваших точках.'}</div>`:''}
+  <div class="tabs" role="tablist">${[['main','Основное'],['sizes','Размеры'],['mods','Модификаторы'],['tk','Состав / Техкарты'],['sale','Продажи']].map(([k,n])=>`<button role="tab" class="${tab===k?'on':''}" data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</div>
+  ${tab==='main'?`<div class="box"><div class="f">
+    <div style="grid-column:span 2"><label for="dn">Название</label><input id="dn" value="${esc(p.n)}" ${dis} placeholder="Введите название товара"></div>
+    <div><label for="dc">Категория</label><select id="dc" ${dis}><option value="">Выберите категорию</option>${cats('dish').map(c=>`<option value="${c.id}" ${c.id===p.cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>
+    <div><label for="dp">Базовая цена, сум</label><input id="dp" type="number" inputmode="numeric" value="${p.price||''}" ${dis}></div>
+    <div><label for="du">Единица измерения</label><select id="du" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===p.u?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div><label for="dw">Метод списания</label><select id="dw" ${dis}><option value="techcard" ${p.wo==='techcard'?'selected':''}>по тех-карте</option><option value="product" ${p.wo==='product'?'selected':''}>по продукту</option></select></div>
+    ${p.wo==='product'?`<div><label for="dk">Закупочная цена, сум</label><input id="dk" type="number" inputmode="numeric" value="${p.cost||''}" ${dis}></div>`:''}
+</div>
+    <p class="note" style="margin:10px 0 0">«По тех-карте» — то, что готовят: склад списывает состав. «По продукту» — готовый товар (вода, снеки): склад списывает сам товар.</p></div>
+    <div class="box"><div class="hd"><span class="h">Фото и видео</span><span class="note">фото видно на кассе в режиме «С фото», целиком, без обрезки</span></div>
+    <div class="media">
+     <div class="mbox" data-drop="ph">${p.photo?`<img src="${esc(p.photo)}" alt="Фото: ${esc(p.n)}">`:'<span class="note">Фото нет</span>'}
+      ${ro?'':`<div class="acts"><label class="up">${p.photo?'Заменить фото':'Загрузить фото'}<input type="file" id="fph" accept="image/*"></label>${p.photo?'<button class="btn2" data-act="phDel">Убрать</button>':''}</div><span class="note">JPG, PNG, WebP или с камеры телефона. Можно перетащить сюда.</span>`}</div>
+     <div class="mbox" data-drop="vd">${p.video?`<video id="dvid" controls muted loop playsinline aria-label="Видео: ${esc(p.n)}"></video>`:'<span class="note">Видео нет</span>'}
+      ${ro?'':`<div class="acts"><label class="up">${p.video?'Заменить видео':'Загрузить видео'}<input type="file" id="fvd" accept="video/mp4,video/webm,video/quicktime"></label>${p.video?'<button class="btn2" data-act="vdDel">Убрать</button>':''}</div><span class="note">MP4 или WebM, до 30 МБ. Для экрана покупателя и онлайн-меню.</span>`}</div>
+    </div></div>
+    <div class="box"><div class="hd"><span class="h">Плановая себестоимость порции</span><span class="note">на сегодня, с модификаторами по умолчанию</span></div><div class="cost">${costs}</div></div>`:''}
+  ${tab==='sizes'?`<div class="box"><div class="hd"><span class="h">Размеры</span></div>
+    ${sizes.map((s,k)=>`<div class="r" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px"><div><label>Размер</label><select data-sz="${k}" data-f="code" ${dis}>${SIZES.map(c=>`<option ${c===s.code?'selected':''}>${c}</option>`).join('')}</select></div>
+     <div><label>Объём</label><input type="number" data-sz="${k}" data-f="vol" value="${s.vol??''}" ${dis}></div>
+     <div><label>Единица</label><select data-sz="${k}" data-f="u" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===s.u?'selected':''}>${n}</option>`).join('')}</select></div>
+     <button class="x" data-act="szDel" data-k="${k}" ${dis} aria-label="Удалить размер">×</button></div>`).join('')||'<p class="note">Нет размеров: блюдо продаётся одной порцией.</p>'}
+    <button class="btn2" data-act="szAdd" ${dis}>+ Добавить ещё</button></div>`:''}
+  ${tab==='mods'?`<p class="note" style="margin:12px 0 0">Группы идут на кассе в этом порядке. Расход по размерам — сколько списывает склад, если гость выбрал этот вариант (в единице модификатора). ${D.settings.modStock?'':'<span class="warn">Списание модификаторов со склада выключено в настройках меню.</span>'}</p>
+    ${p.groups.map((g,gi)=>`<div class="mg"><div class="gh"><span style="display:flex;flex-direction:column"><button class="mv" data-act="gUp" data-g="${gi}" ${dis} aria-label="Выше">▲</button><button class="mv" data-act="gDn" data-g="${gi}" ${dis} aria-label="Ниже">▼</button></span>
+      <div><label>Группа</label><select data-g="${gi}" data-f="cat" ${dis}>${cats('modifier').map(c=>`<option value="${c.id}" ${c.id===g.cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>
+      <div><label>Минимум</label><input type="number" min="0" data-g="${gi}" data-f="min" value="${g.min}" ${dis}></div><div><label>Максимум</label><input type="number" min="0" data-g="${gi}" data-f="max" value="${g.max}" ${dis}></div>
+      <button class="x" data-act="gDel" data-g="${gi}" ${dis} aria-label="Удалить группу">×</button></div>
+      ${g.items.map((it,ii)=>{const m=modBy(it.mod);return `<div class="mi" style="grid-template-columns:minmax(140px,1.4fr) 90px ${sizes.length?`repeat(${sizes.length},minmax(70px,.6fr))`:'minmax(70px,.6fr)'} auto auto 40px">
+       <select data-g="${gi}" data-i="${ii}" data-f="mod" ${dis} aria-label="Модификатор">${D.mods.filter(x=>x.cat===g.cat).map(x=>`<option value="${x.id}" ${x.id===it.mod?'selected':''}>${esc(x.n)}</option>`).join('')}</select>
+       <div><label>По умолч.</label><input type="number" min="0" data-g="${gi}" data-i="${ii}" data-f="def" value="${it.def}" ${dis}></div>
+       ${it.fromTk?`<span class="note" style="grid-column:span ${Math.max(1,sizes.length)}">расход из тех-карты модификатора</span>`:(sizes.length?sizes:[{id:'',code:'Порция'}]).map(s=>`<div><label>${esc(s.code)} ${m?uS(m.u):''}</label><input type="number" step="any" data-g="${gi}" data-i="${ii}" data-cons="${s.id}" value="${it.cons[s.id]??''}" ${dis}></div>`).join('')}
+       <label class="pill" style="margin:0"><input type="checkbox" data-g="${gi}" data-i="${ii}" data-f="fromTk" ${it.fromTk?'checked':''} ${dis}> из техкарты</label>
+       <span class="note">${m&&m.price?'+'+so(m.price):''}</span>
+       <button class="x" data-act="iDel" data-g="${gi}" data-i="${ii}" ${dis} aria-label="Убрать">×</button></div>`}).join('')}
+      <button class="lnk" data-act="iAdd" data-g="${gi}" ${dis}>+ Добавить модификатор</button></div>`).join('')}
+    <button class="btn2" data-act="gAdd" ${dis}>+ Добавить группу</button>`:''}
+  ${tab==='tk'?`<p class="note" style="margin:12px 0 0">Техкарта действует с даты начала по дату окончания; новая версия не должна пересекаться со старой. Количество — в единице ингредиента (молоко в литрах, кофе в кг).</p>
+    ${p.tks.map((t,ti)=>`<div class="box"><div class="r" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px">
+      <div><label>Название техкарты</label><input data-t="${ti}" data-f="n" value="${esc(t.n)}" placeholder="${esc(p.n)} ${esc(sizeLabel(p,t.size))}" ${dis}></div>
+      <div><label>Размер</label><select data-t="${ti}" data-f="size" ${dis}>${sizeOpts(t.size)}</select></div>
+      <div><label>Действует с</label><input type="date" data-t="${ti}" data-f="from" value="${t.from}" ${dis}></div>
+      <div><label>по</label><input type="date" data-t="${ti}" data-f="to" value="${t.to}" ${dis}></div>
+      <button class="x" data-act="tDel" data-t="${ti}" ${dis} aria-label="Удалить техкарту">×</button></div>
+      ${t.lines.map((l,li)=>`<div class="r" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) 40px"><div><label>Название товара</label><select data-t="${ti}" data-l="${li}" data-f="ref" ${dis}>${refOpts(l.k+':'+l.id)}</select></div>
+       <div><label>Списание, ${refUnit(l)}</label><input type="number" step="any" data-t="${ti}" data-l="${li}" data-f="q" value="${l.q}" ${dis}></div>
+       <button class="x" data-act="lDel" data-t="${ti}" data-l="${li}" ${dis} aria-label="Убрать">×</button></div>`).join('')}
+      <button class="lnk" data-act="lAdd" data-t="${ti}" ${dis}>+ Добавить товар</button>${overlap(p.tks,t)?' <span class="tag bad">пересекается с другой версией</span>':''}</div>`).join('')}
+    <button class="btn2" data-act="tAdd" ${dis}>+ Добавить техкарту</button>`:''}
+  ${tab==='sale'?`<div class="tabs" style="margin-top:8px">${[['pos','Продажи (касса)'],['preorder','Продажи предзаказы и стойки']].map(([k,n])=>`<button class="${ch===k?'on':''}" data-ch="${k}">${n}</button>`).join('')}</div>
+    <div class="box">${pro?`<p class="note" style="margin-top:0">Цены этого блюда задаёт центр сети.</p>`:''}
+    ${p.prices.map((r,k)=>r.ch!==ch?'':`<div class="r" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px">
+      <div><label>Место реализации</label><select data-pr="${k}" data-f="br" ${pro?'disabled':''}>${D.branches.filter(b=>isHQ()||b.id===D.branch).map(b=>`<option value="${b.id}" ${b.id===r.br?'selected':''}>${esc(b.n)}</option>`).join('')}</select></div>
+      <div><label>Место приготовления</label><select data-pr="${k}" data-f="prep" ${pro?'disabled':''}>${['','Бар','Кухня','Касса'].map(x=>`<option ${x===r.prep?'selected':''} value="${x}">${x||'Выберите…'}</option>`).join('')}</select></div>
+      <div><label>Размер</label><select data-pr="${k}" data-f="size" ${pro?'disabled':''}>${sizeOpts(r.size)}</select></div>
+      <div><label>Цена, сум</label><input type="number" inputmode="numeric" data-pr="${k}" data-f="price" value="${r.price??''}" ${pro?'disabled':''}></div>
+      <button class="x" data-act="prDel" data-k="${k}" ${pro?'disabled':''} aria-label="Убрать">×</button></div>`).join('')}
+    <button class="btn2" data-act="prAdd" ${pro?'disabled':''}>+ Добавить продажу</button>
+    ${!pro&&sizes.length?`<button class="lnk" data-act="prAll">Заполнить все размеры на всех точках</button>`:''}</div>`:''}
+  <div class="sbar">${orig&&!ro?`<button class="btn2" data-act="dDel" style="margin-right:auto;color:var(--bad)">${p.del?'Восстановить':'Удалить'}</button>`:''}<button class="btn2" data-act="cx">${ro&&pro?'Закрыть':'Отмена'}</button>${ro&&pro?'':`<button class="btn2" data-act="ok2">Сохранить и создать ещё</button><button class="btn" data-act="ok">Сохранить</button>`}</div>`;
+ };
+ const sync=()=>{
+  const v=id=>$('#'+id)?.value;if($('#dn'))p.n=v('dn');if($('#dc'))p.cat=v('dc');if($('#dp'))p.price=+v('dp')||0;if($('#du'))p.u=v('du');if($('#dw'))p.wo=v('dw');if($('#dk'))p.cost=+v('dk')||0;
+  $$('#sheet [data-sz]').forEach(e=>{const s=p.sizes[e.dataset.sz];s[e.dataset.f]=e.dataset.f==='vol'?(e.value===''?null:+e.value):e.value});
+  $$('#sheet [data-g]').forEach(e=>{const g=p.groups[e.dataset.g];if(e.dataset.i===undefined){if(e.dataset.f==='cat'){if(g.cat!==e.value){g.cat=e.value;g.items=[]}}else if(e.dataset.f)g[e.dataset.f]=+e.value||0;return}
+   const it=g.items[e.dataset.i];if(!it)return;if(e.dataset.cons!==undefined){if(e.value==='')delete it.cons[e.dataset.cons];else it.cons[e.dataset.cons]=+e.value}else if(e.dataset.f==='mod')it.mod=e.value;else if(e.dataset.f==='def')it.def=+e.value||0;else if(e.dataset.f==='fromTk')it.fromTk=e.checked});
+  $$('#sheet [data-t]').forEach(e=>{const t=p.tks[e.dataset.t];if(e.dataset.l!==undefined){const l=t.lines[e.dataset.l];if(e.dataset.f==='ref'){const[k,id]=e.value.split(':');l.k=k;l.id=id}else l.q=+e.value||0}else if(e.dataset.f)t[e.dataset.f]=e.value});
+  $$('#sheet [data-pr]').forEach(e=>{const r=p.prices[e.dataset.pr];r[e.dataset.f]=e.dataset.f==='price'?(e.value===''?null:+e.value):e.value});
+ };
+ const valid=()=>{if(!p.n.trim()){tab='main';return 'Нужно название'}const bad=p.groups.find(g=>g.max<g.min);if(bad){tab='mods';return 'Максимум меньше минимума'}if(p.tks.some(t=>overlap(p.tks,t))){tab='tk';return 'Версии техкарты пересекаются по датам'}return ''};
+ const drawM=()=>{draw();if(p.video)mediaGet(p.video).then(b=>{const v=$('#dvid');if(v&&b)v.src=URL.createObjectURL(b)})};
+ const takeFile=(f,kind)=>{if(!f)return;
+  if(kind==='ph'){if(!f.type.startsWith('image/'))return toast('Это не фото');shrink(f).then(u=>{p.photo=u;drawM();toast('Фото загружено')}).catch(()=>toast('Не удалось прочитать фото'))}
+  else{if(!f.type.startsWith('video/'))return toast('Это не видео');if(f.size>30e6)return toast('Видео больше 30 МБ');const k='v-'+p.id;mediaPut(k,f).then(()=>{p.video=k;drawM();toast('Видео загружено')}).catch(()=>toast('Не удалось сохранить видео'))}};
+ drawM();openSheet();
+ $('#sheet').ondragover=e=>{const z=e.target.closest('[data-drop]');if(z&&!ro){e.preventDefault();z.classList.add('drag')}};
+ $('#sheet').ondragleave=e=>{e.target.closest('[data-drop]')?.classList.remove('drag')};
+ $('#sheet').ondrop=e=>{const z=e.target.closest('[data-drop]');if(!z||ro)return;e.preventDefault();sync();takeFile(e.dataTransfer.files[0],z.dataset.drop)};
+ $('#sheet').onchange=e=>{if(e.target.id==='fph'||e.target.id==='fvd'){sync();takeFile(e.target.files[0],e.target.id==='fph'?'ph':'vd');return}sync();if(e.target.matches('select,[type=checkbox],[type=date]'))drawM()};
+ $('#sheet').oninput=e=>{if(e.target.matches('input[type=number],input:not([type])'))sync()};
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sync();const a=b.dataset.act,d=b.dataset;
+  if(a==='phDel'){p.photo='';drawM();return}if(a==='vdDel'){p.video='';drawM();return}
+  if(d.tab){tab=d.tab;draw();return}if(d.ch){ch=d.ch;draw();return}
+  const G=()=>p.groups[d.g];
+  switch(a){
+   case 'szAdd':{const used=p.sizes.map(s=>s.code);p.sizes.push({id:uid('z'),code:SIZES.find(c=>!used.includes(c))||'M',vol:null,u:'ml',sort:p.sizes.length});break}
+   case 'szDel':{const s=p.sizes.splice(d.k,1)[0];p.groups.forEach(g=>g.items.forEach(i=>delete i.cons[s.id]));p.tks.forEach(t=>{if(t.size===s.id)t.size=''});p.prices=p.prices.filter(r=>r.size!==s.id);break}
+   case 'gAdd':{const used=p.groups.map(g=>g.cat);const c=cats('modifier').find(c=>!used.includes(c.id));if(!c)return toast('Все группы уже добавлены');p.groups.push({cat:c.id,min:0,max:1,items:[]});break}
+   case 'gDel':p.groups.splice(d.g,1);break;
+   case 'gUp':if(d.g>0)[p.groups[d.g-1],p.groups[d.g]]=[p.groups[d.g],p.groups[d.g-1]];break;
+   case 'gDn':if(+d.g<p.groups.length-1)[p.groups[+d.g+1],p.groups[d.g]]=[p.groups[d.g],p.groups[+d.g+1]];break;
+   case 'iAdd':{const g=G();const m=D.mods.find(x=>x.cat===g.cat&&!g.items.some(i=>i.mod===x.id));if(!m)return toast('В группе нет других модификаторов');g.items.push({mod:m.id,def:0,fromTk:m.wo==='techcard',cons:{}});break}
+   case 'iDel':G().items.splice(d.i,1);break;
+   case 'tAdd':{const last=p.tks[p.tks.length-1];p.tks.push({id:uid('t'),n:'',size:last?.size||p.sizes[0]?.id||'',from:today(),to:'',lines:[]});break}
+   case 'tDel':p.tks.splice(d.t,1);break;
+   case 'lAdd':p.tks[d.t].lines.push({k:'ingredient',id:D.ing[0].id,q:1});break;
+   case 'lDel':p.tks[d.t].lines.splice(d.l,1);break;
+   case 'prAdd':p.prices.push({br:D.branch,size:p.sizes[0]?.id||'',ch,price:p.price||null,prep:'Бар'});break;
+   case 'prDel':p.prices.splice(d.k,1);break;
+   case 'prAll':D.branches.filter(b=>isHQ()||b.id===D.branch).forEach(b=>p.sizes.forEach(s=>{if(!p.prices.some(r=>r.br===b.id&&r.size===s.id&&r.ch===ch))p.prices.push({br:b.id,size:s.id,ch,price:p.price||null,prep:'Бар'})}));break;
+   case 'dDel':p.del=!p.del;commit(p,orig);closeSheet();render();toast(p.del?'Удалено: видно с флажком «удалённые»':'Восстановлено');return;
+   case 'cx':closeSheet();return;
+   case 'ok':case 'ok2':{const err=valid();if(err){draw();return toast(err)}const dup=p.prices.find((r,k)=>p.prices.findIndex(x=>x.br===r.br&&x.size===r.size&&x.ch===r.ch)!==k);if(dup){tab='sale';draw();return toast('Одна точка и размер указаны дважды')}
+    commit(p,orig);closeSheet();render();toast('Сохранено');if(a==='ok2')editDish(null);return}
+   default:return}
+  draw()};
+}
+const overlap=(tks,t)=>tks.some(o=>o!==t&&o.size===t.size&&o.from<=(t.to||'9999-12-31')&&t.from<=(o.to||'9999-12-31'));
+function commit(p,orig){const i=D.prods.findIndex(x=>x.id===p.id);if(i>=0)D.prods[i]=p;else D.prods.unshift(p);save()}
+
+/* ---------- Модификаторы ---------- */
+function mods(){
+ const list=D.mods.filter(match);
+ const used=id=>D.prods.filter(p=>p.groups.some(g=>g.items.some(i=>i.mod===id)));
+ $('#main').innerHTML=`<h1 class="h">Модификаторы</h1><p class="sub">Варианты, которые гость выбирает на кассе: молоко, кофе, сироп, сахар. «По продукту» — модификатор сам списывает свой товар склада по расходу из карточки блюда; «по тех-карте» — списывает свой состав.</p>${lockBanner()}
+ ${filterBar('modifier','Поиск по названию модификатора',`<span style="flex:1"></span><button class="btn" data-act="newMod">Создать модификатор</button>`)}
+ <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th>Группа</th><th class="num">Цена</th><th class="hide-s">Метод списания</th><th>Списывает</th><th class="num hide-s">Блюд</th><th></th></tr></thead><tbody>
+ ${list.map(m=>`<tr><td class="id">${m.id.slice(1)}</td><td><b>${esc(m.n)}</b> <span class="u">(${uS(m.u)})</span>${netTag(m)}</td><td>${esc(catN(m.cat))}</td><td class="num">${m.price?'+'+so(m.price):'0'} сум</td><td class="hide-s">${WO[m.wo]}</td>
+  <td>${m.wo==='product'?(m.ing?esc(ingBy(m.ing)?.n):'<span class="u">ничего</span>'):m.tk.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}`).join(', ')||'<span class="tag w">нет техкарты</span>'}</td>
+  <td class="num hide-s">${used(m.id).length}</td><td class="num"><button class="btn2" data-act="mod" data-id="${m.id}">${canEdit(m)?'Ред.':'Просм.'}</button></td></tr>`).join('')||`<tr><td colspan="8" class="empty">Ничего не найдено</td></tr>`}</tbody></table></div>`;
+ bindFilter(mods);
+}
+function editMod(orig){
+ const ro=orig&&!canEdit(orig);const dis=ro?'disabled':'';
+ const m=orig?JSON.parse(JSON.stringify(orig)):{id:'m'+(D.nid.m++),n:'',cat:F.cat||cats('modifier')[0]?.id,u:'pcs',price:0,wo:'product',ing:'',tk:[],net:isHQ()};
+ const draw=()=>{const used=D.prods.filter(p=>p.groups.some(g=>g.items.some(i=>i.mod===m.id)));
+  $('#sheet').innerHTML=`<h2 class="h">${orig?(ro?'Просмотр':'Редактирование')+' модификатора':'Новый модификатор'}</h2>${ro?'<div class="banner">Общий модификатор сети: название, группа, цена и состав меняет только центр.</div>':''}
+  <div class="box"><div class="f"><div style="grid-column:span 2"><label for="mn">Название</label><input id="mn" value="${esc(m.n)}" ${dis}></div>
+   <div><label for="mc">Группа</label><select id="mc" ${dis}>${cats('modifier').map(c=>`<option value="${c.id}" ${c.id===m.cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>
+   <div><label for="mp">Базовая цена (доплата), сум</label><input id="mp" type="number" value="${m.price||''}" ${dis}></div>
+   <div><label for="mu">Единица</label><select id="mu" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===m.u?'selected':''}>${n}</option>`).join('')}</select></div>
+   <div><label for="mw">Метод списания</label><select id="mw" ${dis}><option value="product" ${m.wo==='product'?'selected':''}>по продукту</option><option value="techcard" ${m.wo==='techcard'?'selected':''}>по тех-карте</option></select></div>
+   ${m.wo==='product'?`<div style="grid-column:span 2"><label for="mi">Товар склада</label><select id="mi" ${dis}><option value="">— ничего не списывать —</option>${D.ing.map(x=>`<option value="${x.id}" ${x.id===m.ing?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</select></div>`:''}</div></div>
+  ${m.wo==='techcard'?`<div class="box"><div class="hd"><span class="h">Техкарта</span><span class="note">на 1 модификатор</span></div>${m.tk.map((l,li)=>`<div class="r" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) 40px"><div><label>Товар</label><select data-l="${li}" data-f="ref" ${dis}>${D.ing.map(x=>`<option value="ingredient:${x.id}" ${l.id===x.id?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}${D.semis.map(x=>`<option value="semi:${x.id}" ${l.id===x.id?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</select></div><div><label>Списание</label><input type="number" step="any" data-l="${li}" data-f="q" value="${l.q}" ${dis}></div><button class="x" data-act="lDel" data-l="${li}" ${dis}>×</button></div>`).join('')}<button class="lnk" data-act="lAdd" ${dis}>+ Добавить товар</button></div>`:''}
+  <div class="box"><div class="hd"><span class="h">Использование</span><span class="note">${used.length} блюд · расход задаётся в карточке блюда по размерам</span></div>
+   ${used.map(p=>{const it=p.groups.flatMap(g=>g.items).find(i=>i.mod===m.id);return `<div class="sw"><div style="flex:1"><b>${esc(p.n)}</b><span class="note">${it.fromTk?'расход из тех-карты':'расход по размерам: '+(p.sizes.length?p.sizes.map(s=>dec(it.cons[s.id]??0)).join(' / '):dec(it.cons['']??0))+' '+uS(m.u)}${it.def?' · по умолчанию':''}</span></div><button class="lnk" data-act="openDish" data-id="${p.id}">Открыть</button></div>`}).join('')||'<p class="note">Пока ни в одном блюде.</p>'}</div>
+  <div class="sbar">${orig&&!ro?`<button class="btn2" data-act="del" style="margin-right:auto;color:var(--bad)" ${used.length?'disabled title="Сначала уберите из блюд"':''}>Удалить</button>`:''}<button class="btn2" data-act="cx">${ro?'Закрыть':'Отмена'}</button>${ro?'':'<button class="btn" data-act="ok">Сохранить</button>'}</div>`};
+ const sync=()=>{const v=id=>$('#'+id)?.value;if($('#mn'))m.n=v('mn');m.cat=v('mc')||m.cat;m.price=+v('mp')||0;m.u=v('mu')||m.u;m.wo=v('mw')||m.wo;if($('#mi'))m.ing=v('mi');
+  $$('#sheet [data-l]').forEach(e=>{const l=m.tk[e.dataset.l];if(e.dataset.f==='ref'){const[k,id]=e.value.split(':');l.k=k;l.id=id}else l.q=+e.value||0})};
+ draw();openSheet();
+ $('#sheet').onchange=()=>{sync();draw()};$('#sheet').oninput=null;
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sync();const a=b.dataset.act;
+  if(a==='lAdd'){m.tk.push({k:'ingredient',id:D.ing[0].id,q:1});draw()}else if(a==='lDel'){m.tk.splice(b.dataset.l,1);draw()}
+  else if(a==='cx')closeSheet();else if(a==='openDish'){closeSheet();view='dishes';render();editDish(prodBy(b.dataset.id))}
+  else if(a==='del'){D.mods=D.mods.filter(x=>x.id!==m.id);save();closeSheet();render();toast('Удалено')}
+  else if(a==='ok'){if(!m.n.trim())return toast('Нужно название');const i=D.mods.findIndex(x=>x.id===m.id);if(i>=0)D.mods[i]=m;else D.mods.push(m);save();closeSheet();render();toast('Сохранено')}};
+}
+
+/* ---------- Ингредиенты ---------- */
+const usesIng=id=>D.prods.filter(p=>p.tks.some(t=>t.lines.some(l=>l.k==='ingredient'&&l.id===id))||p.groups.some(g=>g.items.some(i=>modBy(i.mod)?.ing===id)));
+function ing(){
+ const list=D.ing.filter(match);
+ $('#main').innerHTML=`<h1 class="h">Ингредиенты</h1><p class="sub">Всё, что лежит на складе: молоко, зерно, стаканы, сиропы. У каждого — единица, в которой его считают на складе; в этой же единице пишется расход в техкартах и модификаторах.</p>${lockBanner()}
+ ${filterBar('ingredient','Поиск по названию ингредиента',`<span style="flex:1"></span><button class="btn2" data-act="goImport">Загрузить из Excel</button><button class="btn" data-act="newIng">Создать ингредиент</button>`)}
+ <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th>Группа</th><th class="num">Цена за ед.</th><th class="num hide-s">Где используется</th><th></th></tr></thead><tbody>
+ ${list.map(x=>`<tr><td class="id">${x.id.slice(1)}</td><td><b>${esc(x.n)}</b> <span class="u">(${uS(x.u)})</span>${netTag(x)}</td><td>${esc(catN(x.cat))||'—'}</td><td class="num">${x.price?so(x.price)+' сум/'+uS(x.u):'<span class="tag w">нет цены</span>'}</td><td class="num hide-s">${usesIng(x.id).length} блюд</td>
+  <td class="num"><button class="btn2" data-act="ingE" data-id="${x.id}">${canEdit(x)?'Ред.':'Просм.'}</button></td></tr>`).join('')||`<tr><td colspan="6" class="empty">Ничего не найдено</td></tr>`}</tbody></table></div>`;
+ bindFilter(ing);
+}
+function editIng(orig){
+ const ro=orig&&!canEdit(orig);const dis=ro?'disabled':'';
+ const x=orig?{...orig}:{id:'i'+(D.nid.i++),n:'',cat:F.cat||'',u:'g',price:0,net:isHQ()};
+ const used=usesIng(x.id);
+ $('#sheet').innerHTML=`<h2 class="h">${orig?(ro?'Просмотр':'Редактирование')+' ингредиента':'Новый ингредиент'}</h2>
+ <div class="box"><div class="f"><div style="grid-column:span 2"><label for="gn">Название</label><input id="gn" value="${esc(x.n)}" ${dis}></div>
+ <div><label for="gc">Группа</label><select id="gc" ${dis}><option value="">Без группы</option>${cats('ingredient').map(c=>`<option value="${c.id}" ${c.id===x.cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>
+ <div><label for="gu">Единица измерения</label><select id="gu" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===x.u?'selected':''}>${n}</option>`).join('')}</select></div>
+ <div><label for="gp">Базовая цена за единицу, сум</label><input id="gp" type="number" step="any" value="${x.price||''}" ${dis}></div></div>
+ <p class="note" style="margin:10px 0 0">Базовая цена — запасной вариант для плановой себестоимости, пока на складе нет партий с закупочной ценой.</p></div>
+ <div class="box"><div class="hd"><span class="h">Использование</span><span class="note">${used.length} блюд</span></div>${used.map(p=>`<span class="pill" style="margin:0 6px 6px 0">${esc(p.n)}</span>`).join('')||'<p class="note">Нигде не используется.</p>'}</div>
+ <div class="sbar">${orig&&!ro?`<button class="btn2" data-act="del" style="margin-right:auto;color:var(--bad)" ${used.length?'disabled title="Используется в блюдах"':''}>Удалить</button>`:''}<button class="btn2" data-act="cx">${ro?'Закрыть':'Отмена'}</button>${ro?'':'<button class="btn" data-act="ok">Сохранить</button>'}</div>`;
+ openSheet();$('#sheet').onchange=null;$('#sheet').oninput=null;
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.act;
+  if(a==='cx')closeSheet();
+  if(a==='del'){D.ing=D.ing.filter(i=>i.id!==x.id);save();closeSheet();render();toast('Удалено')}
+  if(a==='ok'){x.n=$('#gn').value.trim();x.cat=$('#gc').value;x.u=$('#gu').value;x.price=+$('#gp').value||0;if(!x.n)return toast('Нужно название');const i=D.ing.findIndex(g=>g.id===x.id);if(i>=0)D.ing[i]=x;else D.ing.push(x);save();closeSheet();render();toast('Сохранено')}};
+}
+
+/* ---------- Полуфабрикаты ---------- */
+function semis(){
+ $('#main').innerHTML=`<h1 class="h">Полуфабрикаты</h1><p class="sub">То, что бар готовит заранее: сиропы, заготовки. Состав пишется на 1 единицу выпуска. На складе полуфабрикат приходит актом приготовления (этап «Склад»), а продажа списывает уже его, а не сырьё.</p>${lockBanner()}
+ <div class="bar"><span style="flex:1"></span><button class="btn" data-act="newSemi">Создать полуфабрикат</button></div>
+ <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th>Состав на 1 ед.</th><th class="num">Себестоимость ед.</th><th></th></tr></thead><tbody>
+ ${D.semis.map(s=>{const u=unitPrice({k:'semi',id:s.id});return `<tr><td class="id">${s.id.slice(1)}</td><td><b>${esc(s.n)}</b> <span class="u">(${uS(s.u)})</span>${netTag(s)}</td><td>${s.tk.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}`).join(', ')||'<span class="tag w">нет состава</span>'}</td><td class="num">${u.p!==undefined?so(u.p)+' сум':'—'}</td><td class="num"><button class="btn2" data-act="semi" data-id="${s.id}">${canEdit(s)?'Ред.':'Просм.'}</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Полуфабрикатов нет</td></tr>'}</tbody></table></div>`;
+}
+function editSemi(orig){
+ const ro=orig&&!canEdit(orig);const dis=ro?'disabled':'';
+ const s=orig?JSON.parse(JSON.stringify(orig)):{id:'s'+(D.nid.s++),n:'',u:'l',tk:[],net:isHQ()};
+ const draw=()=>{$('#sheet').innerHTML=`<h2 class="h">${orig?'Полуфабрикат':'Новый полуфабрикат'}</h2>
+  <div class="box"><div class="f"><div style="grid-column:span 2"><label for="sn">Название</label><input id="sn" value="${esc(s.n)}" ${dis}></div><div><label for="su">Единица</label><select id="su" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===s.u?'selected':''}>${n}</option>`).join('')}</select></div></div></div>
+  <div class="box"><div class="hd"><span class="h">Состав на 1 ${uS(s.u)}</span></div>${s.tk.map((l,li)=>`<div class="r" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) 40px"><div><label>Товар</label><select data-l="${li}" data-f="ref" ${dis}>${D.ing.map(x=>`<option value="ingredient:${x.id}" ${l.id===x.id?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</select></div><div><label>Списание</label><input type="number" step="any" data-l="${li}" data-f="q" value="${l.q}" ${dis}></div><button class="x" data-act="lDel" data-l="${li}" ${dis}>×</button></div>`).join('')}<button class="lnk" data-act="lAdd" ${dis}>+ Добавить товар</button></div>
+  <div class="sbar"><button class="btn2" data-act="cx">${ro?'Закрыть':'Отмена'}</button>${ro?'':'<button class="btn" data-act="ok">Сохранить</button>'}</div>`};
+ const sync=()=>{if($('#sn'))s.n=$('#sn').value;if($('#su'))s.u=$('#su').value;$$('#sheet [data-l]').forEach(e=>{const l=s.tk[e.dataset.l];if(e.dataset.f==='ref'){const[k,id]=e.value.split(':');l.k=k;l.id=id}else l.q=+e.value||0})};
+ draw();openSheet();$('#sheet').onchange=()=>{sync();draw()};$('#sheet').oninput=null;
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sync();const a=b.dataset.act;
+  if(a==='lAdd'){s.tk.push({k:'ingredient',id:D.ing[0].id,q:1});draw()}else if(a==='lDel'){s.tk.splice(b.dataset.l,1);draw()}else if(a==='cx')closeSheet();
+  else if(a==='ok'){if(!s.n.trim())return toast('Нужно название');const i=D.semis.findIndex(x=>x.id===s.id);if(i>=0)D.semis[i]=s;else D.semis.push(s);save();closeSheet();render();toast('Сохранено')}};
+}
+
+/* ---------- Блюда в продаже (касса / предзаказы) ---------- */
+function sale(ch){
+ const br=D.branch;
+ const rows=[];D.prods.filter(p=>!p.del&&(!F.q||p.n.toLowerCase().includes(F.q.toLowerCase()))).forEach(p=>{const sizes=p.sizes.length?p.sizes:[{id:''}];sizes.forEach(s=>{const r=p.prices.find(x=>x.br===br&&x.size===(s.id||'')&&x.ch===ch);if(r||ch==='pos')rows.push({p,s,r})})});
+ const inSale=rows.filter(x=>x.r).length;
+ $('#main').innerHTML=`<h1 class="h">${ch==='pos'?'Блюда в продаже':'Блюда в продаже — предзаказы'}</h1><p class="sub">${ch==='pos'?'Меню кассы на выбранной точке: что продаётся, по какой цене и где готовится.':'Меню приложения гостя и стойки самообслуживания; цены могут отличаться от кассы.'} В продаже: ${inSale}.</p>${lockBanner()}
+ <div class="bar"><select id="br" aria-label="Место реализации">${D.branches.filter(b=>isHQ()||b.id===D.branch).map(b=>`<option value="${b.id}" ${b.id===br?'selected':''}>${esc(b.n)}</option>`).join('')}</select><input type="search" id="q" placeholder="Поиск по наименованию" value="${esc(F.q)}"></div>
+ <div class="card scroll"><table><thead><tr><th>Наименование</th><th>Размер</th><th class="num">Цена, сум</th><th class="hide-s">Место приготовления</th><th>Статус</th></tr></thead><tbody>
+ ${rows.map(({p,s,r})=>{const ok=canPrice(p);const stopped=D.stop.some(x=>x.br===br&&x.k==='p'&&x.id===p.id);
+  return `<tr><td><b>${esc(p.n)}</b>${netTag(p)}</td><td>${esc(sizeLabel(p,s.id))}</td>
+  <td class="num">${ok?`<input type="number" inputmode="numeric" style="width:120px;text-align:right" data-price="${p.id}" data-size="${s.id||''}" value="${r?.price??''}" placeholder="не продаётся" aria-label="Цена ${esc(p.n)}">`:r?so(r.price):'—'}</td>
+  <td class="hide-s">${esc(r?.prep||'—')}</td><td>${stopped?'<span class="tag bad">в стоп-листе</span>':r?'<span class="tag ok">в продаже</span>':'<span class="tag">нет в меню точки</span>'}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Список пуст</td></tr>'}</tbody></table></div>
+ <p class="note">Пустая цена — позиция не продаётся на этой точке. ${isHQ()?'':D.settings.shopsSetPrices?'Центр разрешил точкам менять цены продажи.':'Цены общих позиций задаёт центр сети.'}</p>`;
+ $('#br').onchange=e=>{D.branch=e.target.value;save();render()};
+ const q=$('#q');q.oninput=()=>{F.q=q.value;sale(ch);const n=$('#q');n.focus();n.setSelectionRange(F.q.length,F.q.length)};
+ $$('[data-price]').forEach(inp=>inp.onchange=()=>{const p=prodBy(inp.dataset.price),size=inp.dataset.size;const i=p.prices.findIndex(x=>x.br===br&&x.size===size&&x.ch===ch);
+  if(inp.value===''){if(i>=0)p.prices.splice(i,1)}else if(i>=0)p.prices[i].price=+inp.value;else p.prices.push({br,size,ch,price:+inp.value,prep:'Бар'});save();toast('Цена сохранена');sale(ch)});
+}
+
+/* ---------- Техкарты и себестоимость ---------- */
+let tkDate=today(),tkOpen={};
+function tk(){
+ const list=D.prods.filter(p=>!p.del&&(!F.q||p.n.toLowerCase().includes(F.q.toLowerCase())));
+ $('#main').innerHTML=`<h1 class="h">Техкарты и себестоимость</h1><p class="sub">Состав позиций меню: ингредиенты, количества и период действия карты. Плановая себестоимость порции — оценка по ценам ингредиентов на дату; фактическая появится вместе со складом (партии FIFO).</p>
+ <div class="bar"><input type="search" id="q" placeholder="Поиск по названию" value="${esc(F.q)}"><label class="pill" style="margin:0">На дату <input type="date" id="tkd" value="${tkDate}" style="width:auto;height:32px"></label></div>
+ <div class="card scroll"><table><thead><tr><th>Позиция</th><th class="num">Цена</th><th class="num">Себестоимость</th><th class="num">Маржа</th><th>Состав</th></tr></thead><tbody>
+ ${list.map(p=>{const s=p.sizes[0]?.id||'';const c=costOf(p,s,tkDate);const pr=priceAt(p,D.branch,s)??p.price;const mg=pr?Math.round(100-c.known/pr*100):null;
+  return `<tr><td><b>${esc(p.n)}</b> <span class="u">${p.sizes[0]?esc(p.sizes[0].code+' '+(p.sizes[0].vol??'')):''}</span>${tkOpen[p.id]?costTable(p):''}</td><td class="num">${so(pr)}</td><td class="num">${so(c.known)}${c.complete?'':' <span class="tag w">частично</span>'}</td><td class="num ${mg>=60?'good':'warn'}">${mg!=null&&pr?mg+'%':'—'}</td>
+  <td><button class="lnk" data-act="tkOpen" data-id="${p.id}">${tkOpen[p.id]?'Скрыть':'Показать состав'}</button></td></tr>`}).join('')}</tbody></table></div>`;
+ const q=$('#q');q.oninput=()=>{F.q=q.value;tk();const n=$('#q');n.focus();n.setSelectionRange(F.q.length,F.q.length)};$('#tkd').onchange=e=>{tkDate=e.target.value||today();tk()};
+}
+function costTable(p){
+ return (p.sizes.length?p.sizes:[{id:'',code:'Порция'}]).map(s=>{const c=costOf(p,s.id,tkDate);
+  return `<div class="comp"><b>${esc(s.code)} ${s.vol??''}</b> · плановая себестоимость порции на ${tkDate.split('-').reverse().join('.')}
+  <table style="margin-top:6px"><thead><tr><th>Компонент</th><th>Откуда</th><th class="num">Кол-во</th><th class="num">Цена за ед.</th><th class="num">Стоимость</th><th>Источник цены</th></tr></thead><tbody>
+  ${c.rows.map(r=>`<tr><td>${esc(refName(r))}</td><td>${esc(r.from)}</td><td class="num">${dec(r.q)} ${refUnit(r)}</td><td class="num">${so(r.price)}</td><td class="num">${so(r.cost)}</td><td>${r.price===undefined?'<span class="tag w">'+r.src+'</span>':esc(r.src)}</td></tr>`).join('')}
+  ${c.unknown.map(u=>`<tr><td colspan="6"><span class="tag w">${esc(u)}</span></td></tr>`).join('')}
+  <tr><td colspan="4"><b>${c.complete?'Итого на порцию':'Известная часть'}</b></td><td class="num"><b>${so(c.known)}</b></td><td></td></tr></tbody></table></div>`}).join('');
+}
+
+/* ---------- Стоп-листы ---------- */
+function stop(){
+ const br=D.branch;const on=(k,id)=>D.stop.some(x=>x.br===br&&x.k===k&&x.id===id);
+ const nP=D.stop.filter(x=>x.br===br&&x.k==='p').length,nM=D.stop.filter(x=>x.br===br&&x.k==='m').length;
+ $('#main').innerHTML=`<h1 class="h">Стоп-листы</h1><p class="sub">Снято с продажи на точке: позиций — ${nP}, модификаторов — ${nM}. Стоп действует на кассе, в предзаказах и на стойке; цены и состав не меняются. Бариста может поставить стоп и прямо на кассе.</p>
+ <div class="bar"><select id="br" aria-label="Точка">${D.branches.filter(b=>isHQ()||b.id===D.branch).map(b=>`<option value="${b.id}" ${b.id===br?'selected':''}>${esc(b.n)}</option>`).join('')}</select><input type="search" id="q" placeholder="Поиск" value="${esc(F.q)}"></div>
+ <div class="f" style="align-items:start"><div class="card" style="padding:4px 14px"><div class="sw"><b class="h" style="font-size:20px">Блюда</b></div>
+ ${D.prods.filter(p=>!p.del&&(!F.q||p.n.toLowerCase().includes(F.q.toLowerCase()))).map(p=>`<label class="sw" style="margin:0;color:var(--ink);font-size:15px;cursor:pointer"><input type="checkbox" data-stop="p:${p.id}" ${on('p',p.id)?'checked':''}><span style="flex:1">${esc(p.n)}</span>${on('p',p.id)?'<span class="tag bad">стоп</span>':''}</label>`).join('')}</div>
+ <div class="card" style="padding:4px 14px"><div class="sw"><b class="h" style="font-size:20px">Модификаторы</b></div>
+ ${D.mods.filter(m=>!F.q||m.n.toLowerCase().includes(F.q.toLowerCase())).map(m=>`<label class="sw" style="margin:0;color:var(--ink);font-size:15px;cursor:pointer"><input type="checkbox" data-stop="m:${m.id}" ${on('m',m.id)?'checked':''}><span style="flex:1">${esc(m.n)} <span class="u">${esc(catN(m.cat))}</span></span>${on('m',m.id)?'<span class="tag bad">стоп</span>':''}</label>`).join('')}</div></div>`;
+ $('#br').onchange=e=>{D.branch=e.target.value;save();render()};
+ const q=$('#q');q.oninput=()=>{F.q=q.value;stop();const n=$('#q');n.focus();n.setSelectionRange(F.q.length,F.q.length)};
+ $$('[data-stop]').forEach(c=>c.onchange=()=>{const[k,id]=c.dataset.stop.split(':');if(c.checked)D.stop.push({br,k,id,at:new Date().toISOString()});else D.stop=D.stop.filter(x=>!(x.br===br&&x.k===k&&x.id===id));save();render();toast(c.checked?'Снято с продажи':'Возвращено в продажу')});
+}
+
+/* ---------- Категории и группы ---------- */
+function catsView(){
+ const kinds=[['dish','Категории блюд'],['modifier','Группы модификаторов'],['ingredient','Группы ингредиентов']];
+ $('#main').innerHTML=`<h1 class="h">Категории и группы</h1><p class="sub">Категории блюд раскладывают меню на кассе; группы модификаторов — это то, что вы добавляете в карточку блюда (Молоко, Сироп…).</p>${lockBanner()}
+ <div class="f" style="align-items:start">${kinds.map(([k,t])=>`<div class="card" style="padding:4px 14px 14px"><div class="sw"><b class="h" style="font-size:20px">${t}</b></div>
+ ${cats(k).map(c=>{const n=k==='dish'?D.prods.filter(p=>p.cat===c.id).length:k==='modifier'?D.mods.filter(m=>m.cat===c.id).length:D.ing.filter(i=>i.cat===c.id).length;return `<div class="sw"><span style="flex:1">${esc(c.n)}</span><span class="u">${n}</span>${isHQ()&&!n?`<button class="lnk" data-act="catDel" data-id="${c.id}">Убрать</button>`:''}</div>`}).join('')}
+ ${isHQ()?`<div class="r" style="grid-template-columns:1fr auto;margin-top:8px"><input data-newcat="${k}" placeholder="Новая"><button class="btn2" data-act="catAdd" data-kind="${k}">Добавить</button></div>`:''}</div>`).join('')}</div>`;
+}
+
+/* ---------- Загрузка из Excel ---------- */
+let rows=[],impKind='ingredient';
+const KEYS={n:['наимен','назв','товар','name','ad','ürün'],p:['цена','price','fiyat','narx'],c:['катег','групп','category','kategori'],u:['ед','unit','birim']};
+const unitOf=s=>{s=String(s||'').toLowerCase().trim();return(UNITS.find(([v,n,sh])=>s===v||s===sh||n.toLowerCase().startsWith(s)&&s)||[])[0]||''};
+function mapRow(o){const r={};for(const[k,names]of Object.entries(KEYS)){const key=Object.keys(o).find(h=>names.some(n=>h.toLowerCase().trim().startsWith(n)));r[k]=key?o[key]:''}
+ r.n=String(r.n||'').trim();r.p=+String(r.p||'').replace(/\s/g,'').replace(',','.').replace(/[^\d.]/g,'')||0;r.c=String(r.c||'').trim();r.u=unitOf(r.u)||(impKind==='ingredient'?'':'pcs');
+ r.err=!r.n?'нет названия':impKind==='ingredient'&&!r.u?'нет единицы':impKind==='dish'&&!r.p?'нет цены':'';r.dup=(impKind==='dish'?D.prods:D.ing).some(x=>x.n.toLowerCase()===r.n.toLowerCase());return r}
+function importView(){
+ const ok=rows.filter(r=>!r.err&&!r.dup);
+ $('#main').innerHTML=`<h1 class="h">Загрузка из Excel</h1><p class="sub">Сотни позиций за раз: список поставщика или выгрузка из COYOTE. Сначала покажем, что получится, и только потом добавим.</p>
+ <div class="tabs" style="margin-bottom:14px">${[['ingredient','Ингредиенты'],['dish','Блюда (как товар)']].map(([k,n])=>`<button class="${impKind===k?'on':''}" data-imp="${k}">${n}</button>`).join('')}</div>
+ <div class="drop"><p style="margin:0 0 10px;font-weight:600">Перетащите файл .xlsx или .csv</p><input type="file" id="file" accept=".xlsx,.xls,.csv" style="max-width:320px;margin:auto;display:block;height:auto;padding:8px">
+ <p class="note" style="margin:10px 0 0">Колонки: Наименование, ${impKind==='ingredient'?'Единица (г, кг, мл, л, шт), Цена за единицу, Группа':'Цена, Категория'}. Названия колонок можно по-русски, по-английски или по-турецки.</p></div>
+ ${rows.length?`<div class="bar" style="margin-top:16px"><b style="flex:1">Добавим: ${ok.length}${rows.filter(r=>r.dup).length?` · уже есть: ${rows.filter(r=>r.dup).length}`:''}${rows.filter(r=>r.err).length?` · с ошибкой: ${rows.filter(r=>r.err).length}`:''}</b><button class="btn2" data-act="impClear">Очистить</button><button class="btn" data-act="impGo" ${ok.length&&isHQ()?'':'disabled'}>Добавить ${ok.length}</button></div>
+ ${isHQ()?'':'<p class="note">Загрузка в общее меню доступна центру сети.</p>'}
+ <div class="card scroll"><table><thead><tr><th>Наименование</th><th>${impKind==='ingredient'?'Ед.':'Категория'}</th><th class="num">Цена</th><th>Статус</th></tr></thead><tbody>${rows.slice(0,300).map(r=>`<tr><td>${esc(r.n)||'—'}</td><td>${impKind==='ingredient'?uS(r.u)||'—':esc(r.c)||'—'}</td><td class="num">${so(r.p)}</td><td>${r.err?`<span class="tag bad">${r.err}</span>`:r.dup?'<span class="tag">уже есть</span>':'<span class="tag ok">новый</span>'}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+ $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{try{const wb=XLSX.read(ev.target.result,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}).map(mapRow);importView()}catch(err){toast('Не удалось прочитать файл')}};rd.readAsArrayBuffer(f)};
+}
+
+/* ---------- Настройки меню ---------- */
+function msettings(){
+ const S=D.settings,dis=isHQ()?'':'disabled';
+ $('#main').innerHTML=`<h1 class="h">Настройки меню</h1><p class="sub">Правила, которые центр сети задаёт для всех точек.</p>${isHQ()?'':'<div class="banner">Эти настройки меняет только центр сети.</div>'}
+ <div class="card" style="padding:4px 16px">
+ <label class="sw" style="margin:0;color:var(--ink);font-size:15px"><input type="checkbox" id="s1" ${S.modStock?'checked':''} ${dis}><span><b>Списывать склад по модификаторам</b><span class="note">Как в COYOTE: молоко и кофе списываются по выбранному модификатору и размеру. Выключите, если весь расход пишется в техкартах.</span></span></label>
+ <label class="sw" style="margin:0;color:var(--ink);font-size:15px"><input type="checkbox" id="s2" ${S.shopsSetPrices?'checked':''} ${dis}><span><b>Точки сами меняют цены продажи общих блюд</b><span class="note">Выключено: цены задаёт только центр (правило Caffelito). Включено: как в COYOTE, точка меняет цену на своей кассе.</span></span></label>
+ </div>
+ <p class="note" style="margin-top:14px">Данные этого прототипа хранятся в браузере. <button class="lnk" data-act="reset">Вернуть пример данных</button></p>`;
+ const c1=$('#s1'),c2=$('#s2');if(c1)c1.onchange=()=>{S.modStock=c1.checked;save();toast('Сохранено')};if(c2)c2.onchange=()=>{S.shopsSetPrices=c2.checked;save();toast('Сохранено')};
+}
+
+/* ---------- Main click delegation ---------- */
+$('#main').addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-imp]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(b.dataset.imp){impKind=b.dataset.imp;rows=[];importView();return}
+ switch(a){
+  case 'newDish':editDish(null);break; case 'dish':editDish(prodBy(id));break;
+  case 'comp':F.open[id]=!F.open[id];dishes();break;
+  case 'newMod':editMod(null);break; case 'mod':editMod(modBy(id));break;
+  case 'newIng':editIng(null);break; case 'ingE':editIng(ingBy(id));break;
+  case 'newSemi':editSemi(null);break; case 'semi':editSemi(semiBy(id));break;
+  case 'tkOpen':tkOpen[id]=!tkOpen[id];tk();break;
+  case 'goImport':view='import';render();break;
+  case 'catAdd':{const k=b.dataset.kind;const v=document.querySelector(`[data-newcat="${k}"]`).value.trim();if(!v)return;D.cats.push({id:uid('c'),n:v,kind:k});save();render();toast('Добавлено');break}
+  case 'catDel':D.cats=D.cats.filter(c=>c.id!==id);save();render();break;
+  case 'impClear':rows=[];importView();break;
+  case 'impGo':{const ok=rows.filter(r=>!r.err&&!r.dup);ok.forEach(r=>{let c=D.cats.find(x=>x.kind===impKind&&x.n.toLowerCase()===r.c.toLowerCase());if(r.c&&!c){c={id:uid('c'),n:r.c,kind:impKind};D.cats.push(c)}
+    if(impKind==='ingredient')D.ing.push({id:'i'+(D.nid.i++),n:r.n,cat:c?.id||'',u:r.u,price:r.p,net:true});
+    else D.prods.push({id:'p'+(D.nid.p++),n:r.n,cat:c?.id||'',price:r.p,u:'pcs',wo:'product',sizes:[],groups:[],tks:[],prices:D.branches.map(bb=>({br:bb.id,size:'',ch:'pos',price:r.p,prep:'Касса'})),net:true,del:false,photo:'',cost:0})});
+   save();rows=[];toast('Добавлено: '+ok.length);view=impKind==='ingredient'?'ing':'dishes';render();break}
+  case 'reset':localStorage.removeItem(KEY);D=seed();save();render();toast('Пример данных восстановлен');break;
+ }});
+
+/* ---------- Sheet ---------- */
+let lastFocus=null;
+function openSheet(){lastFocus=document.activeElement;$('#shade').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('#sheet').querySelector('input:not([disabled]),select:not([disabled]),button')?.focus(),30)}
+function closeSheet(){$('#shade').classList.remove('on');document.body.style.overflow='';lastFocus?.focus?.()}
+$('#shade').addEventListener('mousedown',e=>{if(e.target.id==='shade')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#shade').classList.contains('on'))closeSheet()});
+
+render();
+}
+</script>
+</body>
+</html>
