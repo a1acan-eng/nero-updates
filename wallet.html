@@ -66,6 +66,8 @@ html,body{touch-action:pan-x pan-y}button,a,input{touch-action:manipulation}</st
 <body>
 <div class="ph" id="app"></div>
 <script src="supply.js"></script>
+<script src="pay.js"></script>
+<script src="peak.js"></script>
 <script>window.NERO_DEVICE_KIND='wallet'</script>
 <script src="vendor/supabase.js"></script>
 <script src="cloud.js"></script>
@@ -80,7 +82,7 @@ const REMOTE=!localStorage.getItem('cfl-pos');const WK='nero-wallet-snap';let sn
 const snapGet=()=>{try{return JSON.parse(localStorage.getItem(WK)||'null')}catch(e){return null}};
 let S=null;try{S=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}
 if(REMOTE){const c=snapGet();if(c){snapAt=c.at;if(c.data.staff)STAFF=c.data.staff}}
-else if(S&&Array.isArray(S.staff)&&S.staff.length)STAFF=S.staff.map(x=>({n:x.n,pin:x.pin,role:x.role}));
+else if(S&&Array.isArray(S.staff)&&S.staff.length)STAFF=S.staff.map(x=>({n:x.n,pin:x.pin,role:x.role,rk:x.role,rate:+x.rate||0}));
 S=S||{};S.sales=S.sales||[];S.work=S.work||[];S.pay=S.pay||{mode:'daily',daily:300000,hourly:40000};
 if(S.theme==='light')document.documentElement.dataset.theme='light';
 const D=86400000,day=t=>{const x=new Date(t);x.setHours(0,0,0,0);return x.getTime()};
@@ -89,7 +91,7 @@ const mEnd=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()
 const tm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
 const dt=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'short',weekday:'short'});
 const hm=h=>`${Math.floor(h)} ч ${String(Math.round(h%1*60)).padStart(2,'0')} мин`;
-let user=null,tab='ozet',demo=false,pin='';const ex={cat:'Молоко',amt:'',note:''};
+let user=null,tab='ozet',demo=false,pin='';const PKS={};const ex={cat:'Молоко',amt:'',note:''};
 let BRANCH=(REMOTE&&window.NC&&NC.place&&NC.place.branch)||(REMOTE&&S.branch)||'Caffelito Chilonzor';const ord={cat:'',cart:{},note:''};
 /* Wallet only reads until the person has entered their PIN on the kasa today: then expenses and supply orders open up. */
 const reload=()=>{let T=null;try{T=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(T){S.sales=T.sales||[];S.work=T.work||[];S.expenses=T.expenses||[];S.shift=T.shift;S.pay=T.pay||S.pay}};
@@ -117,7 +119,7 @@ function days(d){
  const g={};d.work.forEach(w=>{const k=day(w.in);(g[k]=g[k]||{t:k,w:[],b:0,items:[]}).w.push(w)});
  d.sales.forEach(s=>{const k=day(s.ts);(g[k]=g[k]||{t:k,w:[],b:0,items:[]});g[k].b+=s.bonus||0;(s.bItems||[]).forEach(x=>g[k].items.push({...x,ts:s.ts}))});
  return Object.values(g).sort((a,b)=>b.t-a.t).map(x=>{const h=x.w.reduce((a,w)=>a+((w.out||now)-w.in)/3600000,0);
-  const pay=!x.w.length?0:S.pay.mode==='daily'?S.pay.daily:S.pay.mode==='hourly'?Math.round(h*S.pay.hourly/1000)*1000:0;return {...x,h,pay}});
+  const pay=!x.w.length?0:NPAY.wage(S.pay,STAFF.find(s=>s.n===user)||{},x.w,now).total;return {...x,h,pay}});
 }
 async function pull(){if(!REMOTE||!window.NC||!NC.place)return;const r=await NC.walletGet(cloudErr?null:snapAt);if(r&&r.same)return;if(!r){cloudErr=NC.error||'Касса ещё не отправила данные';return view()}
  cloudErr='';const old=snapGet();const loc=(old?.data?.expenses||[]).filter(e=>e.local);r.data.expenses=[...(r.data.expenses||[]),...loc.filter(e=>!(r.data.expenses||[]).some(x=>x.ts===e.ts&&x.by===e.by))];
@@ -138,10 +140,11 @@ function pinView(){if(REMOTE&&(!window.NC||!NC.place))return loginView();
 }
 function view(){
  if(!user||(REMOTE&&(!window.NC||!NC.place)))return pinView();
- reload();const sh=onShift();
- const d=data(),ds=days(d),bon=ds.reduce((a,x)=>a+x.b,0),pay=ds.reduce((a,x)=>a+x.pay,0),hrs=ds.reduce((a,x)=>a+x.h,0),tot=bon+pay;
- const td=ds.find(x=>x.t===day(now)),open=d.work.find(w=>!w.out);
+ reload();S.pay=NPAY.norm(S.pay);const sh=onShift();
  const me=STAFF.find(s=>s.n===user);
+ const d=data(),ds=days(d),bon=ds.reduce((a,x)=>a+x.b,0),fix=d.work.length?NPAY.monthFix(S.pay,me||{}):0,pay=ds.reduce((a,x)=>a+x.pay,0)+fix,hrs=ds.reduce((a,x)=>a+x.h,0),tot=bon+pay;
+ const td=ds.find(x=>x.t===day(now)),open=d.work.find(w=>!w.out);
+ const boss=me&&['senior','manager'].includes(NPAY.roleKey(me.rk||me.role));if(tab==='pik'&&!boss)tab='ozet';
  let body='';
  if(tab==='ozet')body=`
   <section class="bal"><div class="lbl">${new Date().toLocaleDateString('ru-RU',{month:'long'})}: твой заработок</div><div class="cd big">${so(tot)}</div>
@@ -152,8 +155,9 @@ function view(){
    <div class="tile"><div class="n">Сегодня</div><div class="cd v">${td?hm(td.h):'0 ч'}</div><div class="note">${open?`<span class="live"></span>работаешь с ${tm(open.in)}`:td?'Смена закончена':'Сегодня не было входа'}</div></div>
    <div class="tile"><div class="n">Бонус сегодня</div><div class="cd v acc">+${so(td?td.b:0)}</div><div class="note">${td?td.items.length:0} продаж с бонусом</div></div>
    <div class="tile"><div class="n">Отработано за месяц</div><div class="cd v">${Math.round(hrs)} ч</div><div class="note">${ds.filter(x=>x.w.length).length} дн.</div></div>
-   <div class="tile"><div class="n">Правило зарплаты</div><div class="cd v">${S.pay.mode==='daily'?'За день':S.pay.mode==='hourly'?'Почасово':'Выкл.'}</div><div class="note">${S.pay.mode==='daily'?so(S.pay.daily)+' / день':S.pay.mode==='hourly'?so(S.pay.hourly)+' / час':'Часы всё равно считаются'}</div></div>
+   <div class="tile"><div class="n">Оплата</div><div class="cd v" style="font-size:17px">${fix?'Оклад + часы':NPAY.rateOf(S.pay,me||{})?'Почасово':NPAY.posOf(S.pay,NPAY.roleKey(me?.rk||me?.role)).sh?'За смену':'Не задана'}</div><div class="note">${esc(NPAY.describe(S.pay,me||{}))}</div></div>
   </div>
+  ${fix?`<div class="note" style="margin-top:10px">В зарплате ${so(fix)}: фиксированная часть за месяц.</div>`:''}
   <h2 class="cd">Последние дни</h2>${ds.slice(0,5).map(x=>`<div class="row"><div><b>${dt(x.t)}</b><div class="s">${x.w.map(w=>tm(w.in)+'–'+(w.out?tm(w.out):'сейчас')).join(', ')||'смены нет'} · ${hm(x.h)}</div></div><div class="r">${so(x.pay)}<div class="s acc">+${so(x.b)} бонус</div></div></div>`).join('')}`;
  if(tab==='bonus'){const all=ds.flatMap(x=>x.items).sort((a,b)=>b.ts-a.ts);
   const by={};all.forEach(i=>{by[i.n]=by[i.n]||{q:0,b:0};by[i.n].q+=i.q;by[i.n].b+=i.b});
@@ -162,6 +166,7 @@ function view(){
   <h2 class="cd">Последние продажи</h2>${all.slice(0,15).map(i=>`<div class="row"><div><b>${i.q}× ${esc(i.n)}</b><div class="s">${dt(i.ts)} · ${tm(i.ts)}</div></div><div class="r acc">+${so(i.b)}</div></div>`).join('')}`}
  if(tab==='mesai')body=`<section class="bal"><div class="lbl">Этот месяц</div><div class="cd big">${hm(hrs)}</div><div class="note">Приход и уход отмечаются на кассе по PIN. Здесь только просмотр.</div></section>
   <h2 class="cd">По дням</h2>${ds.map(x=>`<div class="row"><div><b>${dt(x.t)}</b><div class="s">${x.w.map(w=>tm(w.in)+' → '+(w.out?tm(w.out):'работает')).join(', ')||'смены нет'}</div></div><div class="r">${hm(x.h)}<div class="s">${so(x.pay)}</div></div></div>`).join('')}`;
+ if(tab==='pik')body=`<section class="bal"><div class="lbl">Филиал ${esc(BRANCH)}</div><div class="cd big" style="font-size:28px">Часы пик</div><div class="note">Все продажи кассы, не только твои. Видят старший бариста и управляющий.</div></section><div id="pkv" style="margin-top:14px"></div>`;
  if(tab==='gider'&&!sh)body=lock('Записывать расходы');
  else if(tab==='gider'){const mine=(S.expenses||[]).filter(e=>e.by===user&&e.ts>=m0).slice().reverse();
   body=`<section class="bal"><div class="lbl">Потратил деньги на смене?</div><div class="cd big" style="font-size:28px">Запиши расход</div><div class="note">${S.shift?'Добавится к открытой смене и в кассовый отчёт.':'Сейчас нет открытой смены; расход всё равно сохранится.'} Владелец увидит его в расчёте прибыли.</div></section>
@@ -180,8 +185,9 @@ function view(){
   <label class="note" for="on" style="display:block;margin-top:16px">Комментарий для офиса</label><input class="in" id="on" style="font-weight:400;font-size:16px" value="${esc(ord.note)}" placeholder="напр. молоко до 10 утра">
   <button class="go" id="osend" ${n?'':'disabled'}>Отправить заказ</button>${list}`:lock('Отправлять заказы')+list}
  $('#app').innerHTML=`<header><a class="home" href="index.html" aria-label="Вернуться на главную Nero">←</a><div class="cd mark">Nero <b>Wallet</b></div><span class="sp"></span><button class="chip" id="out">${esc(user)} · выйти</button></header>
-  ${REMOTE?`<div class="note" style="margin:-6px 0 8px">${cloudErr?'<span style="color:#ff6b6b">'+esc(cloudErr)+'</span>':snapAt?'Данные кассы на '+tm(new Date(snapAt).getTime()):'Загрузка…'} · <button class="chip" id="rf" style="padding:2px 10px">Обновить</button></div>`:''}${demo?'<span class="demo">Демо-данные: на кассе пока нет твоих продаж</span>':''}<div class="note" style="margin:-6px 0 12px">${esc(me?.role||'')} · Caffelito · ${sh?`<span class="live"></span>на смене с ${tm(sh.in)}: расходы и заказы открыты`:'не на смене: только просмотр'}</div>${body}
-  <nav>${[['ozet','Обзор'],['bonus','Бонус'],['mesai','Часы'],['gider','Расход'],['zakaz','Заказ']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</nav>`;
+  ${REMOTE?`<div class="note" style="margin:-6px 0 8px">${cloudErr?'<span style="color:#ff6b6b">'+esc(cloudErr)+'</span>':snapAt?'Данные кассы на '+tm(new Date(snapAt).getTime()):'Загрузка…'} · <button class="chip" id="rf" style="padding:2px 10px">Обновить</button></div>`:''}${demo?'<span class="demo">Демо-данные: на кассе пока нет твоих продаж</span>':''}<div class="note" style="margin:-6px 0 12px">${esc(NPAY.ROLES[me?.role]||me?.role||'')} · Caffelito · ${sh?`<span class="live"></span>на смене с ${tm(sh.in)}: расходы и заказы открыты`:'не на смене: только просмотр'}</div>${body}
+  <nav>${[['ozet','Обзор'],['bonus','Бонус'],['mesai','Часы'],...(boss?[['pik','Пик']]:[]),['gider','Расход'],['zakaz','Заказ']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</nav>`;
+ if(tab==='pik'){const el=document.getElementById('pkv');if(el)NPEAK.mount(el,()=>S.sales||[],{state:PKS})}
 }
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.k!==undefined){pin=b.dataset.k==='⌫'?pin.slice(0,-1):(pin+b.dataset.k).slice(0,4);
