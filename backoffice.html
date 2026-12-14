@@ -326,12 +326,14 @@ const match=x=>(!F.q||x.n.toLowerCase().includes(F.q.toLowerCase())||String(x.id
    Sent to the kasas with the menu («Отправить в кассы»); kasas show it read-only. */
 const COFRE=/коф|классик|холодн|эспрессо|латте|раф|капуч/i;
 const bonSet=()=>{D.settings.bonus=D.settings.bonus||{pct:5,syrup:{on:true,pct:5}};return D.settings.bonus};
-const bonDef=p=>!p.sizes.length&&!COFRE.test(catN(p.cat))&&!COFRE.test(p.n)&&!/вода|сок|кола|напит|лимонад|энергет/i.test(p.n);
+/* Packs for sale (coffee beans, drip bags) are retail goods: 5% like snacks (user, 2026-12-14). */
+const RETAIL=/зёрн|зерн|дрип|drip/i;
+const bonDef=p=>!p.sizes.length&&(RETAIL.test(p.n)||!COFRE.test(catN(p.cat))&&!COFRE.test(p.n))&&!/вода|сок|кола|напит|лимонад|энергет/i.test(p.n);
 const bonOf=p=>p.bon?{on:!!p.bon.on,pct:+p.bon.pct}:{on:bonDef(p),pct:bonSet().pct};
 function bonusView(){const B=bonSet(),ro=!isHQ(),list=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&match(p));
  const byCat={};list.forEach(p=>{(byCat[catN(p.cat)||'Без категории']=byCat[catN(p.cat)||'Без категории']||[]).push(p)});
  const pr=p=>+(p.prices.find(x=>x.ch==='pos'&&!x.size)?.price??p.price)||0,on=list.filter(p=>bonOf(p).on).length;
- $('#main').innerHTML=`<h1 class="h">Бонус за продажи</h1><p class="sub">Продавец получает процент с каждого проданного снека. Кофе не входит. Бонус виден сотруднику каждый день в Nero Wallet, в X- и Z-отчёте кассы и выплачивается в конце месяца вместе с зарплатой. Правило общее для всех касс сети: после изменений нажмите «Отправить в кассы».</p>
+ $('#main').innerHTML=`<h1 class="h">Бонус за продажи</h1><p class="sub">Продавец получает процент с каждого проданного снека, а также с пачек кофе в зёрнах и дрип-кофе. Кофейные напитки не входят. Бонус виден сотруднику каждый день в Nero Wallet, в X- и Z-отчёте кассы и выплачивается в конце месяца вместе с зарплатой. Правило общее для всех касс сети: после изменений нажмите «Отправить в кассы».</p>
  ${ro?'<div class="banner">Вы работаете как точка: бонус задаёт центр Caffelito, здесь только просмотр.</div>':''}
  <div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><div style="flex:1"><b>Процент по сети</b><span class="note">Для всех снеков, где процент не задан отдельно. Сейчас с бонусом: ${on} из ${list.length}.</span></div>
   <input id="bpct" inputmode="decimal" value="${B.pct}" style="width:70px" aria-label="Процент по сети" ${ro?'disabled':''}> %${ro?'':' <button class="btn2" data-act="bAll">Все снеки по сети</button>'}</div>
