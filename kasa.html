@@ -203,7 +203,10 @@ html.exe .top .logo{pointer-events:none}
 @media print{@page{margin:0}html,body{background:#fff!important}body>*:not(#prt){display:none!important}
  #prt{display:block;color:#000;background:#fff;font:12px/1.35 Consolas,'Courier New',monospace;padding:2mm 3mm;word-break:break-word}
  #prt.w80{width:72mm}#prt.w58{width:48mm;font-size:10.5px}#prt b{font-weight:700}#prt .c{text-align:center}#prt hr{border:0;border-top:1px dashed #000;margin:4px 0}
- #prt .r{display:flex;justify-content:space-between;gap:6px}#prt .big{font-size:15px;font-weight:700}}
+ #prt .r{display:flex;justify-content:space-between;gap:6px}#prt .r>span:last-child{white-space:nowrap;text-align:right}#prt .big{font-size:15px;font-weight:700}
+ #prt .st{white-space:nowrap;overflow:hidden}#prt .r3{display:grid;grid-template-columns:minmax(0,1fr) auto 9ch;gap:6px}#prt .r3>span:nth-child(n+2){text-align:right;white-space:nowrap}
+ #prt .fz{font:12.5px/1.4 'Segoe UI',Arial,sans-serif}#prt hr.sol{border-top:1px solid #000}#prt .it{padding:2px 0 2px 4px}#prt .fx{border:1px dashed #000;padding:4px;margin:4px 0}
+ #prt .pb{break-after:page;page-break-after:always;height:10mm}}
 .pill.cloud{cursor:pointer;border:1px solid var(--line)}.pill.cloud[data-st=ok]{color:var(--acc)}.pill.cloud[data-st=err]{color:#ff6b6b}.pill.cloud[data-st=wait]{color:#ffb84d}
 .cst.ok{color:var(--acc)}.cst.err{color:#ff6b6b}.cst.wait{color:#ffb84d}
 </style>
@@ -244,13 +247,50 @@ const so=n=>Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ')+' сум';
 function printHtml(h){const P=S.prn||{paper:'80'},el=document.getElementById('prt');el.className='w'+P.paper;el.innerHTML=h;
  try{window.print()}catch(e){toast('Не удалось отправить на принтер')}setTimeout(()=>{el.innerHTML=''},1500)}
 const pr2=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
-function printSale(s,copy){const P=S.prn,n=s.refund?'ВОЗВРАТ по чеку №'+s.refundOf:'Чек №'+s.no;
- printHtml(`<div class="c"><b class="big">${esc(P.head||'Caffelito')}</b><br>${esc(BRANCH)}</div><hr>
- ${pr2('<b>'+n+'</b>',copy?'КОПИЯ':'')}${pr2(new Date(s.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),esc(s.type||''))}${pr2('Кассир: '+esc(s.doneBy||s.by),'')}${s.name?pr2('Гость: '+esc(s.name),''):''}<hr>
- ${(s.lines||[]).map(l=>`<div>${l.q}× ${esc(l.n)}</div>${l.desc?`<div style="padding-left:8px">${esc(l.desc)}</div>`:''}${pr2('',so(l.p*l.q))}`).join('')}<hr>
- ${s.disc?pr2(esc(s.disc.n)+' −'+s.disc.pct+'%','−'+so(s.disc.a)):''}${pr2('<b class="big">ИТОГО</b>','<b class="big">'+so(s.total)+'</b>')}
- ${(s.parts||[{m:s.m,a:s.total}]).map(p=>pr2(esc(p.m),so(p.a))).join('')}${s.change?pr2('Сдача',so(s.change)):''}<hr>
- <div class="c">${esc(P.foot||'')}<br>Не фискальный документ</div>`)}
+/* Receipt like iiko at Caffelito: (1) «Квитанция об оплате заказа» in monospace, always;
+   (2) when part of the payment is by card/QR, a second slip in the layout of the virtual kassa (OFD) receipt, printed first, like iiko.
+   Nero has no fiscal module yet: the second slip says so in its fiscal block and never invents FM number, fiscal sign or QR. */
+const nf=n=>Math.round(n).toLocaleString('ru-RU').replace(/[\s  ,]/g,' ');
+const CASH='Наличные',PAYLONG={Humo:'Карта Humo',Uzcard:'Карта Узкард / Uzcard','Visa / MC':'Карта Visa / Mastercard','Yagona QR':'QR Yagona',Click:'Click',Payme:'Payme'};
+/* Sale line -> printed rows: dish (with size) and each modifier on its own row, priced modifiers with their own sum, like iiko. */
+function rcRows(l){const p=P.find(x=>x.id===l.pid),q=l.q;
+ if(p&&l.sel&&p.pr[l.size]!=null){const rows=[{n:p.n+(l.size&&l.size!=='x'&&SZ[l.size]?` (${SZ[l.size].l})`:''),q,u:p.pr[l.size],mx:p.mxik||''}];
+  p.g.forEach(gid=>{const g=GR[gid];if(!g)return;(l.sel[gid]||[]).forEach(oid=>{const o=g.opts.find(x=>x.id===oid);if(!o)return;
+   const first=g.n.split(' ')[0].toLowerCase(),nm=o.n.toLowerCase().includes(first)||/^\d/.test(g.n)?o.n:g.n+' '+o.n.toLowerCase();
+   rows.push({n:nm,q,u:o.p||0,mx:o.mxik||'',mod:1})})});
+  if(l.note)rows.push({n:`“${l.note}”`,q,u:0,mod:1});
+  if(rows.reduce((a,r)=>a+r.u,0)===l.p)return rows}
+ return [{n:l.n,q,u:l.p,mx:p?.mxik||''},...(l.desc?[{n:l.desc,q,u:0,mod:1}]:[])]}
+const dtf=(ts,sec)=>{const d=new Date(ts),z=x=>String(x).padStart(2,'0');return{d:`${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()}`,t:`${z(d.getHours())}:${z(d.getMinutes())}${sec?':'+z(d.getSeconds()):''}`}};
+const needFisc=s=>!s.refund&&S.prn.fisc!=='off'&&(S.prn.fisc==='all'||(s.parts||[{m:s.m}]).some(p=>p.m!==CASH));
+function orderSlip(s,copy){const P=S.prn,D=dtf(s.ts),st='<div class="st">'+'*'.repeat(60)+'</div>',dl='<div class="st">'+'-'.repeat(80)+'</div>',head=P.head||'Caffelito';
+ const rows=(s.lines||[]).flatMap(rcRows);
+ return `${st}<div>${esc(head)}</div>${P.org?`<div>----- ${esc(P.org)}</div>`:''}<div>ИНН${P.inn?' '+esc(P.inn):''}</div>${st}
+ <div>Касса: ${esc(P.kassa||'1')} ${esc(head)}</div>${pr2('Кассовая смена:',esc(s.shift??''))}
+ <div class="c">${s.refund?'Возврат по заказу №'+s.refundOf:'Квитанция об оплате заказа'}${copy?' (КОПИЯ)':''}</div>
+ ${pr2('Дата:',D.d+' '+D.t)}${pr2('Кассир: '+esc(s.doneBy||s.cashier||s.by||''),'Заказ № '+s.no)}<div>Официант: ${esc(s.by||'')}</div>
+ <div>Зал:&nbsp; ${esc(s.type||'С собой')} Гостей: 1</div>${s.name?`<div>Гость: ${esc(s.name)}</div>`:''}${dl}
+ <div class="r3"><span>Наименование</span><span>К-во</span><span>Сумма</span></div>${dl}
+ ${rows.map(r=>`<div class="r3"><span>${esc(r.n)}</span><span>${!r.mod&&Math.abs(r.q)>1?Math.abs(r.q):''}</span><span>${r.u?nf(r.u*Math.abs(r.q)):''}</span></div>`).join('')}${dl}
+ ${s.disc?pr2('Скидка '+esc(s.disc.n)+' '+s.disc.pct+'%','-'+nf(s.disc.a))+pr2('Без скидки:',nf(s.sub??s.total+s.disc.a)):''}
+ ${pr2(s.refund?'ИТОГО ВОЗВРАТ:':'ИТОГО К ОПЛАТЕ:',nf(Math.abs(s.total)))}${dl}
+ ${(s.parts||[{m:s.m,a:s.total}]).map(p=>pr2(esc(PAYLONG[p.m]||p.m),nf(Math.abs(p.a)+(p.m===CASH?s.change||0:0)))).join('')}${s.change?pr2('Сдача',nf(s.change)):''}
+ <div class="c">ВСЕ СУММЫ В СУМ</div><br><div class="c">${esc(P.foot||'СПАСИБО! ЖДЕМ ВАС СНОВА!')}</div><br>${dl}<div class="c">ПОДПИСЬ</div>${dl}`}
+function fiscSlip(s,copy){const P=S.prn,D=dtf(s.ts,true),hr='<hr class="sol">';
+ const rows=(s.lines||[]).flatMap(rcRows).filter(r=>r.u),cash=(s.parts||[]).filter(p=>p.m===CASH).reduce((a,p)=>a+p.a,0);
+ return `<div class="fz"><div class="c"><b>${esc(P.fOrg||'Название юр. лица')}</b>${P.fAddr?'<br><b>'+esc(P.fAddr)+'</b>':''}</div>
+ ${pr2('STIR:',esc(P.fStir||''))}${pr2('Sana: '+D.d,'Vaqt: '+D.t)}${pr2('Chek raqami',s.no)}${pr2('Kassir:',esc(s.doneBy||s.cashier||s.by||''))}${hr}
+ ${rows.map(r=>`<div class="it">${esc(r.n)}<br>${r.u} x ${r.q} dona = ${r.u*r.q} so'm<br>QQS 0% 0<br>MXIK kodi: ${r.mx||'—'}</div>${hr}`).join('')}
+ ${s.disc?pr2('Chegirma:',s.disc.a):''}${pr2('<b class="big">JAMI:</b>','<b class="big">'+s.total+'</b>')}${pr2('JAMI QQS:',0)}${pr2("To'lov:",s.total)}${pr2('Naqd:',cash)}${pr2('Elektron pul:',s.total-cash)}${pr2('Chek turi:','Xarid')}
+ <div class="c"><b>Fiskal ma'lumot</b></div>${hr}
+ <div class="c fx">FISKAL MODUL ULANMAGAN<br>Фискальный модуль не подключён:<br>это не фискальный чек${copy?'<br>(KOPIYA)':''}</div>
+ <br><div class="c"><b>Xarid uchun raxmat!</b></div></div>`}
+function printSale(s,copy){const parts=[];if(needFisc(s))parts.push(fiscSlip(s,copy));parts.push(orderSlip(s,copy));
+ printHtml(parts.join('<div class="pb"></div>'))}
+function testPrint(){const cof=P.find(p=>p.g.length&&Object.keys(p.pr).length>1),sn=P.find(p=>p.pr.x!=null),lines=[];
+ if(cof){const size=Object.keys(cof.pr).at(-1),sel={};cof.g.forEach(g=>{const o=GR[g]?.opts;if(o&&GR[g].req)sel[g]=[(o.find(x=>x.p)||o[0]).id]});lines.push({pid:cof.id,n:cof.n,size,sel,desc:'',q:1,p:linePrice(cof,size,sel)})}
+ if(sn)lines.push({pid:sn.id,n:sn.n,size:'x',sel:{},desc:'',q:2,p:sn.pr.x});
+ const t=lines.reduce((a,l)=>a+l.p*l.q,0);printSale({ts:Date.now(),no:0,by:S.user||'Тест',cashier:S.user||'Тест',shift:S.shift?.id??0,type:'С собой',lines,total:t,parts:[{m:'Uzcard',a:t}],change:0},false)}
 const printText=t=>printHtml(`<div style="white-space:pre-wrap">${esc(t)}</div>`);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -304,10 +344,10 @@ function applyMenu(doc){if(!doc||!Array.isArray(doc.prods)||!doc.prods.length)re
  const optR=(key,n)=>key==='milk'?(k=>{const m=milkK(n);return m?[[m,milkQ(k)]]:[]}):key==='coffee'?(k=>[[/декаф|без кофеина/i.test(n)?'decaf':'beans',shotG(k)]]):key==='ice'?(()=>/без/i.test(n)?[]:[['ice',150]]):(()=>[]);
  const NG={},NP=[];
  doc.prods.forEach((d,pi)=>{const g=[];(d.groups||[]).forEach((x,i)=>{let k=keyOf(x.n,i);if(NG[k]&&NG[k].n!==x.n)k=k+'_'+pi+'_'+i;
-   NG[k]=NG[k]||{n:x.n,req:x.min>0?1:0,max:x.max||1,opts:(x.opts||[]).map((o,j)=>({id:'o'+j,n:o.n,p:+o.p||0,def:!!o.def,r:optR(k,o.n)}))};
+   NG[k]=NG[k]||{n:x.n,req:x.min>0?1:0,max:x.max||1,opts:(x.opts||[]).map((o,j)=>({id:'o'+j,n:o.n,p:+o.p||0,def:!!o.def,mxik:o.mxik||'',r:optR(k,o.n)}))};
    NG[k].opts.sort((a,b)=>b.def-a.def);g.push(k)});
   const pr={};(d.sizes&&d.sizes.length?d.sizes:[{code:'',vol:0}]).forEach((z,i)=>{const k=!d.sizes||!d.sizes.length?'x':z.vol&&z.vol<=100?'xs':z.vol&&z.vol<=200?'d':z.vol&&z.vol<=300?'s':z.vol&&z.vol<=400?'m':z.vol?'l':['s','m','l'][i]||'l';if(pr[k]==null)pr[k]=+(z.price??d.price)||0});
-  NP.push({id:'c'+(d.id||pi),n:d.n,c:d.c||'Меню',pr,g,img:d.photo||'',r:pr.x!=null?()=>[]:cupR})});
+  NP.push({id:'c'+(d.id||pi),n:d.n,c:d.c||'Меню',mxik:d.mxik||'',pr,g,img:d.photo||'',r:pr.x!=null?()=>[]:cupR})});
  P.length=0;P.push(...NP);Object.keys(GR).forEach(k=>delete GR[k]);Object.assign(GR,NG);
  [...new Set(NP.map(p=>p.c))].forEach((c,i)=>{if(!catCol[c])catCol[c]=PAL[i%PAL.length]});
  COF.length=0;COF.push(...new Set(NP.filter(p=>/коф|классик|холодн|эспрессо|латте/i.test(p.c)).map(p=>p.c)));return true}
@@ -333,7 +373,7 @@ let S=load()||blank();
 const init=()=>{S.stock=S.stock||{};Object.entries(ING).forEach(([k,v])=>{if(S.stock[k]==null)S.stock[k]=v[2]});S.sales=S.sales||[];S.sales.forEach(s=>s.ts=s.ts||Date.now());S.bonus=S.bonus||clone(BDEF);S.price=S.price||{};
  S.work=S.work||[];S.staff=Array.isArray(S.staff)&&S.staff.length?S.staff:clone(STAFF0);S.pay=S.pay||{mode:'daily',daily:300000,hourly:40000};S.expenses=S.expenses||[];
  S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:true,from:8,to:11,pct:20,cats:['Еда']};
- S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'Спасибо! Ждём вас снова'};if(S.themeV!==2){S.theme='nero';S.themeV=2}
+ S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'СПАСИБО! ЖДЕМ ВАС СНОВА!'};if(S.prn.foot==='Спасибо! Ждём вас снова')S.prn.foot='СПАСИБО! ЖДЕМ ВАС СНОВА!';S.prn.fisc=S.prn.fisc||'card';S.prn.kassa=S.prn.kassa||'1';if(S.themeV!==2){S.theme='nero';S.themeV=2}
  Object.entries(S.price).forEach(([id,v])=>{const p=P.find(x=>x.id===id);if(p&&p.pr.x)p.pr.x=v})};
 init();
 /* Bonus for sellers. If the office sent bonus settings with the menu (Офис → Персонал → Бонус за продажи), they are the rule
@@ -877,17 +917,23 @@ function setSheet(){
  <div class="tog"><div><b>Права сотрудников</b><div class="note">${staff().map(s=>`${esc(s.n)}: ${ROLE[s.role].l}${ROLE[s.role].r.length?' ('+ROLE[s.role].r.map(r=>RIGHT[r]).join(', ')+')':' (только продажи)'}`).join('. ')}. Чего нет в правах, подтверждает старший своим PIN, один раз на заказ.</div></div></div>
  <div class="tog"><div><b>Товары с бонусом</b><div class="note">${OFFICEBON?'Задаёт офис Caffelito. ':''}Процент продавцу со снеков, кофе не входит. Сейчас включено: ${Object.values(S.bonus).filter(b=>b.on).length}.</div></div><button class="btn2" id="bon">Изменить</button></div>
  <div class="tog"><div><b>Карточки товаров</b><div class="note">Цветные: цвет категории, как в COYOTE. С фото: цвет + фото товара, фото всегда видно целиком, без обрезки.</div></div><div class="opts" style="margin:0">${[['col','Цветные'],['pic','С фото'],['plain','Простые']].map(([v,n])=>`<button class="opt ${(S.tiles||'col')===v?'on':''}" data-t="${v}">${n}</button>`).join('')}</div></div>
- <div class="tog"><div><b>Чековый принтер</b><div class="note">Печать идёт на принтер Windows, который стоит «по умолчанию». В окне печати один раз выберите свой чековый принтер. Не фискальный чек.</div>
-  <div class="rf" style="margin-top:8px">Шапка <input class="w" id="prh" value="${esc(S.prn.head)}" style="width:160px"> Внизу <input class="w" id="prf" value="${esc(S.prn.foot)}" style="width:220px"></div>
+ <div class="tog"><div><b>Чековый принтер</b><div class="note">Чек как в iiko: «Квитанция об оплате заказа». Печать идёт на принтер Windows, который стоит «по умолчанию». В окне печати один раз выберите свой чековый принтер.</div>
+  <div class="rf" style="margin-top:8px">Заведение <input class="w" id="prh" value="${esc(S.prn.head)}" placeholder="Франшиза Caffelito …" style="width:300px"> Касса № <input class="w" id="prk" value="${esc(S.prn.kassa)}" style="width:50px"></div>
+  <div class="rf" style="margin-top:8px">Владелец (ИП) <input class="w" id="pro" value="${esc(S.prn.org||'')}" placeholder="Ф. И. О." style="width:260px"> ИНН <input class="w" id="pri" inputmode="numeric" value="${esc(S.prn.inn||'')}" style="width:120px"></div>
+  <div class="rf" style="margin-top:8px">Внизу <input class="w" id="prf" value="${esc(S.prn.foot)}" style="width:300px"></div>
+  <div class="note" style="margin-top:10px"><b>Второй чек (как фискальный у iiko)</b>: печатается первым. Пока фискальный модуль не подключён, в нём пишется «FISKAL MODUL ULANMAGAN», номера ФМ и QR нет.</div>
+  <div class="opts" style="margin:6px 0 0">${[['off','Не печатать'],['card','При оплате картой/QR'],['all','Всегда']].map(([v,n])=>`<button class="opt ${S.prn.fisc===v?'on':''}" data-pf="${v}">${n}</button>`).join('')}</div>
+  ${S.prn.fisc!=='off'?`<div class="rf" style="margin-top:8px">Юр. лицо <input class="w" id="pfo" value="${esc(S.prn.fOrg||'')}" placeholder='"…" MCHJ' style="width:220px"> STIR <input class="w" id="pfs" inputmode="numeric" value="${esc(S.prn.fStir||'')}" style="width:120px"></div>
+  <div class="rf" style="margin-top:8px">Адрес <input class="w" id="pfa" value="${esc(S.prn.fAddr||'')}" style="width:340px"></div>`:''}
   <div class="opts" style="margin:8px 0 0">${['80','58'].map(v=>`<button class="opt ${S.prn.paper===v?'on':''}" data-pp="${v}">${v} мм</button>`).join('')}<button class="opt" id="ptest">Тестовый чек</button></div></div>
   <div style="text-align:right"><div class="note">Автопечать</div><button class="sw ${S.prn.auto?'on':''}" id="pau" role="switch" aria-checked="${S.prn.auto}" aria-label="Печатать чек после оплаты"></button></div></div>
  <div class="tog"><div><b>Сбросить демо-данные</b><div class="note">Удалятся продажи, заказы, журнал, остатки и смены (только на этом устройстве).</div></div><button class="btn2" id="wipe">Сбросить</button></div>
  <p class="note">Прототип. Данные хранятся только в этом браузере; меню и цены взяты для примера с экранов iiko.</p>
  <div class="sbar"><button class="btn" id="cx">Готово</button></div>`};
  reset();draw();open();
- $('#sheet').onchange=e=>{const v=+e.target.value||0;if(e.target.id==='pd')S.pay.daily=v;if(e.target.id==='ph')S.pay.hourly=v;if(e.target.id==='hf')S.hh.from=Math.min(23,v);if(e.target.id==='ht')S.hh.to=Math.min(24,v);if(e.target.id==='hp')S.hh.pct=Math.min(100,v);if(e.target.id==='prh')S.prn.head=e.target.value;if(e.target.id==='prf')S.prn.foot=e.target.value;save();draw()};
+ $('#sheet').onchange=e=>{const v=+e.target.value||0;if(e.target.id==='pd')S.pay.daily=v;if(e.target.id==='ph')S.pay.hourly=v;if(e.target.id==='hf')S.hh.from=Math.min(23,v);if(e.target.id==='ht')S.hh.to=Math.min(24,v);if(e.target.id==='hp')S.hh.pct=Math.min(100,v);if(e.target.id==='prh')S.prn.head=e.target.value;if(e.target.id==='prf')S.prn.foot=e.target.value;const PF={prk:'kassa',pro:'org',pri:'inn',pfo:'fOrg',pfs:'fStir',pfa:'fAddr'}[e.target.id];if(PF)S.prn[PF]=e.target.value.trim();save();draw()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.pp){S.prn.paper=d.pp;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='ptest')printSale({ts:Date.now(),no:0,by:S.user,type:'Тест',lines:[{q:1,n:'Капучино',desc:'Средний',p:28000},{q:2,n:'Круассан',p:18000}],total:64000,parts:[{m:'Наличные',a:64000}],change:36000},true);
+  if(d.pp){S.prn.paper=d.pp;save();draw()}else if(d.pf){S.prn.fisc=d.pf;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='ptest')testPrint();
   else if(d.pm){S.pay.mode=d.pm;save();draw()}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
   else if(b.id==='hh'){S.hh.on=!S.hh.on;save();draw()}else if(b.id==='bon')bonusSheet();else if(b.id==='stf')need('staff',null,'Изменить сотрудников',()=>staffSheet());else if(b.id==='tg'){S.modDeduct=!S.modDeduct;save();draw();render()}
   else if(b.id==='wipe'){const keep={staff:S.staff,bonus:S.bonus,pay:S.pay};localStorage.removeItem('cfl-pos');S=blank();Object.assign(S,keep);init();applyOfficeBonus();save();close();render();toast('Демо-данные сброшены')}else if(b.id==='cx'){close();render()}};

@@ -290,10 +290,10 @@ $('#menuBtn').onclick=()=>$('#side').classList.toggle('open');
 /* ---- Publish to the kasas (Supabase menu_docs). One document: dishes in sale with POS price per size, modifier groups, photos. ---- */
 function menuDoc(){const br=D.branches[0]?.id;
  const priceOf=(p,size)=>{const r=p.prices.find(x=>x.br===br&&x.ch==='pos'&&(x.size||'')===(size||''));return r?+r.price:+p.price||0};
- const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&(p.prices.some(x=>x.ch==='pos')||p.price>0)).map(p=>({id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',
+ const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&(p.prices.some(x=>x.ch==='pos')||p.price>0)).map(p=>({id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',mxik:p.mxik||'',
   sizes:p.sizes.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id)})),
   bon:bonOf(p),
-  groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
+  groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||''}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
  return{v:1,at:new Date().toISOString(),prods,bonus:{v:1,syrup:bonSet().syrup}}}
 async function publish(){const doc=menuDoc();if(!doc.prods.length)return toast('Нет блюд с ценой для кассы');
  if(!window.NC||!NC.place)return cloudLogin();
@@ -403,6 +403,7 @@ function editDish(orig){
     <div><label for="dp">Базовая цена, сум</label><input id="dp" type="number" inputmode="numeric" value="${p.price||''}" ${dis}></div>
     <div><label for="du">Единица измерения</label><select id="du" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===p.u?'selected':''}>${n}</option>`).join('')}</select></div>
     <div><label for="dw">Метод списания</label><select id="dw" ${dis}><option value="techcard" ${p.wo==='techcard'?'selected':''}>по тех-карте</option><option value="product" ${p.wo==='product'?'selected':''}>по продукту</option></select></div>
+    <div><label for="dx">Код ИКПУ (MXIK)</label><input id="dx" inputmode="numeric" maxlength="17" value="${esc(p.mxik||'')}" ${dis} placeholder="17 цифр, для фискального чека"></div>
     ${p.wo==='product'?`<div><label for="dk">Закупочная цена, сум</label><input id="dk" type="number" inputmode="numeric" value="${p.cost||''}" ${dis}></div>`:''}
 </div>
     <p class="note" style="margin:10px 0 0">«По тех-карте» — то, что готовят: склад списывает состав. «По продукту» — готовый товар (вода, снеки): склад списывает сам товар.</p></div>
@@ -459,7 +460,7 @@ function editDish(orig){
   <div class="sbar">${orig&&!ro?`<button class="btn2" data-act="dDel" style="margin-right:auto;color:var(--bad)">${p.del?'Восстановить':'Удалить'}</button>`:''}<button class="btn2" data-act="cx">${ro&&pro?'Закрыть':'Отмена'}</button>${ro&&pro?'':`<button class="btn2" data-act="ok2">Сохранить и создать ещё</button><button class="btn" data-act="ok">Сохранить</button>`}</div>`;
  };
  const sync=()=>{
-  const v=id=>$('#'+id)?.value;if($('#dn'))p.n=v('dn');if($('#dc'))p.cat=v('dc');if($('#dp'))p.price=+v('dp')||0;if($('#du'))p.u=v('du');if($('#dw'))p.wo=v('dw');if($('#dk'))p.cost=+v('dk')||0;
+  const v=id=>$('#'+id)?.value;if($('#dn'))p.n=v('dn');if($('#dc'))p.cat=v('dc');if($('#dp'))p.price=+v('dp')||0;if($('#du'))p.u=v('du');if($('#dw'))p.wo=v('dw');if($('#dk'))p.cost=+v('dk')||0;if($('#dx'))p.mxik=v('dx').replace(/\D/g,'');
   $$('#sheet [data-sz]').forEach(e=>{const s=p.sizes[e.dataset.sz];s[e.dataset.f]=e.dataset.f==='vol'?(e.value===''?null:+e.value):e.value});
   $$('#sheet [data-g]').forEach(e=>{const g=p.groups[e.dataset.g];if(e.dataset.i===undefined){if(e.dataset.f==='cat'){if(g.cat!==e.value){g.cat=e.value;g.items=[]}}else if(e.dataset.f)g[e.dataset.f]=+e.value||0;return}
    const it=g.items[e.dataset.i];if(!it)return;if(e.dataset.cons!==undefined){if(e.value==='')delete it.cons[e.dataset.cons];else it.cons[e.dataset.cons]=+e.value}else if(e.dataset.f==='mod')it.mod=e.value;else if(e.dataset.f==='def')it.def=+e.value||0;else if(e.dataset.f==='fromTk')it.fromTk=e.checked});
@@ -527,6 +528,7 @@ function editMod(orig){
   <div class="box"><div class="f"><div style="grid-column:span 2"><label for="mn">Название</label><input id="mn" value="${esc(m.n)}" ${dis}></div>
    <div><label for="mc">Группа</label><select id="mc" ${dis}>${cats('modifier').map(c=>`<option value="${c.id}" ${c.id===m.cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>
    <div><label for="mp">Базовая цена (доплата), сум</label><input id="mp" type="number" value="${m.price||''}" ${dis}></div>
+   <div><label for="mx">Код ИКПУ (MXIK)</label><input id="mx" inputmode="numeric" maxlength="17" value="${esc(m.mxik||'')}" ${dis} placeholder="если доплата идёт отдельной строкой"></div>
    <div><label for="mu">Единица</label><select id="mu" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===m.u?'selected':''}>${n}</option>`).join('')}</select></div>
    <div><label for="mw">Метод списания</label><select id="mw" ${dis}><option value="product" ${m.wo==='product'?'selected':''}>по продукту</option><option value="techcard" ${m.wo==='techcard'?'selected':''}>по тех-карте</option></select></div>
    ${m.wo==='product'?`<div style="grid-column:span 2"><label for="mi">Товар склада</label><select id="mi" ${dis}><option value="">— ничего не списывать —</option>${D.ing.map(x=>`<option value="${x.id}" ${x.id===m.ing?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</select></div>`:''}</div></div>
@@ -534,7 +536,7 @@ function editMod(orig){
   <div class="box"><div class="hd"><span class="h">Использование</span><span class="note">${used.length} блюд · расход задаётся в карточке блюда по размерам</span></div>
    ${used.map(p=>{const it=p.groups.flatMap(g=>g.items).find(i=>i.mod===m.id);return `<div class="sw"><div style="flex:1"><b>${esc(p.n)}</b><span class="note">${it.fromTk?'расход из тех-карты':'расход по размерам: '+(p.sizes.length?p.sizes.map(s=>dec(it.cons[s.id]??0)).join(' / '):dec(it.cons['']??0))+' '+uS(m.u)}${it.def?' · по умолчанию':''}</span></div><button class="lnk" data-act="openDish" data-id="${p.id}">Открыть</button></div>`}).join('')||'<p class="note">Пока ни в одном блюде.</p>'}</div>
   <div class="sbar">${orig&&!ro?`<button class="btn2" data-act="del" style="margin-right:auto;color:var(--bad)" ${used.length?'disabled title="Сначала уберите из блюд"':''}>Удалить</button>`:''}<button class="btn2" data-act="cx">${ro?'Закрыть':'Отмена'}</button>${ro?'':'<button class="btn" data-act="ok">Сохранить</button>'}</div>`};
- const sync=()=>{const v=id=>$('#'+id)?.value;if($('#mn'))m.n=v('mn');m.cat=v('mc')||m.cat;m.price=+v('mp')||0;m.u=v('mu')||m.u;m.wo=v('mw')||m.wo;if($('#mi'))m.ing=v('mi');
+ const sync=()=>{const v=id=>$('#'+id)?.value;if($('#mn'))m.n=v('mn');m.cat=v('mc')||m.cat;m.price=+v('mp')||0;m.u=v('mu')||m.u;m.wo=v('mw')||m.wo;if($('#mx'))m.mxik=v('mx').replace(/\D/g,'');if($('#mi'))m.ing=v('mi');
   $$('#sheet [data-l]').forEach(e=>{const l=m.tk[e.dataset.l];if(e.dataset.f==='ref'){const[k,id]=e.value.split(':');l.k=k;l.id=id}else l.q=+e.value||0})};
  draw();openSheet();
  $('#sheet').onchange=()=>{sync();draw()};$('#sheet').oninput=null;
