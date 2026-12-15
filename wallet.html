@@ -67,6 +67,7 @@ html,body{touch-action:pan-x pan-y}button,a,input{touch-action:manipulation}</st
 <div class="ph" id="app"></div>
 <script src="supply.js"></script>
 <script src="pay.js"></script>
+<script src="rules.js"></script>
 <script src="peak.js"></script>
 <script>window.NERO_DEVICE_KIND='wallet'</script>
 <script src="vendor/supabase.js"></script>
@@ -85,16 +86,20 @@ if(REMOTE){const c=snapGet();if(c){snapAt=c.at;if(c.data.staff)STAFF=c.data.staf
 else if(S&&Array.isArray(S.staff)&&S.staff.length)STAFF=S.staff.map(x=>({n:x.n,pin:x.pin,role:x.role,rk:x.role,rate:+x.rate||0}));
 S=S||{};S.sales=S.sales||[];S.work=S.work||[];S.pay=S.pay||{mode:'daily',daily:300000,hourly:40000};
 if(S.theme==='light')document.documentElement.dataset.theme='light';
-const D=86400000,day=t=>{const x=new Date(t);x.setHours(0,0,0,0);return x.getTime()};
+/* Days run from the business-day cutoff set in the kasa rules (05:00 by default): a night sale counts for the day before. */
+const D=86400000,day=t=>NR.bday(t,NR.norm(S&&S.rules).cut);
 const now=Date.now(),m0=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).getTime()})();
 const mEnd=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0)})();
 const tm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
 const dt=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'short',weekday:'short'});
 const hm=h=>`${Math.floor(h)} ч ${String(Math.round(h%1*60)).padStart(2,'0')} мин`;
+const suspSeen=v=>{try{if(v)localStorage.setItem('nw-susp-seen',String(v));return +localStorage.getItem('nw-susp-seen')||0}catch(e){return 0}};
 let user=null,tab='ozet',demo=false,pin='';const PKS={};const ex={cat:'Молоко',amt:'',note:''};
 let BRANCH=(REMOTE&&window.NC&&NC.place&&NC.place.branch)||(REMOTE&&S.branch)||'Caffelito Chilonzor';const ord={cat:'',cart:{},note:''};
 /* Wallet only reads until the person has entered their PIN on the kasa today: then expenses and supply orders open up. */
-const reload=()=>{let T=null;try{T=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(T){S.sales=T.sales||[];S.work=T.work||[];S.expenses=T.expenses||[];S.shift=T.shift;S.pay=T.pay||S.pay}};
+const reload=()=>{let T=null;try{T=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(T){S.sales=T.sales||[];S.work=T.work||[];S.expenses=T.expenses||[];S.shift=T.shift;S.pay=T.pay||S.pay;S.rules=T.rules||S.rules;S.shifts=T.shifts||[];
+ S.susp=REMOTE?(T.susp||[]):(T.audit||[]).filter(a=>a.ts>=Date.now()-31*D&&NR.suspicious(a));S.hang=REMOTE?!!T.hang:NR.hanging(NR.norm(T.rules),T.shift)}};
+const RL=()=>NR.norm(S.rules);
 const onShift=()=>S.work.find(w=>w.n===user&&!w.out);
 const lock=what=>`<section class="bal"><div class="lbl">Закрыто</div><div class="cd big" style="font-size:26px">Сначала войди на кассе</div><div class="note">${what} можно, когда ты на смене: введи свой PIN на Nero Касса. Сейчас здесь видны только твои деньги и часы.</div></section>`;
 try{user=sessionStorage.getItem('nw-user')}catch(e){}
@@ -144,7 +149,8 @@ function view(){
  const me=STAFF.find(s=>s.n===user);
  const d=data(),ds=days(d),bon=ds.reduce((a,x)=>a+x.b,0),fix=d.work.length?NPAY.monthFix(S.pay,me||{}):0,pay=ds.reduce((a,x)=>a+x.pay,0)+fix,hrs=ds.reduce((a,x)=>a+x.h,0),tot=bon+pay;
  const td=ds.find(x=>x.t===day(now)),open=d.work.find(w=>!w.out);
- const boss=me&&['senior','manager'].includes(NPAY.roleKey(me.rk||me.role));if(tab==='pik'&&!boss)tab='ozet';
+ const boss=me&&['senior','manager'].includes(NPAY.roleKey(me.rk||me.role));if((tab==='pik'||tab==='kon')&&!boss)tab='ozet';
+ const newSusp=boss?(S.susp||[]).filter(a=>a.ts>suspSeen()).length:0;if(tab==='kon')suspSeen(Date.now());
  let body='';
  if(tab==='ozet')body=`
   <section class="bal"><div class="lbl">${new Date().toLocaleDateString('ru-RU',{month:'long'})}: твой заработок</div><div class="cd big">${so(tot)}</div>
@@ -167,12 +173,18 @@ function view(){
  if(tab==='mesai')body=`<section class="bal"><div class="lbl">Этот месяц</div><div class="cd big">${hm(hrs)}</div><div class="note">Приход и уход отмечаются на кассе по PIN. Здесь только просмотр.</div></section>
   <h2 class="cd">По дням</h2>${ds.map(x=>`<div class="row"><div><b>${dt(x.t)}</b><div class="s">${x.w.map(w=>tm(w.in)+' → '+(w.out?tm(w.out):'работает')).join(', ')||'смены нет'}</div></div><div class="r">${hm(x.h)}<div class="s">${so(x.pay)}</div></div></div>`).join('')}`;
  if(tab==='pik')body=`<section class="bal"><div class="lbl">Филиал ${esc(BRANCH)}</div><div class="cd big" style="font-size:28px">Часы пик</div><div class="note">Все продажи кассы, не только твои. Видят старший бариста и управляющий.</div></section><div id="pkv" style="margin-top:14px"></div>`;
+ if(tab==='kon'){const mgr=NR.can(RL(),NPAY.roleKey(me?.rk||me?.role),'shiftFix'),L=(S.shifts||[]).slice(-15).reverse(),dif=x=>x.counted==null?null:x.counted-(x.should+(x.fix||[]).reduce((a,f)=>a+f.a,0));
+  body=`<section class="bal"><div class="lbl">Филиал ${esc(BRANCH)}</div><div class="cd big" style="font-size:28px">Контроль</div><div class="note">Кассовые смены с разницей и подозрительные действия: удаления с бара, возвраты, ручные скидки, ящик без продажи. Видят старший бариста и управляющий.</div></section>
+  ${S.hang&&S.shift?`<div class="row" style="border-color:#ff6b6b"><div><b style="color:#ff6b6b">Смена №${S.shift.id} висит</b><div class="s">Открыта ${esc(S.shift.at||'')}. Закройте её Z-отчётом на кассе.</div></div></div>`:''}
+  <h2 class="cd">Кассовые смены</h2>${L.map(x=>{const d=dif(x);return `<div class="row"><div><b>№${x.id} · ${esc(x.bday||'')}</b><div class="s">${esc(x.by)} · выручка ${so(x.net)} · ${x.acc?'принята · '+esc(x.acc.by):'ждёт приёма'}${x.fix&&x.fix.length?' · исправлений '+x.fix.length:''}</div></div><div class="r"><b style="${d?'color:#ff6b6b':''}">${d==null?'не посчитано':d?(d>0?'+':'')+so(d):'сходится'}</b>${mgr&&!x.acc?`<div><button class="chip" data-acc="${x.id}" style="margin-top:6px">Принять</button></div>`:''}</div></div>`}).join('')||'<p class="note">Закрытых смен пока нет.</p>'}
+  ${mgr?'':'<p class="note">Принимает смену управляющий.</p>'}
+  <h2 class="cd">Подозрительные действия</h2>${(S.susp||[]).slice().reverse().slice(0,40).map(a=>`<div class="row"><div><b>${esc(NR.SUSP[a.type]||a.type)}</b><div class="s">${dt(a.ts)} · ${tm(a.ts)}</div><div class="s">${esc(NR.describeSusp(a))}</div></div></div>`).join('')||'<p class="note">За месяц ничего.</p>'}`}
  if(tab==='gider'&&!sh)body=lock('Записывать расходы');
  else if(tab==='gider'){const mine=(S.expenses||[]).filter(e=>e.by===user&&e.ts>=m0).slice().reverse();
   body=`<section class="bal"><div class="lbl">Потратил деньги на смене?</div><div class="cd big" style="font-size:28px">Запиши расход</div><div class="note">${S.shift?'Добавится к открытой смене и в кассовый отчёт.':'Сейчас нет открытой смены; расход всё равно сохранится.'} Владелец увидит его в расчёте прибыли.</div></section>
-  <h2 class="cd">На что?</h2><div class="opts">${['Молоко','Уборка','Вода','Доставка / такси','Ремонт','Другое'].map(c=>`<button class="opt ${c===ex.cat?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
+  <h2 class="cd">На что?</h2><div class="opts">${RL().exps.filter(x=>x.kasa).map(x=>x.n).map(c=>`<button class="opt ${c===ex.cat?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>
   <label class="note" for="wa" style="display:block;margin-top:16px">Сумма (сум)</label><input class="in" id="wa" inputmode="numeric" value="${esc(ex.amt)}" placeholder="напр. 120000">
-  <label class="note" for="wn" style="display:block;margin-top:12px">Заметка</label><input class="in" id="wn" style="font-weight:400;font-size:16px" value="${esc(ex.note)}" placeholder="напр. 6 литров молока">
+  <label class="note" for="wn" style="display:block;margin-top:12px">Заметка${RL().exps.find(x=>x.n===ex.cat)?.note?' <b>(обязательно)</b>':''}</label><input class="in" id="wn" style="font-weight:400;font-size:16px" value="${esc(ex.note)}" placeholder="напр. 6 литров молока">
   <button class="go" id="wsave">Сохранить</button>
   <h2 class="cd">Твои расходы за месяц</h2>${mine.map(e=>`<div class="row"><div><b>${esc(e.cat)}</b><div class="s">${dt(e.ts)} · ${tm(e.ts)}${e.note?' · '+esc(e.note):''}</div></div><div class="r">${so(e.amount)}</div></div>`).join('')||'<p class="note">Расходов пока нет.</p>'}`}
  if(tab==='zakaz'&&REMOTE&&!(S.supply&&S.supply.items))body=`<section class="bal"><div class="lbl">Заказ на склад центра</div><div class="cd big" style="font-size:26px">Нужно обновить кассу</div><div class="note">Список склада придёт с кассы после обновления Nero Касса до последней версии.</div></section>`;
@@ -186,7 +198,7 @@ function view(){
   <button class="go" id="osend" ${n?'':'disabled'}>Отправить заказ</button>${list}`:lock('Отправлять заказы')+list}
  $('#app').innerHTML=`<header><a class="home" href="index.html" aria-label="Вернуться на главную Nero">←</a><div class="cd mark">Nero <b>Wallet</b></div><span class="sp"></span><button class="chip" id="out">${esc(user)} · выйти</button></header>
   ${REMOTE?`<div class="note" style="margin:-6px 0 8px">${cloudErr?'<span style="color:#ff6b6b">'+esc(cloudErr)+'</span>':snapAt?'Данные кассы на '+tm(new Date(snapAt).getTime()):'Загрузка…'} · <button class="chip" id="rf" style="padding:2px 10px">Обновить</button></div>`:''}${demo?'<span class="demo">Демо-данные: на кассе пока нет твоих продаж</span>':''}<div class="note" style="margin:-6px 0 12px">${esc(NPAY.ROLES[me?.role]||me?.role||'')} · Caffelito · ${sh?`<span class="live"></span>на смене с ${tm(sh.in)}: расходы и заказы открыты`:'не на смене: только просмотр'}</div>${body}
-  <nav>${[['ozet','Обзор'],['bonus','Бонус'],['mesai','Часы'],...(boss?[['pik','Пик']]:[]),['gider','Расход'],['zakaz','Заказ']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</nav>`;
+  <nav>${[['ozet','Обзор'],['bonus','Бонус'],['mesai','Часы'],...(boss?[['pik','Пик'],['kon','Контроль'+(newSusp?' ('+newSusp+')':'')]]:[]),['gider','Расход'],['zakaz','Заказ']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</nav>`;
  if(tab==='pik'){const el=document.getElementById('pkv');if(el)NPEAK.mount(el,()=>S.sales||[],{state:PKS})}
 }
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -196,10 +208,15 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.dataset.c){ex.cat=b.dataset.c;view()}
  if(b.id==='lgo'){(async()=>{try{await NC.signIn($('#le').value,$('#lp').value);await pull();view()}catch(x){loginView(x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message)}})();return}
  if(b.id==='rf'){pull();return}
+ if(b.id==='wsave'&&RL().exps.find(x=>x.n===ex.cat)?.note&&!ex.note.trim()){$('#wn').focus();$('#wn').placeholder='Для этой статьи нужна заметка';return}
  if(b.id==='wsave'&&REMOTE){reload();if(!onShift())return view();if(!+ex.amt){$('#wa').focus();return}
   const e={ts:Date.now(),by:user,shift:S.shift?.id||null,cat:ex.cat,note:ex.note,amount:+ex.amt,from:'wallet'};NC.queue('expense',e,e.ts,'w'+e.ts);
   const c=snapGet();if(c){c.data.expenses=c.data.expenses||[];c.data.expenses.push({...e,local:true});try{localStorage.setItem(WK,JSON.stringify(c))}catch(x){}}S.expenses=(S.expenses||[]).concat([e]);ex.amt='';ex.note='';view();return}
  if(b.id==='wsave'){reload();if(!onShift())return view();if(!+ex.amt){$('#wa').focus();return}let T=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}T=T||S;T.expenses=T.expenses||[];T.expenses.push({ts:Date.now(),by:user,shift:T.shift?.id||null,cat:ex.cat,note:ex.note,amount:+ex.amt,from:'wallet'});try{localStorage.setItem('cfl-pos',JSON.stringify(T))}catch(e){}S.expenses=T.expenses;S.shift=T.shift;ex.amt='';ex.note='';view()}
+ if(b.dataset.acc){const id=b.dataset.acc,a={id,acc:true,by:user,ts:Date.now()};
+  if(REMOTE){NC.queue('shift_ack',a,a.ts,'acc'+id);NC.flush();const c=snapGet();const x=c&&(c.data.shifts||[]).find(z=>String(z.id)===id);if(x){x.acc={by:user,ts:a.ts};try{localStorage.setItem(WK,JSON.stringify(c))}catch(e){}}}
+  else{let T=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}const x=T&&(T.shifts||[]).find(z=>String(z.id)===id);if(x&&!x.acc){x.acc={by:user,ts:a.ts};(T.audit=T.audit||[]).push({ts:a.ts,type:'shift_acc',by:user,comment:'смена №'+id+' (Wallet)'});try{localStorage.setItem('cfl-pos',JSON.stringify(T))}catch(e){}}}
+  view();return}
  if(b.dataset.oc!==undefined){ord.cat=b.dataset.oc;view()}
  if(b.dataset.oi||b.dataset.od){reload();if(!onShift())return view();const i=NS.D.items.find(x=>x.id===(b.dataset.oi||b.dataset.od));ord.cart[i.id]=Math.max(0,Math.round(((ord.cart[i.id]||0)+(b.dataset.oi?1:-1)*i.pack)*100)/100);view()}
  if(b.id==='osend'){reload();if(!onShift())return view();const lines=Object.entries(ord.cart).filter(([,q])=>q>0).map(([id,q])=>({id,q}));if(!lines.length)return;const o=NS.send(BRANCH,user,'wallet',lines,ord.note);if(REMOTE){o.local=true;NS.save();NC.queue('supply',{id:o.id,ts:o.ts,by:user,note:o.note,lines:o.lines.map(l=>({id:l.id,n:l.n,u:l.u,q:l.q}))},o.ts,o.id);NC.flush()}ord.cart={};ord.note='';view();const t=document.getElementById('onote');if(t)t.textContent=REMOTE?`Заказ отправлен на кассу · ${NS.dayLabel(o.ts)}`:`Заказ №${o.no} отправлен · ${NS.dayLabel(o.ts)}`}

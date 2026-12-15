@@ -26,7 +26,18 @@ window.NS=(()=>{
  let D=null;
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
  /* First run: create the sample once and keep it, so ids stay the same between pages. */
- const load=()=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(d&&d.v===1)D=d;else if(!D||D.v!==1){D=seed();save()}return D};
+ const load=()=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(d&&d.v===1)D=d;else if(!D||D.v!==1){D=seed();save()}
+  D.sup=Array.isArray(D.sup)?D.sup:[];D.rc=Array.isArray(D.rc)?D.rc:[];D.rcNo=D.rcNo||1;return D};
+ /* Supplier delivery in ONE step (Poster «Поставка»: no draft/post like iiko or COYOTE): stock goes up at once,
+    the cost becomes the weighted average, and whatever is not paid now stays as debt to the supplier (COYOTE «Задолженность»). */
+ function receive(sup,lines,paid,note,by){load();sup=String(sup||'').trim()||'Без поставщика';if(!D.sup.includes(sup))D.sup.push(sup);
+  const L=lines.filter(l=>+l.q>0).map(l=>{const i=D.items.find(x=>x.id===l.id);if(!i)return null;const q=+l.q,p=Math.max(0,+l.p||0);
+   const old=Math.max(0,i.qty);if(p)i.price=Math.round(old+q>0?(old*i.price+q*p)/(old+q):p);i.qty=Math.round((i.qty+q)*100)/100;return{id:i.id,n:i.n,u:i.u,q,p}}).filter(Boolean);
+  if(!L.length)return null;const total=Math.round(L.reduce((a,l)=>a+l.q*l.p,0)),pd=Math.min(total,Math.max(0,Math.round(+paid||0)));
+  const r={id:uid(),no:D.rcNo++,ts:Date.now(),sup,lines:L,total,pays:pd?[{ts:Date.now(),a:pd,by:by||'Офис'}]:[],note:note||'',by:by||'Офис'};D.rc.push(r);save();return r}
+ const paidOf=r=>(r.pays||[]).reduce((a,p)=>a+p.a,0),debtOf=r=>Math.max(0,r.total-paidOf(r));
+ function payRc(id,a,by){load();const r=D.rc.find(x=>x.id===id);if(!r)return 0;const x=Math.min(debtOf(r),Math.max(0,Math.round(+a||0)));if(x){r.pays.push({ts:Date.now(),a:x,by:by||'Офис'});save()}return x}
+ const debts=()=>{load();const o={};D.rc.forEach(r=>{const x=o[r.sup]=o[r.sup]||{n:r.sup,debt:0,turn:0,cnt:0,last:0};x.debt+=debtOf(r);x.turn+=r.total;x.cnt++;x.last=Math.max(x.last,r.ts)});D.sup.forEach(n=>{o[n]=o[n]||{n,debt:0,turn:0,cnt:0,last:0}});return Object.values(o).sort((a,b)=>b.debt-a.debt||b.last-a.last)};
  load();
  /* Orders are never refused after the deadline: they simply go into the next day's picking. */
  const dayLabel=ts=>{const [h,m]=(D.deadline||'14:00').split(':').map(Number),d=new Date(ts),cut=new Date(d);cut.setHours(h,m||0,0,0);
@@ -35,5 +46,5 @@ window.NS=(()=>{
  const afterCut=()=>{const [h,m]=(D.deadline||'14:00').split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()>h*60+(m||0)};
  function send(br,by,from,lines,note){load();const o={id:uid(),no:D.no++,br,by,from,ts:Date.now(),status:'new',note:note||'',lines:lines.filter(l=>l.q>0).map(l=>{const i=D.items.find(x=>x.id===l.id);return{id:l.id,n:i.n,u:i.u,q:l.q,ship:null,recv:null}}),hist:[{ts:Date.now(),st:'new',by}]};D.orders.push(o);save();return o}
  const fmt=n=>(Math.round(n*100)/100).toLocaleString('ru-RU');
- return{get D(){return D},load,save,send,ST,CATS,BR,dayLabel,afterCut,uid,fmt,reset:()=>{D=seed();save()}};
+ return{get D(){return D},load,save,send,receive,payRc,paidOf,debtOf,debts,ST,CATS,BR,dayLabel,afterCut,uid,fmt,reset:()=>{D=seed();save()}};
 })();

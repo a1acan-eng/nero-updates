@@ -92,7 +92,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const so=n=>Math.round(n).toLocaleString('ru-RU')+' сум';
 const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2400)};
 const when=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-let tab='orders',fs='open',q='',fc='',paste='',D=NS.D;
+let tab='orders',fs='open',q='',fc='',paste='',D=NS.D,bf='debt';
+const BUY={sup:'',paid:'',note:'',lines:[]};
+const lowFill=()=>{D.items.filter(isLow).forEach(i=>{if(BUY.lines.some(l=>l.id===i.id))return;const need=Math.max(i.pack||1,Math.ceil(Math.max(0,i.min*2-i.qty)/(i.pack||1))*(i.pack||1));BUY.lines.push({id:i.id,q:need,p:i.price})})};
 const isLow=i=>i.qty<=i.min;
 const open=()=>$('#shade').classList.add('on'),close=()=>{$('#shade').classList.remove('on');render()};
 function render(){D=NS.load();
@@ -124,6 +126,20 @@ function render(){D=NS.load();
   ${its.map(i=>`<tr><td><b>${esc(i.n)}</b></td><td class="m">${esc(i.c)}</td><td class="r"><span class="step"><button data-dq="${i.id}" aria-label="Меньше">−</button><input class="qin ${isLow(i)?'low':''}" data-q="${i.id}" inputmode="decimal" value="${NS.fmt(i.qty)}" aria-label="Остаток ${esc(i.n)}"><button data-iq="${i.id}" aria-label="Больше">+</button></span> ${esc(i.u)}</td>
    <td class="r"><input class="qin" data-mn="${i.id}" inputmode="decimal" value="${NS.fmt(i.min)}" aria-label="Минимум ${esc(i.n)}"></td><td class="r"><input class="qin" data-pr="${i.id}" inputmode="numeric" value="${i.price}" aria-label="Цена ${esc(i.n)}"></td><td class="r">${NS.fmt(i.pack)} ${esc(i.u)}</td><td><button class="btn2" data-del="${i.id}" aria-label="Удалить ${esc(i.n)}">×</button></td></tr>`).join('')||'<tr><td colspan="7" class="m">Ничего не найдено</td></tr>'}</tbody></table></div>
   <p class="m">Кнопки − и + меняют остаток на шаг заказа. Красным: остаток на минимуме или ниже.</p>`}
+ if(tab==='buy'){const debt=NS.debts(),dsum=debt.reduce((a,x)=>a+x.debt,0),lows=D.items.filter(isLow),rcs=D.rc.slice().reverse().filter(r=>bf==='all'||NS.debtOf(r)>0).slice(0,60);
+  const ln=BUY.lines,tot=Math.round(ln.reduce((a,l)=>a+(+l.q||0)*(+l.p||0),0));
+  body=`${lows.length?`<div class="alert" role="status"><span>Ниже минимума: ${lows.slice(0,6).map(i=>esc(i.n)).join(', ')}${lows.length>6?' и ещё '+(lows.length-6):''}</span><span class="sp"></span><button class="btn" id="bLow">Добавить в поставку</button></div>`:''}
+  <div class="box"><b>Новая поставка от поставщика</b><p class="m">Одним шагом, как в Poster: остаток растёт сразу, себестоимость пересчитывается по средней. Что не оплачено сейчас, остаётся долгом поставщику.</p>
+   <div class="add" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)"><div><label for="bs">Поставщик</label><input class="in" id="bs" list="bsl" value="${esc(BUY.sup)}" placeholder="напр. Metro"><datalist id="bsl">${D.sup.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+   <div><label for="bp">Оплачено сейчас, сум</label><input class="in" id="bp" inputmode="numeric" value="${esc(BUY.paid)}" placeholder="${tot} (всё)"></div><div><label for="bn">Комментарий</label><input class="in" id="bn" value="${esc(BUY.note)}" placeholder="№ накладной"></div></div>
+   <div class="scroll"><table style="margin-top:10px"><thead><tr><th>Товар</th><th class="r">Количество</th><th class="r">Цена за ед., сум</th><th class="r">Сумма</th><th></th></tr></thead><tbody>
+   ${ln.map((l,k)=>{const i=D.items.find(x=>x.id===l.id);return `<tr><td><select class="in" data-bi="${k}" aria-label="Товар">${D.items.map(x=>`<option value="${x.id}" ${x.id===l.id?'selected':''}>${esc(x.n)} (${esc(x.u)})</option>`).join('')}</select>${i&&isLow(i)?'<div class="m low">ниже минимума: '+NS.fmt(i.qty)+' / '+NS.fmt(i.min)+'</div>':''}</td><td class="r"><input class="qin" data-bq="${k}" inputmode="decimal" value="${esc(l.q)}" aria-label="Количество"></td><td class="r"><input class="qin" data-bpr="${k}" inputmode="numeric" value="${esc(l.p)}" aria-label="Цена"></td><td class="r">${so((+l.q||0)*(+l.p||0))}</td><td><button class="btn2" data-bdel="${k}" aria-label="Убрать строку">×</button></td></tr>`}).join('')}</tbody></table></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><button class="btn2" id="bAdd">+ Строка</button><span class="sp"></span><b>Итого ${so(tot)}${BUY.paid!==''&&+BUY.paid<tot?' · долг '+so(tot-(+BUY.paid||0)):''}</b><button class="btn" id="bGo" ${tot?'':'disabled'}>Провести поставку</button></div></div>
+  <div class="kpis"><div class="kpi"><b class="${dsum?'low':''}">${so(dsum)}</b><span>долг поставщикам</span></div><div class="kpi"><b>${D.rc.length}</b><span>поставок</span></div><div class="kpi"><b class="${lows.length?'low':''}">${lows.length}</b><span>ниже минимума</span></div></div>
+  <div class="box"><b>Поставщики</b><div class="scroll"><table style="margin-top:8px"><thead><tr><th>Поставщик</th><th class="r">Поставок</th><th class="r">Оборот</th><th class="r">Долг</th><th>Последняя</th></tr></thead><tbody>${debt.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td class="r">${x.cnt}</td><td class="r">${so(x.turn)}</td><td class="r ${x.debt?'low':''}">${so(x.debt)}</td><td class="m">${x.last?when(x.last):'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="m">Поставщиков пока нет</td></tr>'}</tbody></table></div></div>
+  <div class="chips">${[['debt','С долгом'],['all','Все поставки']].map(([k,n])=>`<button class="chip ${bf===k?'on':''}" data-bf="${k}">${n}</button>`).join('')}</div>
+  <div class="scroll"><table style="margin-top:8px"><thead><tr><th>№</th><th>Дата</th><th>Поставщик</th><th>Товары</th><th class="r">Сумма</th><th class="r">Оплачено</th><th class="r">Долг</th><th></th></tr></thead><tbody>
+  ${rcs.map(r=>{const dt=NS.debtOf(r);return `<tr><td>${r.no}</td><td class="m">${when(r.ts)}</td><td><b>${esc(r.sup)}</b>${r.note?'<div class="m">'+esc(r.note)+'</div>':''}</td><td class="m">${r.lines.map(l=>esc(l.n)+' '+NS.fmt(l.q)+' '+esc(l.u)).join(', ')}</td><td class="r">${so(r.total)}</td><td class="r">${so(NS.paidOf(r))}</td><td class="r ${dt?'low':''}">${dt?so(dt):'оплачена'}</td><td>${dt?`<span class="step"><input class="qin" data-pa="${r.id}" inputmode="numeric" placeholder="${dt}" aria-label="Сумма оплаты"><button class="btn2" data-pay="${r.id}">Оплатить</button></span>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="m">Нет поставок</td></tr>'}</tbody></table></div>`}
  if(tab==='set'){body=`<div class="box"><b>Время приёма заказов</b><p class="m">Заказы, пришедшие до этого времени, собираются сегодня; после него не закрываются, а уходят в сборку на следующий день. Филиалам больше не нужно звонить или писать в таблицу.</p>
   <input class="in" type="time" id="dl" value="${esc(D.deadline)}" style="max-width:160px" aria-label="Время приёма"></div>
   <div class="box"><b>Новый заказ</b><p class="m">Когда приходит заказ филиала, офис сразу видит его вверху и печатает накладную одной кнопкой. В Nero для Windows можно печатать без вопросов.</p>
@@ -131,7 +147,7 @@ function render(){D=NS.load();
   <div class="box"><b>Филиалы</b><p class="m">${D.branches.map(esc).join(' · ')}</p></div>
   <div class="box"><b>Демо-данные</b><p class="m">Вернуть склад и заказы к примеру.</p><button class="btn2" id="rs">Сбросить</button></div>`}
  $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a><a class="home" href="backoffice.html" style="border-color:var(--line);color:var(--ink)">Меню и цены</a><span class="sp"></span>
-  <div class="tabs" role="tablist">${[['orders',`Заказы филиалов${nNew?`<span class="n">${nNew}</span>`:''}`],['stock','Склад центра'],['set','Настройки']].map(([k,n])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div></header>
+  <div class="tabs" role="tablist">${[['orders',`Заказы филиалов${nNew?`<span class="n">${nNew}</span>`:''}`],['stock','Склад центра'],['buy','Поставки и долги'],['set','Настройки']].map(([k,n])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div></header>
  <h1>Caffelito <b>Офис</b> · склад и заказы</h1><p class="lead">Филиалы заказывают с кассы или с телефона на смене, офис собирает и отправляет. Таблица в Google Sheets больше не нужна.</p>
  <div class="kpis"><div class="kpi"><b>${nNew}</b><span>новых заказов</span></div><div class="kpi"><b>${D.orders.filter(o=>o.status==='collect').length}</b><span>собираются</span></div><div class="kpi"><b class="${low?'low':''}">${low}</b><span>товаров на минимуме</span></div><div class="kpi"><b>${(val/1e6).toFixed(1).replace('.',',')} млн</b><span>склад по цене, сум</span></div></div>
  ${body}`;
@@ -183,9 +199,19 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  else if(b.id==='pGo'){const r=parse();r.forEach(x=>{if(x.old)Object.assign(x.old,{u:x.u,qty:x.qty,price:x.price,c:x.c});else D.items.push({id:NS.uid(),n:x.n,c:x.c,u:x.u,qty:x.qty,price:x.price,pack:1,min:0})});NS.save();paste='';render();toast('Загружено строк: '+r.length)}
  else if(b.id==='cpy'){const t=['Название\tЕд.\tОстаток\tЦена\tКатегория',...D.items.map(i=>[i.n,i.u,String(i.qty).replace('.',','),i.price,i.c].join('\t'))].join('\n');navigator.clipboard?.writeText(t).then(()=>toast('Скопировано: вставьте в Google Sheets'),()=>toast('Не удалось скопировать'))}
  else if(b.id==='prNew')printOrders(D.orders.filter(o=>o.status==='new'&&!o.printed));
- else if(b.id==='rs'){NS.reset();render();toast('Демо-данные восстановлены')}});
+ else if(b.id==='rs'){NS.reset();render();toast('Демо-данные восстановлены')}
+ else if(d.bf){bf=d.bf;render()}
+ else if(b.id==='bLow'){lowFill();render();toast('Добавлено то, что ниже минимума (до двойного минимума)')}
+ else if(b.id==='bAdd'){const i=D.items[0];if(i)BUY.lines.push({id:i.id,q:'',p:i.price});render()}
+ else if(d.bdel!==undefined){BUY.lines.splice(+d.bdel,1);render()}
+ else if(b.id==='bGo'){if(!BUY.sup.trim()){toast('Укажите поставщика');$('#bs')?.focus();return}const tot=BUY.lines.reduce((a,l)=>a+(+l.q||0)*(+l.p||0),0);
+  const r=NS.receive(BUY.sup,BUY.lines.map(l=>({id:l.id,q:+String(l.q).replace(',','.')||0,p:+l.p||0})),BUY.paid===''?tot:+BUY.paid,BUY.note,'Офис');if(!r)return toast('Добавьте товары с количеством');
+  BUY.sup='';BUY.paid='';BUY.note='';BUY.lines=[];render();toast(`Поставка №${r.no} проведена: ${so(r.total)}${NS.debtOf(r)?', долг '+so(NS.debtOf(r)):''}`)}
+ else if(d.pay){const inp=document.querySelector(`[data-pa="${d.pay}"]`),r=D.rc.find(x=>x.id===d.pay);const a=inp&&inp.value!==''?+inp.value.replace(/\D/g,''):NS.debtOf(r);const x=NS.payRc(d.pay,a,'Офис');render();toast(x?'Оплачено '+so(x):'Нечего оплачивать')}});
 $('#app').addEventListener('change',e=>{const t=e.target,d=t.dataset,v=+String(t.value).replace(/\s/g,'').replace(',','.')||0;
  if(d.q){item(d.q).qty=Math.max(0,v);NS.save();render()}if(d.mn){item(d.mn).min=Math.max(0,v);NS.save();render()}if(d.pr){item(d.pr).price=Math.max(0,Math.round(v));NS.save();render()}
+ if(d.bi!==undefined){const i=D.items.find(x=>x.id===t.value);BUY.lines[d.bi].id=t.value;if(i)BUY.lines[d.bi].p=i.price;render()}if(d.bq!==undefined){BUY.lines[d.bq].q=t.value;render()}if(d.bpr!==undefined){BUY.lines[d.bpr].p=String(t.value).replace(/\D/g,'');render()}
+ if(t.id==='bs')BUY.sup=t.value;if(t.id==='bp'){BUY.paid=String(t.value).replace(/\D/g,'');render()}if(t.id==='bn')BUY.note=t.value;
  if(t.id==='fc'){fc=t.value;render()}if(t.id==='autoP'){D.autoPrint=t.checked;NS.save();toast(t.checked?'Накладная будет печататься сама':'Автопечать выключена')}if(t.id==='dl'){D.deadline=t.value||'14:00';NS.save();toast('Сохранено')}});
 $('#app').addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render();const n=$('#q');n.focus();n.setSelectionRange(q.length,q.length)}
  if(e.target.id==='pt'){paste=e.target.value;const pos=e.target.selectionStart;render();const n=$('#pt');n.focus();n.setSelectionRange(pos,pos)}});
