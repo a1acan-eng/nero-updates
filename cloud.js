@@ -12,13 +12,24 @@ window.NC=(()=>{
  const sb=window.supabase&&window.supabase.createClient?window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'nero-auth'}}):null;
  let place=get(PL,null),state='idle',lastErr='',lastOk=0,busy=false,snapAt=0,snapData=null,walData=null,walAt=0,walSig='';const subs=[];
  const emit=()=>subs.forEach(f=>{try{f()}catch(e){}});
+ /* Kasa, office and Wallet windows on one computer share one sign-in ('nero-auth'). When one window renews it, the old
+    one in the other windows stops working; so each window takes the renewed sign-in, and on an "expired" answer it
+    picks up the newest one (or renews it) and tries again, instead of showing «Облако: ошибка». */
+ const authRaw=()=>{try{const r=JSON.parse(localStorage.getItem('nero-auth')||'null');return r&&(r.access_token?r:r.currentSession)||null}catch(e){return null}};
+ const expired=e=>/jwt|expired|invalid.*token|401|PGRST30/i.test(String(e&&(e.message||e.code||e.status)||e));
+ let renewing=null;
+ const renew=()=>renewing||(renewing=(async()=>{try{const t=authRaw();
+   if(t&&t.access_token&&t.refresh_token&&t.expires_at*1000>Date.now()+30000){const {error}=await sb.auth.setSession({access_token:t.access_token,refresh_token:t.refresh_token});if(!error)return true}
+   const {error}=await sb.auth.refreshSession();return !error}catch(e){return false}finally{setTimeout(()=>renewing=null,0)}})());
+ if(sb)addEventListener('storage',e=>{if(e.key!=='nero-auth'||!e.newValue)return;const t=authRaw();
+  if(t&&t.access_token&&t.refresh_token)sb.auth.setSession({access_token:t.access_token,refresh_token:t.refresh_token}).then(()=>{if(state==='error')flush()}).catch(()=>{})});
  const outbox=()=>get(OB,[]);
  /* Queue an event. Never throws: the sale is already saved on the kasa, the cloud copy is extra. */
  function queue(kind,payload,ts,key){const o=outbox();const id=`${device}:${kind}:${key??ts}`;
   if(o.some(x=>x.client_id===id))return;o.push({client_id:id,kind,payload,happened_at:new Date(ts||Date.now()).toISOString()});
   if(o.length>MAX)o.splice(0,o.length-MAX);put(OB,o);emit();soon()}
  let t=null;const soon=()=>{clearTimeout(t);t=setTimeout(flush,1500)};
- async function flush(){
+ async function flush(again){let retry=false;
   if(busy||!sb||!place)return;if(navigator.onLine===false){state='offline';emit();return}
   busy=true;try{
    const {data:{session}}=await sb.auth.getSession();if(!session){state='signin';return}
@@ -34,8 +45,9 @@ window.NC=(()=>{
    if(snapData&&Date.now()-snapAt>1800000){const {error}=await sb.from('device_snapshots').upsert({tenant_id:place.tenant_id,branch_id:place.branch_id,device,data:snapData,updated_at:new Date().toISOString()});
     if(error)throw error;snapAt=Date.now();snapData=null}
    state='ok';lastOk=Date.now();lastErr=''}
-  catch(e){state='error';lastErr=String(e&&e.message||e).slice(0,160)}
-  finally{busy=false;emit()}}
+  catch(e){if(!again&&expired(e)&&await renew())retry=true;else{state='error';lastErr=String(e&&e.message||e).slice(0,160)}}
+  finally{busy=false;if(!retry)emit()}
+  if(retry)return flush(true)}
  /* Full backup: kept in memory, sent at most every 3 minutes. */
  const snapshot=d=>{snapData=d};
  /* Wallet summary goes up a few seconds after each change (sale, expense, shift), at most once per WGAP. */
@@ -43,10 +55,10 @@ window.NC=(()=>{
  /* Wallet on a phone: newest summary from the shop's kasa. */
  async function walletGet(known){if(!sb||!place)return null;
   /* Cheap check first: only the time of the newest summary; the full summary is fetched only when it changed. */
-  if(known){const {data:h,error:e0}=await sb.from('device_snapshots').select('updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(e0){lastErr=e0.message;return null}if(h&&h[0]&&h[0].updated_at===known)return{same:true}}
-  const {data,error}=await sb.from('device_snapshots').select('data,updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(error){lastErr=error.message;return null}return data&&data[0]||null}
+  if(known){const {data:h,error:e0}=await sb.from('device_snapshots').select('updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(e0){lastErr=e0.message;if(expired(e0))renew();return null}if(h&&h[0]&&h[0].updated_at===known)return{same:true}}
+  const {data,error}=await sb.from('device_snapshots').select('data,updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(error){lastErr=error.message;if(expired(error))renew();return null}return data&&data[0]||null}
  /* Expenses written on phones (other devices), for the kasa to add to its shift. */
- async function remoteEvents(kind,since){if(!sb||!place)return [];const {data,error}=await sb.from('device_events').select('client_id,payload,received_at').eq('kind',kind).neq('device',device).gt('received_at',since||'1970-01-01').order('received_at').limit(200);if(error){lastErr=error.message;return []}return data||[]}
+ async function remoteEvents(kind,since){if(!sb||!place)return [];const {data,error}=await sb.from('device_events').select('client_id,payload,received_at').eq('kind',kind).neq('device',device).gt('received_at',since||'1970-01-01').order('received_at').limit(200);if(error){lastErr=error.message;if(expired(error))renew();return []}return data||[]}
  async function signIn(email,password){if(!sb)throw new Error('Модуль облака не загружен');
   const {error}=await sb.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;
   const {data,error:e2}=await sb.rpc('my_places');if(e2)throw e2;
@@ -54,7 +66,7 @@ window.NC=(()=>{
   place={tenant_id:p.tenant_id,tenant:p.tenant,branch_id:p.branch_id,branch:p.branch,email:email.trim()};put(PL,place);state='idle';emit();flush();return place}
  /* Latest menu published by the network office (RLS returns only our network's). */
  async function menu(){if(!sb||!place)return null;const {data,error}=await sb.from('menu_docs').select('data,version,updated_at').order('updated_at',{ascending:false}).limit(1);
-  if(error){lastErr=error.message;return null}return data&&data[0]||null}
+  if(error){lastErr=error.message;if(expired(error))renew();return null}return data&&data[0]||null}
  async function publishMenu(doc){if(!sb||!place)throw new Error('Сначала войдите в облако');const {data:nets,error}=await sb.rpc('my_networks');if(error)throw error;
   const n=(nets||[]).find(x=>x.hq_role==='hq_admin');if(!n)throw new Error('У этого аккаунта нет прав офиса сети');
   const {data:old}=await sb.from('menu_docs').select('version').eq('network_id',n.network_id).maybeSingle();
