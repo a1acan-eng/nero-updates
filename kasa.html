@@ -53,7 +53,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .search{grid-column:1/-1;display:flex;gap:8px}
 .search input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:inherit}
 .prod{background:var(--card);border-radius:18px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:132px;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .12s}
-.prod:active{transform:scale(.97)}
+.prod:active{filter:brightness(.92)}
 .cup{width:38px;height:44px}
 .prod .n{font-weight:600;line-height:1.2}.prod .p{color:var(--mute);font-size:14px;margin-top:auto;white-space:nowrap}
 .prod.col{background:var(--tc);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
@@ -96,13 +96,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .btn2{height:44px;padding:0 16px;border-radius:12px;background:var(--bg);font-weight:500}
 .shade{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .shade.on{display:flex}
-.sheet{background:var(--card);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px 0;animation:up .22s ease-out}
+.sheet{background:var(--card);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px 0;overflow-x:hidden}
 /* Wide screens: the sheet hangs from a fixed top edge, so picking a size/milk or typing a comment (which changes its height) never makes it jump up and down. */
 @media(min-width:900px){.shade{align-items:flex-start;padding-top:4vh}.sheet{border-radius:24px;max-height:92vh}}
 .sheet.wide{width:min(1040px,100%)}
 @media(max-width:600px){.srow{grid-template-columns:1fr 1fr}}
-@keyframes up{from{transform:translateY(30px);opacity:0}}
-@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
 .sheet h3{margin:0 0 4px;font-size:24px;letter-spacing:-.02em}
 .grp{margin:18px 0 0}.grp h4{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:500}
 .grp h4 em{font-style:normal;color:var(--acc)}
@@ -116,7 +114,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .ded b{color:var(--ink)}
 .sbar{position:sticky;bottom:0;background:var(--card);display:flex;gap:10px;padding:16px 0 20px;margin-top:12px;border-top:1px solid var(--line)}
 .sbar .btn{flex:1}
-textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:10px;min-height:44px}
+textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:10px;min-height:44px}
 .pays{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
 .pays .opt{text-align:center;font-weight:600;min-height:56px}
 .pin{display:grid;place-items:center;height:100%;padding:16px}
@@ -130,7 +128,7 @@ textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:v
 .low{color:var(--bad);font-weight:600}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .sw{width:52px;height:32px;min-height:32px;border-radius:999px;background:var(--line);position:relative;flex:none}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .sw.on{background:var(--ok)}.sw.on::after{left:23px}
 .toast{position:fixed;left:50%;top:68px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:14px;font-weight:500;display:none;z-index:9}
 .mobbar{display:none}
@@ -250,6 +248,17 @@ html.exe .top .logo{pointer-events:none}
 .cpin-bar{display:grid;grid-template-columns:1fr 1fr;background:#2a2b2d}
 .cpin-bar button{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;text-transform:uppercase;border-right:1px solid #3b3e40;min-height:0}
 .cpin-bar svg{width:24px;height:24px}
+.cap{margin:14px 0 0;padding:12px 12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.cap h4{margin:0 0 10px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.cap .pl{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--acc2);color:var(--acc);font-weight:700}
+:root[data-theme=light] .cap .pl{color:#b35d00}
+.cap em{font-style:normal;color:var(--acc);font-size:13px}.cap .mx{color:var(--mute);font-weight:500;font-size:13px}
+.cap .opt{background:var(--card)}.cap .opt.on{background:var(--acc2)}
+.cap .opt.sz{min-width:104px;text-align:center;font-weight:600}
+.cap textarea{background:var(--card)}
+/* Instant UI: windows, buttons and lists appear at once; only loading indicators may move. */
+*,*::before,*::after{animation-duration:0s!important;transition:none!important}
+.spin,.spin *{animation-duration:revert!important}
 </style>
 </head>
 <body>
@@ -338,6 +347,9 @@ function testPrint(){const cof=P.find(p=>p.g.length&&Object.keys(p.pr).length>1)
 const printText=t=>printHtml(`<div style="white-space:pre-wrap">${esc(t)}</div>`);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
+/* Text boxes grow with what is typed; no drag handle, no sideways scroll. */
+const grow=t=>{if(!t)return;t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')grow(e.target)});
 const tm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
 
 /* ---- Sample data (from Caffelito iiko screens, prices approximate) ---- */
@@ -580,21 +592,26 @@ function addProduct(p){
 function productSheet(p,pre,mode,idx){
  const sizes=Object.keys(p.pr);let size=pre?pre.size:(sizes.includes('m')?'m':sizes[0]);
  let sel={};if(pre)sel=clone(pre.sel);else p.g.forEach(g=>{if(GR[g].req)sel[g]=[GR[g].opts[0].id]});let note=pre?.note||'';
+ /* Built once; a tap only flips classes and texts in place (no redraw), so the window never moves or flickers. */
+ const lbl=()=>`${mode==='edit'?'Сохранить':'Добавить'} · ${so(linePrice(p,size,sel))}`;
+ const dedTxt=()=>{const rec=recipe(p,size,sel);return `<b>Спишется со склада:</b> ${Object.entries(rec).map(([k,q])=>`${esc(ING[k][0])} ${q} ${ING[k][1]}`).join(' · ')}<br>${S.modDeduct?'Списание по модификаторам включено: списывается выбранное молоко и кофе.':'Списание по модификаторам выключено: всегда списывается стандартное молоко и кофе.'}`};
  const draw=()=>{
-  const price=linePrice(p,size,sel),rec=recipe(p,size,sel),st=$('#sheet').scrollTop;
   $('#sheet').innerHTML=`<h3>${esc(p.n)}</h3><div class="note">${mode==='split'?'1 шт. отделена: сделайте этот стакан иначе':mode==='edit'?'Вы редактируете строку':esc(p.c)}</div>
-  ${sizes[0]!=='x'?`<div class="grp"><h4>Размер</h4><div class="seg">${sizes.map(s=>`<button class="${s===size?'on':''}" data-size="${s}">${SZ[s].l} · ${so(p.pr[s])}</button>`).join('')}</div></div>`:''}
-  ${p.g.map(gid=>{const g=GR[gid];return `<div class="grp"><h4>${g.n} ${g.req?'<em>обязательно</em>':g.max>1?`· до ${g.max}`:''}</h4><div class="opts">${g.opts.map(o=>`<button class="opt ${(sel[gid]||[]).includes(o.id)?'on':''}" data-g="${gid}" data-o="${o.id}">${esc(o.n)}<small>${o.p?'+'+so(o.p):'0 сум'}</small></button>`).join('')}</div></div>`}).join('')}
-  <div class="grp"><h4>Комментарий для бара</h4><textarea id="note" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></div>
-  <div class="ded"><b>Спишется со склада:</b> ${Object.entries(rec).map(([k,q])=>`${esc(ING[k][0])} ${q} ${ING[k][1]}`).join(' · ')}<br>${S.modDeduct?'Списание по модификаторам включено: списывается выбранное молоко и кофе.':'Списание по модификаторам выключено: всегда списывается стандартное молоко и кофе.'}</div>
-  <div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="add">${mode==='edit'?'Сохранить':'Добавить'} · ${so(price)}</button></div>`;
-  $('#note').oninput=e=>note=e.target.value;$('#sheet').scrollTop=st;
+  ${sizes[0]!=='x'?`<section class="cap"><h4><span class="pl">Размер</span></h4><div class="opts">${sizes.map(s=>`<button class="opt sz ${s===size?'on':''}" data-size="${s}">${SZ[s].l}<small>${so(p.pr[s])}</small></button>`).join('')}</div></section>`:''}
+  ${p.g.map(gid=>{const g=GR[gid];return `<section class="cap"><h4><span class="pl">${esc(g.n)}</span> ${g.req?'<em>обязательно</em>':g.max>1?`<span class="mx">до ${g.max}</span>`:''}</h4><div class="opts">${g.opts.map(o=>`<button class="opt ${(sel[gid]||[]).includes(o.id)?'on':''}" data-g="${gid}" data-o="${o.id}">${esc(o.n)}<small>${o.p?'+'+so(o.p):'0 сум'}</small></button>`).join('')}</div></section>`}).join('')}
+  <section class="cap"><h4><span class="pl">Комментарий для бара</span></h4><textarea id="note" class="auto" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></section>
+  <div class="ded" id="ded">${dedTxt()}</div>
+  <div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="add">${lbl()}</button></div>`;
+  const ta=$('#note');ta.oninput=e=>{note=e.target.value;grow(ta)};grow(ta);
  };
- reset();draw();open();if(mode==='split')onCancel=()=>{cur().lines[idx].qty++;save();render()};
+ const upd=()=>{$('#sheet').querySelectorAll('[data-size]').forEach(b=>b.classList.toggle('on',b.dataset.size===size));
+  $('#sheet').querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',(sel[b.dataset.g]||[]).includes(b.dataset.o)));
+  $('#add').textContent=lbl();$('#ded').innerHTML=dedTxt()};
+ reset();draw();open();$('#sheet').scrollTop=0;if(mode==='split')onCancel=()=>{cur().lines[idx].qty++;save();render()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.size){size=b.dataset.size;draw()}
+  if(b.dataset.size){size=b.dataset.size;upd()}
   else if(b.dataset.g){const g=GR[b.dataset.g],a=sel[b.dataset.g]||[],o=b.dataset.o;
-   if(g.req)sel[b.dataset.g]=[o];else if(a.includes(o))sel[b.dataset.g]=a.filter(x=>x!==o);else if(a.length<(g.max||1))sel[b.dataset.g]=[...a,o];else if((g.max||1)===1)sel[b.dataset.g]=[o];else toast(`Не больше ${g.max}`);draw()}
+   if(g.req)sel[b.dataset.g]=[o];else if(a.includes(o))sel[b.dataset.g]=a.filter(x=>x!==o);else if(a.length<(g.max||1))sel[b.dataset.g]=[...a,o];else if((g.max||1)===1)sel[b.dataset.g]=[o];else toast(`Не больше ${g.max}`);upd()}
   else if(b.id==='cx')cancel();
   else if(b.id==='add'){const o=cur()||newOrder();
    const parts=[sizes[0]!=='x'?SZ[size].l:null,...p.g.flatMap(gid=>(sel[gid]||[]).map(oid=>GR[gid].opts.find(o=>o.id===oid).n)),note?`“${note}”`:null].filter(Boolean);
