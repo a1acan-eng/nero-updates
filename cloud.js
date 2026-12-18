@@ -21,6 +21,11 @@ window.NC=(()=>{
  const renew=()=>renewing||(renewing=(async()=>{try{const t=authRaw();
    if(t&&t.access_token&&t.refresh_token&&t.expires_at*1000>Date.now()+30000){const {error}=await sb.auth.setSession({access_token:t.access_token,refresh_token:t.refresh_token});if(!error)return true}
    const {error}=await sb.auth.refreshSession();return !error}catch(e){return false}finally{setTimeout(()=>renewing=null,0)}})());
+ /* Sign-in lost (session ended on the server or was removed): say so plainly instead of the table error an anonymous request gets. */
+ const SIGNIN_MSG='Вход в облако закончился. Нажмите «Выйти» и войдите снова: продажи ждут в кассе и уйдут после входа.';
+ const gone=()=>{state='signin';lastErr=SIGNIN_MSG};
+ const live=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(session)return true}catch(e){}if(place){gone();emit()}return false};
+ if(sb)sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'&&place){gone();emit()}});
  if(sb)addEventListener('storage',e=>{if(e.key!=='nero-auth'||!e.newValue)return;const t=authRaw();
   if(t&&t.access_token&&t.refresh_token)sb.auth.setSession({access_token:t.access_token,refresh_token:t.refresh_token}).then(()=>{if(state==='error')flush()}).catch(()=>{})});
  const outbox=()=>get(OB,[]);
@@ -32,7 +37,7 @@ window.NC=(()=>{
  async function flush(again){let retry=false;
   if(busy||!sb||!place)return;if(navigator.onLine===false){state='offline';emit();return}
   busy=true;try{
-   const {data:{session}}=await sb.auth.getSession();if(!session){state='signin';return}
+   const {data:{session}}=await sb.auth.getSession();if(!session){gone();return}
    for(let round=0;round<20;round++){const o=outbox();if(!o.length)break;const part=o.slice(0,100);
     const rows=part.map(e=>({...e,tenant_id:place.tenant_id,branch_id:place.branch_id,device}));
     const {error}=await sb.from('device_events').upsert(rows,{onConflict:'client_id',ignoreDuplicates:true});
@@ -53,19 +58,19 @@ window.NC=(()=>{
  /* Wallet summary goes up a few seconds after each change (sale, expense, shift), at most once per WGAP. */
  let wt=null;const wallet=d=>{walData=d;if(wt)return;wt=setTimeout(()=>{wt=null;flush()},Math.max(1500,WGAP-(Date.now()-walAt)+200))};
  /* Wallet on a phone: newest summary from the shop's kasa. */
- async function walletGet(known){if(!sb||!place)return null;
+ async function walletGet(known){if(!sb||!place)return null;if(!await live())return null;
   /* Cheap check first: only the time of the newest summary; the full summary is fetched only when it changed. */
   if(known){const {data:h,error:e0}=await sb.from('device_snapshots').select('updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(e0){lastErr=e0.message;if(expired(e0))renew();return null}if(h&&h[0]&&h[0].updated_at===known)return{same:true}}
   const {data,error}=await sb.from('device_snapshots').select('data,updated_at').like('device','wallet-%').order('updated_at',{ascending:false}).limit(1);if(error){lastErr=error.message;if(expired(error))renew();return null}return data&&data[0]||null}
  /* Expenses written on phones (other devices), for the kasa to add to its shift. */
- async function remoteEvents(kind,since){if(!sb||!place)return [];const {data,error}=await sb.from('device_events').select('client_id,payload,received_at').eq('kind',kind).neq('device',device).gt('received_at',since||'1970-01-01').order('received_at').limit(200);if(error){lastErr=error.message;if(expired(error))renew();return []}return data||[]}
+ async function remoteEvents(kind,since){if(!sb||!place)return [];if(!await live())return [];const {data,error}=await sb.from('device_events').select('client_id,payload,received_at').eq('kind',kind).neq('device',device).gt('received_at',since||'1970-01-01').order('received_at').limit(200);if(error){lastErr=error.message;if(expired(error))renew();return []}return data||[]}
  async function signIn(email,password){if(!sb)throw new Error('Модуль облака не загружен');
   const {error}=await sb.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;
   const {data,error:e2}=await sb.rpc('my_places');if(e2)throw e2;
   const p=(data||[]).find(x=>x.branch_id)||(data||[])[0];if(!p){await sb.auth.signOut();throw new Error('Этот аккаунт ещё не привязан к заведению')}
   place={tenant_id:p.tenant_id,tenant:p.tenant,branch_id:p.branch_id,branch:p.branch,email:email.trim()};put(PL,place);state='idle';emit();flush();return place}
  /* Latest menu published by the network office (RLS returns only our network's). */
- async function menu(){if(!sb||!place)return null;const {data,error}=await sb.from('menu_docs').select('data,version,updated_at').order('updated_at',{ascending:false}).limit(1);
+ async function menu(){if(!sb||!place)return null;if(!await live())return null;const {data,error}=await sb.from('menu_docs').select('data,version,updated_at').order('updated_at',{ascending:false}).limit(1);
   if(error){lastErr=error.message;if(expired(error))renew();return null}return data&&data[0]||null}
  async function publishMenu(doc){if(!sb||!place)throw new Error('Сначала войдите в облако');const {data:nets,error}=await sb.rpc('my_networks');if(error)throw error;
   const n=(nets||[]).find(x=>x.hq_role==='hq_admin');if(!n)throw new Error('У этого аккаунта нет прав офиса сети');

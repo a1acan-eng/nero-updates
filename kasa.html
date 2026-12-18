@@ -1008,7 +1008,7 @@ function moreSheet(){reset();
 /* ---- Cloud (Supabase): sign in once per kasa; staff keep using PINs. ---- */
 function cloudLabel(){if(!window.NC||!NC.ready)return['off','Облако: нет модуля'];const n=NC.pending();
  if(!NC.place)return['off','Облако: не подключено'];if(NC.state==='offline')return['wait',`Нет интернета · ждут ${n}`];
- if(NC.state==='error'||NC.state==='signin')return['err',n?`Облако: ошибка · ждут ${n}`:'Облако: ошибка'];return n?['wait',`Отправка · ${n}`]:['ok','Облако ✓']}
+ if(NC.state==='signin')return['err',n?`Облако: войдите снова · ждут ${n}`:'Облако: войдите снова'];if(NC.state==='error')return['err',n?`Облако: ошибка · ждут ${n}`:'Облако: ошибка'];return n?['wait',`Отправка · ${n}`]:['ok','Облако ✓']}
 function cloudPill(){const [c,t]=cloudLabel(),el=$('#cloudPill');if(el){el.textContent=t;el.dataset.st=c}}
 function cloudSheet(){let err='',busy=false;
  const draw=()=>{const P=NC.place,[c,t]=cloudLabel();
