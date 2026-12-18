@@ -221,70 +221,13 @@ html.exe .top .logo{pointer-events:none}
  #prt .pb{break-after:page;page-break-after:always;height:10mm}}
 .pill.cloud{cursor:pointer;border:1px solid var(--line)}.pill.cloud[data-st=ok]{color:var(--acc)}.pill.cloud[data-st=err]{color:#ff6b6b}.pill.cloud[data-st=wait]{color:#ffb84d}
 .cst.ok{color:var(--acc)}.cst.err{color:#ff6b6b}.cst.wait{color:#ffb84d}
-/* ---- «Классика»: the till layout staff know from the old kasa (order left, menu middle, groups right, dark bottom bar). Nero's own look, no foreign brand. ---- */
+/* ---- «Классика» login screen: picture left, keypad panel right (as staff know it). Nero's own art, no foreign brand. ---- */
 :root[data-layout=classic] .app{grid-template-rows:minmax(0,1fr)}
 :root[data-layout=classic] .top{display:none}
 .cl{--clbg:#3b3e40;--clt:#7b93a1;--clton:#dfe37c;--clbar:#2a2b2d;--clhd:#7a919e;--clw:#fff;--clink:#1f2326;height:100%;display:grid;grid-template-rows:22px 52px minmax(0,1fr) 64px;background:var(--clbg);color:#fff;font-family:"Segoe UI",Inter,system-ui,sans-serif;letter-spacing:0}
 .cl button{min-height:0;border-radius:0}
 .cl-st{display:flex;align-items:center;gap:14px;padding:0 10px;background:#2f3133;color:#a9adb0;font-size:11px;white-space:nowrap}
 .cl-st .sp{flex:1}.cl-st i{width:9px;height:9px;border-radius:2px;background:#4caf50;display:inline-block}.cl-st i.off{background:#9e9e9e}.cl-st i.err{background:#e53935}
-.cl-hd{display:flex;align-items:center;gap:14px;padding:0 6px 0 16px;background:var(--clw);color:var(--clink)}
-.cl-hd b{font-size:18px;font-weight:700}.cl-hd b em{font-style:normal;color:#e8780c}.cl-hd .sp{flex:1}
-.cl-hd .shp{font-size:13px;color:#5f6468}.cl-hd .shp.bad{color:#c62828;font-weight:600}
-.cl-ic{width:56px;height:52px;display:grid;place-items:center;color:var(--clink)}
-.cl-ic svg{width:28px;height:28px}
-.cl-main{display:grid;grid-template-columns:40% minmax(0,1fr) minmax(0,30%);gap:2px;min-height:0;background:var(--clbg)}
-.cl-ord{display:grid;grid-template-rows:52px minmax(0,1fr) auto 56px;min-height:0;background:var(--clbg)}
-.cl-oh{display:grid;grid-template-columns:52px minmax(0,1fr) auto minmax(0,1.4fr);align-items:center;background:var(--clhd);color:#fff;font-size:15px}
-.cl-oh>*{display:flex;align-items:center;justify-content:center;gap:6px;height:100%;color:#fff;line-height:1.15;text-align:center;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl-oh .tm{flex-direction:column;font-size:15px}.cl-oh .tm small{font-size:14px}
-.cl-oh svg{width:22px;height:22px;flex:none}
-.cl-lines{background:var(--clw);color:var(--clink);overflow:auto}
-.cl-ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;padding:9px 12px;border-bottom:1px solid #e3e6e8;text-align:left;color:inherit}
-.cl-ln .n{font-weight:600;font-size:15px}.cl-ln .s{font-weight:600;white-space:nowrap;text-align:right}
-.cl-ln .m{grid-column:1/-1;font-size:12.5px;color:#6b7176}.cl-ln .q{font-size:13px;color:#6b7176}
-.cl-ln.on{background:#dfe37c;border-bottom-color:#c9ce63}.cl-ln.on .m,.cl-ln.on .q{color:#3d4013}
-.cl-ln .tag{font-size:10.5px;font-weight:700;padding:1px 6px;margin-left:6px;background:#7a919e;color:#fff;vertical-align:1px}
-.cl-empty{color:#8d9397;text-align:center;padding:40px 16px;font-size:14px}
-.cl-sum{display:grid;grid-template-columns:30% 30% minmax(0,1fr);gap:2px;padding-top:2px;background:var(--clbg)}
-.cl-pct{background:var(--clw);color:var(--clink);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 4px;font-size:10.5px;text-transform:uppercase;color:#555}
-.cl-pct b{font-size:17px;font-weight:400;color:var(--clink);text-transform:none;margin-bottom:4px}
-.cl-mid{display:grid;grid-template-rows:1fr 1fr;gap:2px}
-.cl-mid button{background:#e9ebec;color:var(--clink);font-size:12.5px;font-weight:600;line-height:1.15;padding:4px}
-.cl-mid button[disabled]{background:#8a8f92;color:#c9ccce}
-.cl-tot{display:grid;grid-template-rows:auto 1fr}
-.cl-tot small{display:block;text-align:center;font-size:10.5px;text-transform:uppercase;color:#d2d5d7;padding-top:6px}
-.cl-tot .sb{text-align:center;font-size:15px;padding-bottom:4px}
-.cl-tot .tt{background:var(--clw);color:var(--clink);display:grid;place-items:center;font-size:26px;font-weight:700;padding:4px}
-.cl-tools{display:grid;grid-template-columns:repeat(6,1fr);background:#4a4e51}
-.cl-tools button{color:#e8eaeb;font-size:24px;display:grid;place-items:center}
-.cl-tools button[disabled]{color:#80868a}
-.cl-tools svg{width:26px;height:26px}
-.cl-menu{display:grid;grid-template-rows:52px minmax(0,1fr);min-height:0}
-.cl-nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--clbg)}
-.cl-nav button{color:#fff;display:grid;place-items:center}.cl-nav button[disabled]{color:#80868a}
-.cl-nav svg{width:26px;height:26px}
-.cl-nav.srch{grid-template-columns:minmax(0,1fr) 56px}
-.cl-nav input{height:44px;margin:4px;border:0;padding:0 12px;font:16px "Segoe UI",Inter,sans-serif;background:#fff;color:var(--clink)}
-.cl-prods{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));grid-auto-rows:minmax(104px,auto);gap:2px;align-content:start;scroll-behavior:smooth}
-.cl-p{background:var(--clw);color:var(--clink);display:flex;flex-direction:column;align-items:stretch;padding:0;text-align:center;overflow:hidden}
-.cl-p .im{height:58px;display:grid;place-items:center;background:#f3f4f5;overflow:hidden;flex:none}
-.cl-p .im img{max-width:100%;max-height:100%;object-fit:contain}
-.cl-p .im.no{background:var(--tc);color:#fff;font-size:22px;font-weight:700}
-.cl-p .n{font-size:13px;font-weight:600;line-height:1.2;padding:5px 6px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.cl-p .pr{font-size:12px;color:#6b7176;margin-top:auto;padding:2px 6px 6px}
-.cl-p{box-shadow:inset 0 -4px 0 var(--tc)}.cl-p:not(:has(.im)) .n{margin-top:auto;font-size:14px;padding-top:10px}.cl-p.off{opacity:.45;filter:grayscale(1)}
-:root[data-layout=classic] .toast{top:auto;bottom:84px}
-.cl-p:active{background:#dfe37c}
-.cl-cats{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(52px,auto);gap:2px;align-content:start;overflow:auto}
-.cl-c{background:var(--clt);color:#fff;font-size:13px;font-weight:600;line-height:1.2;padding:6px 4px;display:grid;place-items:center;text-align:center;box-shadow:inset 0 -4px 0 var(--cc,transparent)}
-.cl-c.on{background:var(--clton);color:var(--clink)}
-.cl-bar{display:grid;grid-template-columns:repeat(3,minmax(84px,auto)) minmax(0,1fr) 72px 72px minmax(0,1fr) repeat(2,minmax(96px,auto));background:var(--clbar);align-items:stretch}
-.cl-bar button{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;text-transform:uppercase;padding:0 10px;white-space:nowrap}
-.cl-bar button[disabled]{color:#6f7376}
-.cl-bar svg{width:24px;height:24px}
-.cl-bar .pay{background:#4d7d4f}.cl-bar .pay[disabled]{background:none}
-.cl-bar .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;background:var(--clton);color:var(--clink);font-weight:700;border-radius:9px;line-height:18px}
 /* PIN screen: picture on the left, keypad panel on the right, dark bar with support / power at the bottom. */
 .cpin{height:100%;display:grid;grid-template-rows:22px minmax(0,1fr);background:#2f3133;font-family:"Segoe UI",Inter,system-ui,sans-serif}
 .cpin-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,34%);min-height:0}
@@ -307,12 +250,6 @@ html.exe .top .logo{pointer-events:none}
 .cpin-bar{display:grid;grid-template-columns:1fr 1fr;background:#2a2b2d}
 .cpin-bar button{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;text-transform:uppercase;border-right:1px solid #3b3e40;min-height:0}
 .cpin-bar svg{width:24px;height:24px}
-.cl-menu-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
-.cl-menu-sheet button{min-height:76px;border-radius:12px;background:var(--bg);font-weight:600;text-align:left;padding:10px 14px;line-height:1.2}
-.cl-menu-sheet button small{display:block;font-weight:500;color:var(--mute);font-size:12px;margin-top:4px}
-.qkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;margin:12px auto 0}.qkeys button{height:60px;border-radius:12px;background:var(--bg);font-size:24px;font-weight:600}
-@media(min-width:1600px){.cl{grid-template-rows:24px 60px minmax(0,1fr) 72px}.cl-oh,.cl-nav{min-height:60px}.cl-ord{grid-template-rows:60px minmax(0,1fr) auto 64px}.cl-menu{grid-template-rows:60px minmax(0,1fr)}.cl-cats{grid-auto-rows:minmax(60px,auto)}.cl-p .n{font-size:16px}.cl-p .pr{font-size:14px}.cl-c{font-size:15px}.cl-prods{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-rows:minmax(128px,auto)}.cl-p .im{height:72px}.cl-ln .n{font-size:17px}.cl-ln .m,.cl-ln .q{font-size:14px}.cl-bar button{font-size:13px}}
-.qval{text-align:center;font-size:40px;font-weight:700;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -603,11 +540,10 @@ const modRows=l=>{const p=P.find(x=>x.id===l.pid);if(!p)return esc(l.desc||'');
 function render(){
  const team=S.work.filter(w=>!w.out).length;const hung=NR.hanging(RULES,S.shift);$('#shiftPill').textContent=S.shift?`Смена №${S.shift.id}${hung?' · ⚠ висит, закройте Z':''} · на смене: ${team}`:'Смена закрыта';$('#shiftPill').style.color=hung?'var(--bad,#ff6b6b)':'';if(hung&&!render.warned){render.warned=1;setTimeout(()=>toast(`Смена №${S.shift.id} открыта больше ${RULES.hang} ч. Закройте её (Z-отчёт): владелец видит, что она висит`),800)}
  const oc=S.orders.filter(o=>o.lines.length).length;
- document.documentElement.dataset.layout=classic()?'classic':'';
+ document.documentElement.dataset.layout=classic()&&!S.user?'classic':'';
  if(!S.user)return classic()?pinClassic():pinView();
  const u=me();$('#who').style.display='';$('#who').innerHTML=`${esc(u.n)} <i>${ROLE[u.role].l}</i>`;
  $('#view').onclick=null;
- if(classic())return renderClassic();
  const o=cur(),cats=['Все','★ Хиты',...new Set(P.map(p=>p.c))];
  const list=(cat==='★ Хиты'?hits():P.filter(p=>cat==='Все'||p.c===cat)).filter(p=>p.n.toLowerCase().includes(q.toLowerCase()));
  const s=o?sub(o):0,d=o?discAmt(o):0,t=s-d,count=o?o.lines.reduce((a,l)=>a+l.qty,0):0,bon=o?orderBonus(o):0;
@@ -1089,7 +1025,7 @@ function setSheet(){
  <div class="tog"><div><b>Счастливые часы</b><div class="note">Скидка ставится сама на новые заказы в эти часы и видна в заказе. Сейчас: ${S.hh.from}:00–${S.hh.to}:00, −${S.hh.pct}% на ${S.hh.cats.join(', ').toLowerCase()}.</div>
   ${S.hh.on?`<div class="rf" style="margin-top:8px">с <input id="hf" inputmode="numeric" value="${S.hh.from}" style="width:60px"> до <input id="ht" inputmode="numeric" value="${S.hh.to}" style="width:60px"> ч, скидка <input id="hp" inputmode="numeric" value="${S.hh.pct}" style="width:60px"> %</div>`:''}</div><button class="sw ${S.hh.on?'on':''}" id="hh" role="switch" aria-checked="${S.hh.on}" aria-label="Счастливые часы"></button></div>
  <div class="tog"><div><b>Новый заказ по умолчанию</b></div><div class="opts" style="margin:0">${['С собой','В зале'].map(v=>`<button class="opt ${S.defType===v?'on':''}" data-dt="${v}">${v}</button>`).join('')}</div></div>
- <div class="tog"><div><b>Вид кассы</b><div class="note">Nero: как сейчас. Классика: как привычная касса: заказ слева, меню в центре, группы справа, тёмная панель снизу, вход по ПИН-коду с картинкой. Работает на экранах шире 760 px; на телефоне всегда вид Nero.</div></div><div class="opts" style="margin:0">${[['nero','Nero'],['classic','Классика']].map(([v,n])=>`<button class="opt ${(S.layout||'nero')===v?'on':''}" data-lay="${v}">${n}</button>`).join('')}</div></div>
+ <div class="tog"><div><b>Экран входа</b><div class="note">Nero: PIN в карточке. Классика: как привычный вход: картинка слева, справа панель с ПИН-кодом, внизу «Поддержка» и «Выключить». После входа касса обычная. На экранах уже 760 px всегда вход Nero.</div></div><div class="opts" style="margin:0">${[['nero','Nero'],['classic','Классика']].map(([v,n])=>`<button class="opt ${(S.layout||'nero')===v?'on':''}" data-lay="${v}">${n}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Тема</b><div class="note">Nero: чёрный фон, неоново-зелёный акцент. Светлая, тёмная и синяя: на выбор заведения.</div></div><div class="opts" style="margin:0">${[['nero','Nero'],['light','Светлая'],['dark','Тёмная'],['blue','Синяя']].map(([v,n])=>`<button class="opt ${(S.theme||'nero')===v?'on':''}" data-th="${v}">${n}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Оплата по должностям (этот филиал)</b><div class="note">Как в Poster: в одной форме за час, за смену, за месяц и процент от личных продаж по категориям. Часы всегда видны.<br>${Object.entries(ROLE).map(([k,r])=>`${r.l}: ${esc(NPAY.describe(S.pay,{role:k}))}`).join('<br>')}</div></div><button class="btn2" id="ppay">Изменить</button></div>
  <div class="tog"><div><b>Сотрудники и PIN</b><div class="note">${staff().length} чел. Бонус и часы пишутся на имя, поэтому у каждого свой PIN.</div></div><button class="btn2" id="stf">Изменить</button></div>
@@ -1113,7 +1049,7 @@ function setSheet(){
  $('#sheet').onchange=e=>{const v=+e.target.value||0;if(e.target.id==='hf')S.hh.from=Math.min(23,v);if(e.target.id==='ht')S.hh.to=Math.min(24,v);if(e.target.id==='hp')S.hh.pct=Math.min(100,v);if(e.target.id==='prh')S.prn.head=e.target.value;if(e.target.id==='prf')S.prn.foot=e.target.value;const PF={prk:'kassa',pro:'org',pri:'inn',pfo:'fOrg',pfs:'fStir',pfa:'fAddr'}[e.target.id];if(PF)S.prn[PF]=e.target.value.trim();save();draw()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pp){S.prn.paper=d.pp;save();draw()}else if(d.pf){S.prn.fisc=d.pf;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='ptest')testPrint();
-  else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Вид кассы: Классика':'Вид кассы: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
+  else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
   else if(b.id==='hh'){S.hh.on=!S.hh.on;save();draw()}else if(b.id==='bon')bonusSheet();else if(b.id==='rul')OFFICERULES?rulesSheet():need('staff',null,'Изменить правила кассы',()=>rulesSheet());else if(b.id==='ppay')need('staff',null,'Изменить оплату',()=>posPaySheet());else if(b.id==='stf')need('staff',null,'Изменить сотрудников',()=>staffSheet());else if(b.id==='tg'){S.modDeduct=!S.modDeduct;save();draw();render()}
   else if(b.id==='wipe'){const keep={staff:S.staff,bonus:S.bonus,pay:S.pay};localStorage.removeItem('cfl-pos');S=blank();Object.assign(S,keep);init();applyOfficeBonus();save();close();render();toast('Демо-данные сброшены')}else if(b.id==='cx'){close();render()}};
 }
@@ -1222,10 +1158,10 @@ function expSheet(){
    S.expenses.push(rec);save();amt='';note='';draw();toast('Расход сохранён')}};
 }
 
-/* ---- «Классика»: the till layout staff already know (order left, menu middle, groups right, dark bottom bar).
-   Same data and the same buttons as the Nero look, only placed differently. Chosen in Ещё → Настройки → Вид кассы. ---- */
+/* ---- «Классика» login: the PIN screen staff already know (picture left, keypad panel right, dark bar below).
+   Only the login screen; after the PIN the kasa is the normal Nero screen. Chosen in Ещё → Настройки → Экран входа. ---- */
 const classic=()=>S.layout==='classic'&&innerWidth>=760;
-let selL=-1,clN=0,clSrch=false,NV='';try{window.__TAURI__?.app?.getVersion?.().then(v=>NV=v).catch(()=>{})}catch(e){}
+let NV='';try{window.__TAURI__?.app?.getVersion?.().then(v=>NV=v).catch(()=>{})}catch(e){}
 const IC={
  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  doc:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
@@ -1271,7 +1207,7 @@ function pinClassic(){
  $('#view').onclick=e=>{const x=e.target.closest('[data-x]')?.dataset.x;if(x==='sup')return supportSheet();if(x==='off')return powerSheet();
   const k=e.target.closest('[data-k]')?.dataset.k;if(k===undefined)return;
   v=k==='✕'?'':k==='⌫'?v.slice(0,-1):(v+k).slice(0,4);draw();
-  if(v.length===4){const u=staff().find(s=>s.pin===v);if(u){const was=S.work.some(w=>w.n===u.n&&!w.out);S.user=u.n;clockIn(u.n);if(!was&&S.shift)log('clock_in',{item:u.n});selL=-1;save();render();if(!S.shift)openShift()}else{toast('Неверный ПИН-код');v='';draw()}}};
+  if(v.length===4){const u=staff().find(s=>s.pin===v);if(u){const was=S.work.some(w=>w.n===u.n&&!w.out);S.user=u.n;clockIn(u.n);if(!was&&S.shift)log('clock_in',{item:u.n});save();render();if(!S.shift)openShift()}else{toast('Неверный ПИН-код');v='';draw()}}};
 }
 function supportSheet(){reset();const [,t]=cloudLabel();
  $('#sheet').innerHTML=`<h3>Поддержка</h3><table class="rows"><tr><td>Программа</td><td>Nero${NV?' '+esc(NV):''}</td></tr><tr><td>Филиал</td><td>${esc(BRANCH)}</td></tr><tr><td>Облако</td><td>${esc(t)}</td></tr><tr><td>Смена</td><td>${S.shift?'№'+S.shift.id+' с '+esc(S.shift.at):'закрыта'}</td></tr><tr><td>Неотправленных событий</td><td>${window.NC&&NC.pending?NC.pending():0}</td></tr></table>
@@ -1281,69 +1217,6 @@ function supportSheet(){reset();const [,t]=cloudLabel();
 function powerSheet(){reset();const T=window.__TAURI__;
  $('#sheet').innerHTML=`<h3>Выключить кассу?</h3><p class="note">${T?'Программа Nero закроется. Данные уже сохранены. Открытая смена останется открытой.':'В браузере просто закройте вкладку: данные уже сохранены.'}</p><div class="sbar"><button class="btn2" id="cx">Отмена</button>${T?'<button class="btn" id="go">Выключить</button>':''}</div>`;open();
  $('#sheet').onclick=async e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='go'){save();try{if(T.process&&T.process.exit)await T.process.exit(0);else if(T.window)await T.window.getCurrentWindow().close();else window.close()}catch(err){window.close()}}}}
-function renderClassic(){
- const u=me(),o=cur(),cats=['Все','★ Хиты',...new Set(P.map(p=>p.c))];
- const list=(cat==='★ Хиты'?hits():P.filter(p=>cat==='Все'||p.c===cat)).filter(p=>p.n.toLowerCase().includes(q.toLowerCase()));
- const L=o?o.lines:[];if(L.length>clN||selL<0||selL>=L.length)selL=L.length-1;clN=L.length;const l=L[selL];
- const s=o?sub(o):0,d=o?discAmt(o):0,t=s-d,bon=o?orderBonus(o):0,oc=S.orders.filter(x=>x.lines.length).length,team=S.work.filter(w=>!w.out).length,hung=NR.hanging(RULES,S.shift);
- const tileC=p=>{const off=S.stop[p.id],min=Math.min(...Object.values(p.pr)),more=Object.keys(p.pr).length>1,c=p.col||catCol[p.c]||'#7b93a1';
-  return `<button class="cl-p ${off?'off':''}" data-p="${p.id}" style="--tc:${c}"${off?' aria-disabled="true"':''}>${p.img?`<span class="im"><img src="${esc(p.img)}" alt="" loading="lazy"></span>`:''}<span class="n">${esc(p.n)}</span><span class="pr">${off?'нет в наличии':so(min)+(more?' +':'')}</span></button>`};
- const who=bon&&onShift().length>1?sellerOf(o):S.user;
- $('#view').innerHTML=`<div class="cl">${clStatus(u.n+' · '+ROLE[u.role].l)}
- <div class="cl-hd"><b>Caffe<em>lito</em></b><span class="shp ${hung?'bad':''}">${S.shift?`Смена №${S.shift.id}${hung?' · висит, закройте Z':''} · на смене: ${team}`:'Смена закрыта'}</span><span class="sp"></span>
-  <button class="cl-ic" data-cl="menu" aria-label="Меню кассы">${ic('menu',2)}</button><button class="cl-ic" data-cl="lock" aria-label="Заблокировать: следующий вводит свой ПИН">${ic('lock',2)}</button></div>
- <div class="cl-main">
-  <section class="cl-ord" aria-label="Заказ">
-   <div class="cl-oh"><span>${ic('doc')}</span>${o?`<button class="tm" data-type="${o.type==='С собой'?'В зале':'С собой'}" title="Нажмите, чтобы сменить">${tm(o.t0||Date.now())}<small>${esc(o.type)}${o.name?' · '+esc(o.name):''}</small></button>`:`<span class="tm">${tm(Date.now())}<small>Новый заказ</small></span>`}
-    <span>${ic('check')}${o?o.no:S.no}</span>${bon&&onShift().length>1?`<button id="seller" title="Кто получит бонус">${ic('user')}${esc(who)} ▾</button>`:`<span>${ic('user')}${esc(who)}</span>`}</div>
-   <div class="cl-lines">${L.length?L.map((x,i)=>`<button class="cl-ln ${i===selL?'on':''}" data-cl="sel" data-i="${i}"><span class="n">${esc(x.name)}${x.sent?'<span class="tag">на баре</span>':''}</span><span class="s">${nf(x.price*x.qty)}</span>${x.desc?`<span class="m">${esc(x.desc)}</span>`:''}<span class="q">${x.qty} × ${nf(x.price)}</span></button>`).join(''):`<p class="cl-empty">Нажмите на товар справа: заказ создастся сам.${S.orders.length>1?'<br>Другие заказы: кнопка «Заказы» внизу.':''}</p>`}</div>
-   <div class="cl-sum"><div class="cl-pct"><b>${o&&o.disc?o.disc.pct+'%':'0%'}</b>скидка<b style="margin:6px 0 0">${bon?nf(bon):'0'}</b>бонус</div>
-    <div class="cl-mid"><button id="disc2" ${o&&L.length?'':'disabled'}>${o&&o.disc?esc(o.disc.n):'Скидка'}</button><button id="send" ${o&&L.some(x=>!x.sent)?'':'disabled'}>На бар</button></div>
-    <div class="cl-tot"><div><small>Подытог</small><div class="sb">${nf(s)}</div></div><div class="tt">${nf(t)}</div></div></div>
-   <div class="cl-tools">${l?`<button data-inc="${selL}" aria-label="Плюс один">${ic('plus',2)}</button><button data-dec="${selL}" aria-label="Минус один">${ic('minus',2)}</button><button data-cl="qty" aria-label="Количество" style="font-size:18px">123</button><button ${!l.sent&&l.qty>1?`data-split="${selL}"`:'disabled'} aria-label="Один стакан иначе">${ic('cut')}</button><button ${l.sent?'disabled':`data-edit="${selL}"`} aria-label="Изменить позицию">${ic('dots',2.4)}</button><button data-rm="${selL}" aria-label="Удалить позицию">${ic('x',2)}</button>`
-    :[ic('plus',2),ic('minus',2),'123',ic('cut'),ic('dots',2.4),ic('x',2)].map(x=>`<button disabled>${x}</button>`).join('')}</div>
-  </section>
-  <section class="cl-menu" aria-label="Меню">
-   ${clSrch?`<div class="cl-nav srch"><input id="q" placeholder="Поиск: латте, круассан…" value="${esc(q)}" aria-label="Поиск товара"><button data-cl="srchx" aria-label="Закрыть поиск">${ic('x',2)}</button></div>`
-   :`<div class="cl-nav"><button data-cl="back" ${cat==='Все'?'disabled':''} aria-label="Назад">${ic('left',2)}</button><button data-cl="srch" aria-label="Поиск">${ic('search',2)}</button><button data-cl="home" aria-label="Всё меню">${ic('home',2)}</button></div>`}
-   <div class="cl-prods" id="clProds">${list.map(tileC).join('')||'<p class="cl-empty" style="grid-column:1/-1;color:#c9ccce">Ничего не найдено</p>'}</div>
-  </section>
-  <nav class="cl-cats" aria-label="Группы меню">${cats.map(c=>`<button class="cl-c ${c===cat?'on':''}" data-cat="${esc(c)}"${catCol[c]?` style="--cc:${catCol[c]}"`:''}>${c==='Все'?'Всё меню':esc(c)}</button>`).join('')}</nav>
- </div>
- <div class="cl-bar"><button data-cl="orders">${ic('list')}<span>Заказы${oc?`<span class="n">${oc}</span>`:''}</span></button><button id="newO">${ic('plus')}Новый</button><button data-cl="checks">${ic('check')}Чеки</button><span></span>
-  <button data-cl="up" aria-label="Выше">${ic('prev',2)}</button><button data-cl="down" aria-label="Ниже">${ic('next',2)}</button><span></span>
-  <button id="cashx" ${o&&L.length?'':'disabled'}>${ic('cash')}Без сдачи</button><button id="pay" class="pay" ${o&&L.length?'':'disabled'}>${ic('till')}Касса</button></div></div>`;
- const qi=$('#q');if(qi){qi.oninput=()=>{q=qi.value;render();const n=$('#q');n.focus();n.setSelectionRange(q.length,q.length)};if(clSrch&&document.activeElement!==qi&&!q)qi.focus()}
- const ln=$('.cl-ln.on');if(ln)ln.scrollIntoView({block:'nearest'});
-}
-function clAct(a,b){const o=cur();
- if(a==='sel'){selL=+b.dataset.i;render()}
- else if(a==='lock'){S.user=null;selL=-1;save();render()}
- else if(a==='menu')clMenu();
- else if(a==='back'||a==='home'){cat='Все';q='';clSrch=false;render()}
- else if(a==='srch'){clSrch=true;render();$('#q')?.focus()}
- else if(a==='srchx'){clSrch=false;q='';render()}
- else if(a==='orders')clOrders();
- else if(a==='checks')$('#bChecks').click();
- else if(a==='up'||a==='down'){const g=$('#clProds');if(g)g.scrollBy({top:(a==='up'?-1:1)*g.clientHeight*.9})}
- else if(a==='qty'&&o&&o.lines[selL])qtySheet(selL);
-}
-function clMenu(){reset();const oc=S.orders.filter(o=>o.lines.length).length;
- const it=[['bChecks','Закрытые чеки','повтор, возврат'],['bShift','Смена','X/Z-отчёт, сотрудники на смене'],['bCash','Касса','внесение, изъятие, ящик'],['bExp','Расход','из кассы: молоко, уборка…'],['bSup','Заказ на склад','товар из центра, приёмка'],['bStop','Стоп-лист','что закончилось'],['bMore','Ещё','настройки, бонусы, отчёты'],['cloudPill','Облако',cloudLabel()[1]],['lay','Вид кассы: Nero','вернуть обычный вид']];
- $('#sheet').innerHTML=`<h3>Меню кассы</h3><p class="note">${esc(S.user)} · ${S.shift?'смена №'+S.shift.id:'смена закрыта'}${oc?' · открытых заказов: '+oc:''}</p><div class="cl-menu-sheet">${it.map(([id,n,s])=>`<button data-m="${id}">${esc(n)}<small>${esc(s)}</small></button>`).join('')}</div><div class="sbar"><button class="btn" id="cx">Закрыть</button></div>`;open();
- $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cx')return close();const m=b.dataset.m;if(!m)return;close();
-  if(m==='lay'){S.layout='nero';save();render();toast('Вид кассы: Nero. Вернуть «Классику»: Ещё → Настройки');return}$('#'+m).click()}}
-function clOrders(){reset();const L=S.orders;
- $('#sheet').innerHTML=`<h3>Открытые заказы</h3><p class="note">Нажмите на заказ, чтобы продолжить его.</p>${L.length?`<table class="rows">${L.map(o=>`<tr class="rowb" data-go="${o.id}" style="cursor:pointer${o.id===S.cur?';font-weight:700':''}"><td style="text-align:left">№${o.no}${o.name?' · '+esc(o.name):''} · ${esc(o.type)} · ${tm(o.t0||Date.now())}<br><span class="note">${o.lines.length?o.lines.map(l=>esc(l.name)+(l.qty>1?' ×'+l.qty:'')).join(', '):'пусто'}</span></td><td>${so(total(o))}</td></tr>`).join('')}</table>`:'<p class="empty">Открытых заказов нет</p>'}
- <div class="sbar"><button class="btn2" id="cx">Закрыть</button><button class="btn" id="nw">+ Новый заказ</button></div>`;open();
- $('#sheet').onclick=e=>{const r=e.target.closest('[data-go]');if(r){S.cur=+r.dataset.go;selL=-1;save();close();render();return}const id=e.target.closest('button')?.id;if(id==='cx')close();
-  if(id==='nw'){close();if(!S.shift)return openShift();const o=cur();if(o&&!o.lines.length)return toast('Этот заказ ещё пуст');newOrder();selL=-1;render()}}}
-/* «123»: type the quantity of the chosen line. Lowering it goes through the normal delete rules (reason, rights). */
-function qtySheet(i){const o=cur(),l=o.lines[i];let v='';reset();
- const draw=()=>{$('#sheet').innerHTML=`<h3>Количество</h3><p class="note">${esc(l.name)} · сейчас ${l.qty}</p><div class="qval">${v||l.qty}</div><div class="qkeys">${[1,2,3,4,5,6,7,8,9,'C',0,'⌫'].map(k=>`<button data-q="${k}">${k}</button>`).join('')}</div><div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="ok">Готово</button></div>`};draw();open();
- $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cx')return close();const k=b.dataset.q;
-  if(k!==undefined){v=k==='C'?'':k==='⌫'?v.slice(0,-1):(v+k).replace(/^0+/,'').slice(0,3);draw();return}
-  if(b.id==='ok'){const n=+v;close();if(!n||n===l.qty)return render();if(n>l.qty){if(l.sent){const add=n-l.qty;const same=o.lines.find(x=>!x.sent&&x.pid===l.pid&&x.desc===l.desc);if(same)same.qty+=add;else o.lines.push({...l,qty:add,sent:false})}else l.qty=n;save();render()}else removeUnits(i,l.qty-n)}}}
 /* ---- Sheet plumbing ---- */
 const reset=()=>{const s=$('#sheet');s.classList.remove('wide');s.oninput=s.onchange=s.onclick=null;s.scrollTop=0;onCancel=null};
 const open=()=>$('#shade').classList.add('on');
@@ -1354,7 +1227,6 @@ $('#shade').addEventListener('click',e=>{if(e.target.id==='shade')cancel()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#shade').classList.contains('on'))cancel()});
 $('#view').addEventListener('click',e=>{
  if(!S.user)return;const b=e.target.closest('button');if(!b)return;const o=cur(),d=b.dataset;
- if(d.cl)return clAct(d.cl,b);
  if(d.cat){cat=d.cat;render()}
  else if(d.p)addProduct(P.find(p=>p.id===d.p));
  else if(d.o){S.cur=+d.o;save();render()}
