@@ -307,8 +307,9 @@ function menuDoc(){const br=D.branches[0]?.id;
  return{v:1,at:new Date().toISOString(),prods,bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{})}}
 async function publish(){const doc=menuDoc();if(!doc.prods.length)return toast('Нет блюд с ценой для кассы');
  if(!window.NC||!NC.place)return cloudLogin();
+ if(NC.state==='signin'){try{await NC.signOut()}catch(e){}return cloudLogin()}
  const b=$('#pubBtn');b.disabled=true;b.textContent='Отправка…';
- try{const r=await NC.publishMenu(doc);toast(`Отправлено в кассы сети ${r.network}: ${doc.prods.length} блюд, версия ${r.version}`)}catch(e){toast('Ошибка: '+e.message)}finally{b.disabled=false;b.textContent='Отправить в кассы'}}
+ try{const r=await NC.publishMenu(doc);toast(`Отправлено в кассы сети ${r.network}: ${doc.prods.length} блюд, версия ${r.version}`)}catch(e){if(NC.state==='signin'||/permission denied|JWT|войдите/i.test(e.message)){try{await NC.signOut()}catch(_){}cloudLogin();$('#lerr').textContent='Вход в облако закончился. Войдите снова.'}else toast('Ошибка: '+e.message)}finally{b.disabled=false;b.textContent='Отправить в кассы'}}
 function cloudLogin(){$('#sheet').innerHTML=`<h2 class="h" style="font-size:22px">Вход в облако</h2><p class="sub">Аккаунт офиса сети (тот же, что в кассе). Нужен один раз на этом компьютере.</p>
  <div class="f"><label for="le">Почта</label><input id="le" type="email" autocomplete="username"></div><div class="f"><label for="lp">Пароль</label><input id="lp" type="password" autocomplete="current-password"></div>
  <p class="sub" id="lerr" style="color:#ff6b6b"></p><div class="sbar"><button class="btn2" id="lcx">Отмена</button><button class="btn" id="lgo">Войти и отправить</button></div>`;openSheet();
