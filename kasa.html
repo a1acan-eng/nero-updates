@@ -157,7 +157,7 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 :root[data-theme=light] .home,:root[data-theme=dark] .home,:root[data-theme=blue] .home{color:var(--ink);border-color:var(--line)}
 @media(max-width:1000px){.main{grid-template-columns:280px minmax(0,1fr)}}
 @media(max-width:760px){
- .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.main>.grid{grid-column:1}.pbar{display:none}.foot .qp #pay{display:block}.foot .qp{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+ .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.main>.grid{grid-column:1}.pbar{display:none}.foot .qp #pay{display:block}.foot .qp{grid-template-columns:1fr}
  .order{display:none;position:fixed;inset:56px 0 80px;z-index:4}.order.show{display:flex}
  .mobbar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:3}
  .grid{padding-bottom:90px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
@@ -201,9 +201,9 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:12px 0}.ocard{min-height:110px;border-radius:14px;background:var(--bg);text-align:left;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:15px}.ocard b{font-size:22px}.ocard small{color:var(--mute)}.ocard.on{box-shadow:inset 0 0 0 2px var(--acc);background:var(--acc2)}.ocard.new{justify-content:center;align-items:center;font-weight:700;font-size:18px;border:2px dashed var(--line)}
 
 .pbar .btn{flex:none;width:auto;height:60px;min-width:min(300px,34%);padding:0 28px;font-size:19px;font-weight:700;white-space:nowrap}
-.foot .qp #pay{display:none}
+.foot .qp #pay{display:none}@media(min-width:761px){.foot .qp{display:none}}
 @media(min-width:761px){.order>.tabs{display:none}}
-@media(max-width:760px){.pbar{display:none}.foot .qp #pay{display:block}.foot .qp{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}.foot .qp{grid-template-columns:1fr}
+@media(max-width:760px){.pbar{display:none}.foot .qp #pay{display:block}.foot .qp{grid-template-columns:1fr}}.foot .qp{grid-template-columns:1fr}
 .qp .btn2{height:56px;font-weight:600;line-height:1.15;font-size:15px;border:1px solid var(--line)}
 .tot .dsc{color:var(--acc);font-weight:600}
 .lnk{color:var(--acc);font-weight:600;min-height:auto;padding:0}
@@ -214,6 +214,7 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .kp button{height:56px;border-radius:14px;background:var(--bg);font-size:22px;font-weight:600}
 /* Wide screens: keypad sits right of the amount, so the pay sheet fits a 4:3 monoblock without scrolling. */
 @media(min-width:761px){.payg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}.payg>h4{grid-column:1/-1}.payg>.kp{grid-column:2;grid-row:2/span 4;margin-top:0}.payg>:not(h4):not(.kp){grid-column:1}.payg .kp button{height:48px}}
+.paysh .pays{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}.paysh .pays .opt{min-height:68px;font-size:19px;border-radius:14px}.paysh .kp{max-width:none;gap:10px}.paysh .kp button,.paysh .payg .kp button{height:62px;font-size:27px}.paysh .payg .opts .opt{min-height:54px;font-size:17px;padding:8px 18px}.paysh .amt{font-size:30px}.paysh .sbar .btn,.paysh .sbar .btn2{min-height:64px;font-size:19px}
 .warn{padding:12px 14px;border-radius:14px;background:rgba(255,59,48,.12);color:var(--ink);font-size:14px;margin:10px 0}
 .warn b{color:var(--bad)}
 .ev td:first-child{width:62px;color:var(--mute);font-size:13px;vertical-align:top}
@@ -721,7 +722,7 @@ function render(){
   ${sv?`<div class="tot"><span>Сервисный сбор ${S.svc.pct}%</span><span>+${so(sv)}</span></div>`:''}
   <div class="tot big"><span>Итого</span><span>${so(t)}</span></div>
   <div class="acts"><button class="btn2" id="disc2">Скидка</button><button class="btn2" id="send" ${o.lines.some(l=>!l.sent)?'':'disabled'}>На бар</button><button class="btn2" id="delO">Удалить</button></div>
-  <div class="qp"><button class="btn2" id="cashx" ${o.lines.length?'':'disabled'}>Наличные<br>без сдачи</button><button class="btn" id="pay" ${o.lines.length?'':'disabled'}>Оплата</button></div></div>`;
+  <div class="qp"><button class="btn" id="pay" ${o.lines.length?'':'disabled'}>Оплата</button></div></div>`;
  const keepG=$('.grid')?.scrollTop||0,keepL=$('.lines')?.scrollTop||0,grew=o&&render.k===o.id&&o.lines.length>render.n;
  $('#view').innerHTML=`<div class="main" style="height:100%">
   <section class="grid"><div class="search">${cat||ql?`<button class="back" data-cat="" aria-label="Назад к категориям">← ${ql?'Категории':esc(cat)}</button>`:''}<input id="q" placeholder="Поиск: латте, круассан…" value="${esc(q)}" aria-label="Поиск товара"></div>
@@ -844,7 +845,7 @@ function paySheet(o){
    <div class="kp">${[1,2,3,4,5,6,7,8,9,'000',0,'⌫'].map(k=>`<button data-kp="${k}">${k}</button>`).join('')}</div>
    ${!cash?'<p class="note">Сумма уходит на банковский терминал; подключение терминала и фискального чека: следующий этап.</p>':''}</div>
   <div class="sbar"><button class="btn2" id="cx">Назад</button><button class="btn" id="go" ${over?'disabled':''}>${lbl}</button></div>`};
- reset();draw();open();
+ reset();$('#sheet').classList.add('wide','paysh');draw();open();
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.m){m=b.dataset.m;entry='';draw()}
   else if(b.dataset.q){entry=b.dataset.q;draw()}
@@ -1260,7 +1261,7 @@ function setSheet(){
   ${S.hh.on?`<div class="rf" style="margin-top:8px">с <input id="hf" inputmode="numeric" value="${S.hh.from}" style="width:60px"> до <input id="ht" inputmode="numeric" value="${S.hh.to}" style="width:60px"> ч, скидка <input id="hp" inputmode="numeric" value="${S.hh.pct}" style="width:60px"> %</div>`:''}</div><button class="sw ${S.hh.on?'on':''}" id="hh" role="switch" aria-checked="${S.hh.on}" aria-label="Счастливые часы"></button></div>
  <div class="tog"><div><b>Новый заказ по умолчанию</b></div><div class="opts" style="margin:0">${S.otypes.map(v=>`<button class="opt ${S.defType===v?'on':''}" data-dt="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Быстрое меню и справочники</b><div class="note">Вкладки любимых товаров на главном экране; типы заказов, причины удалений, сервисный сбор, концепция.</div></div><div class="opts" style="margin:0"><button class="opt" id="qmn">Быстрое меню</button><button class="opt" id="refs">Справочники</button></div></div>
- ${window.__TAURI__?`<div class="tog"><div><b>Окно программы</b><div class="note">Полный экран: без рамки, как у кассы. Окно: с рамкой и кнопками, удобно для AnyDesk и других программ. Переключается и клавишей F11.</div></div><div class="opts" style="margin:0">${[['full','Полный экран'],['window','Окно']].map(([v,n])=>`<button class="opt ${(S.win||'full')===v?'on':''}" data-win="${v}">${n}</button>`).join('')}</div></div>`:''}
+ ${window.__TAURI__?`<div class="tog"><div><b>Окно программы</b><div class="note">Полный экран: без рамки, как у кассы. Окно: с рамкой и кнопками, удобно для AnyDesk и других программ. Переключается и клавишей F11.</div></div><div class="opts" style="margin:0">${[['full','Полный экран'],['window','Окно']].map(([v,n])=>`<button class="opt ${(S.win||'full')===v?'on':''}" data-win="${v}">${n}</button>`).join('')}</div></div><div class="tog"><div><b>Обновление Nero</b><div class="note">Проверить, есть ли новая версия, и установить её.</div></div><button class="btn2" id="updC">Проверить обновление</button></div>`:''}
  <div class="tog"><div><b>Масштаб экрана</b><div class="note">Если на моноблоке всё крупно и тесно, выберите меньше: на экран войдёт больше товаров.</div></div><div class="opts" style="margin:0">${[75,80,90,100,110].map(v=>`<button class="opt ${(+S.zoom||100)===v?'on':''}" data-zm="${v}">${v}%</button>`).join('')}</div></div>
  <div class="tog"><div><b>Экран входа</b><div class="note">Nero: PIN в карточке. Классика: как привычный вход: картинка слева, справа панель с ПИН-кодом, внизу «Поддержка» и «Выключить». После входа касса обычная. На экранах уже 760 px всегда вход Nero.</div></div><div class="opts" style="margin:0">${[['nero','Nero'],['classic','Классика']].map(([v,n])=>`<button class="opt ${(S.layout||'nero')===v?'on':''}" data-lay="${v}">${n}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Экран покупателя</b><div class="note">Для моноблока с двумя экранами: на экране, который смотрит на гостя, видно выбранные товары, добавки и итог. Пока заказ пустой, там картинка заведения, после оплаты «Спасибо» и сдача. Касса открывает его сама при запуске.</div>
@@ -1291,7 +1292,7 @@ function setSheet(){
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pp){S.prn.paper=d.pp;save();draw()}else if(d.pf){S.prn.fisc=d.pf;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='ptest')testPrint();else if(b.id==='ptov'){S.prn.tov=!S.prn.tov;save();draw()}
   else if(b.id==='cust'){S.cust.on=!S.cust.on;save();draw();S.cust.on?custOpen():custClose()}else if(b.id==='cop')custOpen();else if(b.id==='cimg')custPick(draw);else if(b.id==='cimx'){localStorage.removeItem('nero-cust-img');custBC&&custBC.postMessage(1);draw()}
-  else if(d.win){S.win=d.win;save();applyWin();draw()}else if(d.zm){S.zoom=+d.zm;setZoom();save();draw()}else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
+  else if(d.win){S.win=d.win;save();applyWin();draw()}else if(b.id==='updC'){close();window.neroUpd&&neroUpd(true)}else if(d.zm){S.zoom=+d.zm;setZoom();save();draw()}else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
   else if(b.id==='qmn')need('staff',null,'Быстрое меню',()=>quickSheet());else if(b.id==='refs')need('staff',null,'Справочники продаж',()=>refsSheet());
   else if(b.id==='hh'){S.hh.on=!S.hh.on;save();draw()}else if(b.id==='bon')bonusSheet();else if(b.id==='rul')OFFICERULES?rulesSheet():need('staff',null,'Изменить правила кассы',()=>rulesSheet());else if(b.id==='ppay')need('staff',null,'Изменить оплату',()=>posPaySheet());else if(b.id==='stf')need('staff',null,'Изменить сотрудников',()=>staffSheet());else if(b.id==='tg'){S.modDeduct=!S.modDeduct;save();draw();render()}
   else if(b.id==='wipe'){const keep={staff:S.staff,bonus:S.bonus,pay:S.pay};localStorage.removeItem('cfl-pos');S=blank();Object.assign(S,keep);init();applyOfficeBonus();save();close();render();toast('Демо-данные сброшены')}else if(b.id==='cx'){close();render()}};
@@ -1693,16 +1694,16 @@ if(S.cust?.on&&custT())setTimeout(()=>custOpen(true),600);
 }
 </script>
 <!-- Auto-update (Windows .exe only): on start, check for a new version; one tap installs it and restarts. -->
-<div id="upd" role="status" style="display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:999;background:var(--card);color:var(--ink);border:1px solid var(--acc);border-radius:14px;padding:12px 14px;font:14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);align-items:center;gap:12px;max-width:calc(100vw - 24px)"><span id="updT"></span><button id="updB" style="background:var(--acc);color:#0b0b0c;border:0;border-radius:10px;padding:9px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">Обновить</button><button id="updX" aria-label="Позже" style="background:none;border:0;color:var(--mute);font-size:18px;cursor:pointer">✕</button></div>
+<div id="upd" role="status" style="display:none;position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:999;background:var(--card);color:var(--ink);border:1px solid var(--acc);border-radius:14px;padding:12px 14px;font:14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);align-items:center;gap:12px;max-width:calc(100vw - 24px)"><span id="updT"></span><button id="updB" style="background:var(--acc);color:#0b0b0c;border:0;border-radius:10px;padding:9px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">Обновить</button><button id="updX" aria-label="Позже" style="background:none;border:0;color:var(--mute);font-size:18px;cursor:pointer">✕</button></div>
 <script>
-(async()=>{const T=window.__TAURI__;if(!T||!T.updater)return;
+window.neroUpd=async(manual)=>{const T=window.__TAURI__;if(!T||!T.updater)return;
  const box=document.getElementById('upd'),txt=document.getElementById('updT'),btn=document.getElementById('updB');
- let u;try{u=await T.updater.check()}catch(e){return}if(!u)return;
+ let u;try{u=await T.updater.check()}catch(e){if(manual)toast('Нет связи с сервером обновлений');return}if(!u){if(manual)toast('Установлена последняя версия');return}
  txt.textContent='Доступна новая версия Nero '+u.version+'.';box.style.display='flex';
  document.getElementById('updX').onclick=()=>box.style.display='none';
- btn.onclick=async()=>{btn.disabled=true;let got=0,all=0;
+ btn.onclick=async()=>{btn.disabled=true;txt.textContent='Загрузка…';let got=0,all=0;
   try{await u.downloadAndInstall(ev=>{if(ev.event==='Started')all=ev.data.contentLength||0;else if(ev.event==='Progress'){got+=ev.data.chunkLength;txt.textContent='Загрузка… '+(all?Math.round(got*100/all)+'%':'')}else if(ev.event==='Finished')txt.textContent='Установка…'});
-   await T.process.relaunch()}catch(e){txt.textContent='Не удалось обновить. Попробуйте позже.';btn.disabled=false}}})();
+   await T.process.relaunch()}catch(e){txt.textContent='Не удалось обновить: '+String(e&&e.message||e).slice(0,120);btn.disabled=false}}};neroUpd(false);
 </script>
 </body>
 </html>
