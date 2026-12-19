@@ -10,7 +10,7 @@ window.NPHOTO=(()=>{
   [/^горячий шоколад/,'hot-chocolate'],[/^какао$/,'hot-chocolate'],[/^матча латте/,'matcha-latte'],[/^не чай облепих/,'nechai-oblepiha'],[/^не чай ягод/,'nechai-berry'],[/^не чай имбир/,'nechai-ginger'],
   [/^чай зел/,'tea-green'],[/^дрип.*\(1 шт/,'drip-single'],[/^дрип/,'drip'],[/^кофе в з[её]рнах крема/,'beans-crema'],[/^кофе в з[её]рнах бразил/,'beans-brazil'],[/^кофе в з[её]рнах колумб/,'beans-colombia'],[/^кофе в з[её]рнах эфиоп/,'beans-ethiopia'],[/^mini pops/,'mini-pops'],[/^мороженое/,'ice-cream'],
   [/^chocolate balls/,'chocolate-balls'],[/^дубайский шоколад/,'dubai-chocolate'],[/^wafer 30/,'wafer-30'],[/^wafers 125/,'wafers-125'],[/^cookies/,'cookies'],
-  [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio']];
+  [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio'],[/^круассан с пастой фундук/,'croissant-hazelnut'],[/^круассан с пастой ягод/,'croissant-berry']];
  const MOD=[
   [/сырн.*крем/,'cheese-cream'],[/взбит/,'whipped'],[/сливк/,'cream'],[/мёд|мед$/,'honey'],[/мят/,'mint'],[/лимон/,'lemon'],[/мороже/,'ice-cream-scoop'],[/пюре ягод|ягодн/,'berry'],
   [/^эспрессо$|шот|доп.*эспрессо/,'espresso-shot'],[/шоколад|топпинг/,'chocolate'],[/карамел/,'caramel'],
