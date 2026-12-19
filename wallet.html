@@ -67,6 +67,7 @@ html,body{touch-action:pan-x pan-y}button,a,input{touch-action:manipulation}</st
 <div class="ph" id="app"></div>
 <script src="supply.js"></script>
 <script src="pay.js"></script>
+<script src="hr.js"></script>
 <script src="rules.js"></script>
 <script src="peak.js"></script>
 <script>window.NERO_DEVICE_KIND='wallet'</script>
@@ -147,7 +148,7 @@ function view(){
  if(!user||(REMOTE&&(!window.NC||!NC.place)))return pinView();
  reload();S.pay=NPAY.norm(S.pay);const sh=onShift();
  const me=STAFF.find(s=>s.n===user);
- const d=data(),ds=days(d),bon=ds.reduce((a,x)=>a+x.b,0),fix=d.work.length?NPAY.monthFix(S.pay,me||{}):0,pay=ds.reduce((a,x)=>a+x.pay,0)+fix,hrs=ds.reduce((a,x)=>a+x.h,0),tot=bon+pay;
+ const d=data(),ds=days(d),bon=ds.reduce((a,x)=>a+x.b,0),fix=d.work.length?NPAY.monthFix(S.pay,me||{}):0,pay=ds.reduce((a,x)=>a+x.pay,0)+fix,hrs=ds.reduce((a,x)=>a+x.h,0),myOps=NHR.live(S.hr,m0,Infinity).filter(o=>o.n===user).sort((a,b)=>b.d-a.d),acc=myOps.filter(o=>o.k==='acc').reduce((a,o)=>a+o.s,0),ded=myOps.filter(o=>o.k==='ded').reduce((a,o)=>a+o.s,0),tot=bon+pay+acc-ded;
  const td=ds.find(x=>x.t===day(now)),open=d.work.find(w=>!w.out);
  const boss=me&&['senior','manager'].includes(NPAY.roleKey(me.rk||me.role));if((tab==='pik'||tab==='kon')&&!boss)tab='ozet';
  const newSusp=boss?(S.susp||[]).filter(a=>a.ts>suspSeen()).length:0;if(tab==='kon')suspSeen(Date.now());
@@ -156,7 +157,8 @@ function view(){
   <section class="bal"><div class="lbl">${new Date().toLocaleDateString('ru-RU',{month:'long'})}: твой заработок</div><div class="cd big">${so(tot)}</div>
    <div class="note">День выплаты: ${mEnd.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</div>
    <div class="bar"><i style="width:${tot?pay/tot*100:0}%;background:#8a8b86"></i><i style="width:${tot?bon/tot*100:0}%;background:var(--acc)"></i></div>
-   <div class="lg"><span style="--c:#8a8b86">Зарплата ${so(pay)}</span><span style="--c:var(--acc)">Бонус ${so(bon)}</span></div></section>
+   <div class="lg"><span style="--c:#8a8b86">Зарплата ${so(pay)}</span><span style="--c:var(--acc)">Бонус ${so(bon)}</span>${acc?`<span style="--c:var(--acc)">Начисления +${so(acc)}</span>`:''}${ded?`<span style="--c:#ff6b6b">Удержания −${so(ded)}</span>`:''}</div></section>
+  ${myOps.length?`<h2 class="cd">Начисления и удержания</h2>${myOps.map(o=>`<div class="row"><div><b>${esc(o.t)}</b><div class="s">${dt(o.d)}${o.note?' · '+esc(o.note):''}</div></div><div class="r" style="${o.k==='ded'?'color:#ff6b6b':''}">${o.k==='ded'?'−':'+'}${so(o.s)}</div></div>`).join('')}`:''}
   <div class="grid">
    <div class="tile"><div class="n">Сегодня</div><div class="cd v">${td?hm(td.h):'0 ч'}</div><div class="note">${open?`<span class="live"></span>работаешь с ${tm(open.in)}`:td?'Смена закончена':'Сегодня не было входа'}</div></div>
    <div class="tile"><div class="n">Бонус сегодня</div><div class="cd v acc">+${so(td?td.b:0)}</div><div class="note">${td?td.items.length:0} продаж с бонусом</div></div>

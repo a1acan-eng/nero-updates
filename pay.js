@@ -26,8 +26,9 @@ window.NPAY=(()=>{
  const dayKey=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
  /* Pay for work records of ONE person: hourly part + one shift payment per worked day. Monthly part is separate (monthFix). */
  function wage(pay,person,works,now){const p=posOf(pay,roleKey(person&&(person.rk||person.role))),rate=rateOf(pay,person);
-  const h=works.reduce((a,w)=>a+hrs(w,now),0),days=new Set(works.map(w=>dayKey(w.in))).size;
-  const hp=Math.round(h*rate/1000)*1000,sp=days*p.sh;return {h,days,rate,hourPay:hp,shiftPay:sp,total:hp+sp}}
+  const h=works.reduce((a,w)=>a+hrs(w,now),0),days=new Set(works.filter(w=>w.k!==0).map(w=>dayKey(w.in))).size;
+  /* Attendance coefficient (iiko «Типы явок»): w.k on the work record, e.g. night 1.2, holiday 2, no-show 0. */
+  const hp=Math.round(works.reduce((a,w)=>a+hrs(w,now)*(w.k!=null?+w.k:1),0)*rate/1000)*1000,sp=days*p.sh;return {h,days,rate,hourPay:hp,shiftPay:sp,total:hp+sp}}
  const monthFix=(pay,person)=>posOf(pay,roleKey(person&&(person.rk||person.role))).mo||0;
  /* % of personal sales for this position and this product category (category % wins over «все категории»). */
  function salesPct(pay,role,cat){const p=posOf(pay,roleKey(role));return p.cats[cat]!=null?+p.cats[cat]:+p.all||0}

@@ -288,6 +288,7 @@ html.exe .top .logo{pointer-events:none}
 <div id="prt" aria-hidden="true"></div>
 <script src="supply.js"></script>
 <script src="pay.js"></script>
+<script src="hr.js"></script>
 <script src="rules.js"></script>
 <script src="peak.js"></script>
 <script src="vendor/supabase.js"></script>
@@ -429,7 +430,7 @@ const blank=()=>({stock:Object.fromEntries(Object.entries(ING).map(([k,v])=>[k,v
 let S=load()||blank();
 const init=()=>{S.stock=S.stock||{};Object.entries(ING).forEach(([k,v])=>{if(S.stock[k]==null)S.stock[k]=v[2]});S.sales=S.sales||[];S.sales.forEach(s=>s.ts=s.ts||Date.now());S.bonus=S.bonus||clone(BDEF);S.price=S.price||{};
  S.work=S.work||[];S.staff=Array.isArray(S.staff)&&S.staff.length?S.staff:clone(STAFF0);S.pay=NPAY.norm(S.pay);S.expenses=S.expenses||[];
- S.rules=NR.norm(S.rules);S.shifts=Array.isArray(S.shifts)?S.shifts:[];S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:true,from:8,to:11,pct:20,cats:['Еда']};
+ S.rules=NR.norm(S.rules);S.hr=NHR.norm(S.hr);S.champ=NHR.cnorm(S.champ);S.shifts=Array.isArray(S.shifts)?S.shifts:[];S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:true,from:8,to:11,pct:20,cats:['Еда']};
  S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'СПАСИБО! ЖДЕМ ВАС СНОВА!'};if(S.prn.foot==='Спасибо! Ждём вас снова')S.prn.foot='СПАСИБО! ЖДЕМ ВАС СНОВА!';S.prn.fisc=S.prn.fisc||'card';S.prn.kassa=S.prn.kassa||'1';if(S.themeV!==2){S.theme='nero';S.themeV=2}
  Object.entries(S.price).forEach(([id,v])=>{const p=P.find(x=>x.id===id);if(p&&p.pr.x)p.pr.x=v})};
 init();
@@ -474,7 +475,7 @@ const cloudSync=()=>{if(!window.NC)return;const C=S.cloudN=S.cloudN||{};
  /* Summary for phones: this month only, slim sales. */
  const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const t0=m0.getTime()-86400000*31;
  NC.wallet({v:1,at:Date.now(),branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,staff:staff().map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l,rk:x.role,rate:+x.rate||0})),
-  work:S.work.filter(w=>w.in>=t0),expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,team:x.team||null,cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)})),
+  work:S.work.filter(w=>w.in>=t0),hr:{att:S.hr.att,ops:S.hr.ops.filter(o=>!o.del&&o.d>=t0)},expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,team:x.team||null,cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)})),
   rules:RULES,hang:NR.hanging(RULES,S.shift),shifts:S.shifts.slice(-40),susp:S.audit.filter(a=>a.ts>=t0&&NR.suspicious(a)).slice(-80),
   supply:window.NS?(()=>{const D=NS.load();return{v:1,deadline:D.deadline,no:D.no,branches:D.branches,items:D.items,orders:D.orders.filter(o=>o.br===BRANCH).sort((a,b)=>b.ts-a.ts).slice(0,12)}})():null})};
 const save=()=>{try{pullExp();cloudSync();localStorage.setItem('cfl-pos',JSON.stringify(S))}catch(e){}};
@@ -975,9 +976,9 @@ function stockSheet(){reset();
  open();$('#sheet').onclick=e=>{if(e.target.id==='cx')close();if(e.target.id==='rs'){S.stock=Object.fromEntries(Object.entries(ING).map(([k,v])=>[k,v[2]]));save();stockSheet()}};
 }
 function moreSheet(){reset();
- $('#sheet').innerHTML=`<h3>Ещё</h3><div class="opts"><button class="opt" id="st">Склад<small>остатки</small></button><button class="opt" id="jr">Журнал<small>удаления, скидки, возвраты</small></button><button class="opt" id="shs">Кассовые смены<small>расхождения, принять смену</small></button><button class="opt" id="sus">Подозрительные действия<small>удаления с бара, возвраты, ящик</small></button><button class="opt" id="pk">Часы пик<small>когда больше всего гостей</small></button><button class="opt" id="bm">Бонус за месяц<small>кому сколько выплатить</small></button><button class="opt" id="se">Настройки<small>сотрудники, зарплата, бонус, тема</small></button><button class="opt" id="nw">Что нового<small>откуда что взято</small></button><button class="opt" id="cl">Облако<small>вход, отправка в Supabase</small></button></div>
+ $('#sheet').innerHTML=`<h3>Ещё</h3><div class="opts"><button class="opt" id="st">Склад<small>остатки</small></button><button class="opt" id="jr">Журнал<small>удаления, скидки, возвраты</small></button><button class="opt" id="shs">Кассовые смены<small>расхождения, принять смену</small></button><button class="opt" id="sus">Подозрительные действия<small>удаления с бара, возвраты, ящик</small></button><button class="opt" id="pk">Часы пик<small>когда больше всего гостей</small></button><button class="opt" id="bm">Бонус и начисления<small>кому сколько выплатить</small></button><button class="opt" id="hr">Начисления и удержания<small>премии, штрафы, явки</small></button><button class="opt" id="ch">Чемпион продаж<small>соревнование смены</small></button><button class="opt" id="se">Настройки<small>сотрудники, зарплата, бонус, тема</small></button><button class="opt" id="nw">Что нового<small>откуда что взято</small></button><button class="opt" id="cl">Облако<small>вход, отправка в Supabase</small></button></div>
  <div class="sbar"><button class="btn" id="cx">Готово</button></div>`;open();
- $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='st')stockSheet();if(id==='jr')journal();if(id==='se')setSheet();if(id==='bm')bonusMonth();if(id==='pk')peakSheet();if(id==='shs')shiftsSheet();if(id==='sus')suspSheet();if(id==='nw')newsSheet();if(id==='cl')cloudSheet()}}
+ $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='st')stockSheet();if(id==='jr')journal();if(id==='se')setSheet();if(id==='bm')bonusMonth();if(id==='hr')hrSheet();if(id==='ch')champSheet();if(id==='pk')peakSheet();if(id==='shs')shiftsSheet();if(id==='sus')suspSheet();if(id==='nw')newsSheet();if(id==='cl')cloudSheet()}}
 /* ---- Cloud (Supabase): sign in once per kasa; staff keep using PINs. ---- */
 function cloudLabel(){if(!window.NC||!NC.ready)return['off','Облако: нет модуля'];const n=NC.pending();
  if(!NC.place)return['off','Облако: не подключено'];if(NC.state==='offline')return['wait',`Нет интернета · ждут ${n}`];
@@ -1127,13 +1128,94 @@ function bonusView(){reset();const ids=Object.keys(S.bonus).filter(id=>S.bonus[i
 function bonusMonth(off=0){reset();const d=new Date();d.setDate(1);d.setHours(0,0,0,0);d.setMonth(d.getMonth()+off);const t0=d.getTime(),e=new Date(d);e.setMonth(e.getMonth()+1);const t1=e.getTime();
  const day0=new Date();day0.setHours(0,0,0,0);const M=d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
  const ss=S.sales.filter(s=>s.ts>=t0&&s.ts<t1&&(s.bonus||s.team)),P2={};ss.forEach(s=>{const sg=s.refund?-1:1;Object.entries(bonusOf(s)).forEach(([n,v])=>{const r=P2[n]=P2[n]||{m:0,t:0,q:0,c:0};r.m+=v;if(s.ts>=day0.getTime())r.t+=v;if(s.team&&s.team[n]!=null)r.c+=sg*(s.cups||0)});const r=P2[s.by];if(r)(s.bItems||[]).forEach(i=>r.q+=sg*i.q)});
- const rows=Object.entries(P2).filter(([,v])=>v.m).sort((a,b)=>b[1].m-a[1].m),tot=rows.reduce((a,[,v])=>a+v.m,0);
- const txt=[`БОНУС ЗА ПРОДАЖИ · ${M.toUpperCase()}`,BRANCH,'',...rows.map(([n,v])=>`${n}: ${so(v.m)} (снеков ${v.q}, стаканов ${v.c})`),'',`ИТОГО К ВЫПЛАТЕ: ${so(tot)}`].join('\n');
- $('#sheet').innerHTML=`<h3>Бонус за продажи · ${esc(M)}</h3><p class="note">Сумма к выплате каждому вместе с зарплатой. Возвраты уже вычтены. Каждый видит свой бонус в Nero Wallet.</p>
- <table class="rows"><tr><th style="text-align:left">Сотрудник</th><th>Снеков</th><th>Стаканов</th>${off?'':'<th>Сегодня</th>'}<th>За месяц</th></tr>${rows.map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td>${v.q}</td><td>${v.c}</td>${off?'':`<td>+${so(v.t)}</td>`}<td class="bon">+${so(v.m)}</td></tr>`).join('')||'<tr><td class="note" colspan="5">Продаж с бонусом нет</td></tr>'}
- <tr><td style="text-align:left"><b>Итого к выплате</b></td><td></td><td></td>${off?'':'<td></td>'}<td><b>${so(tot)}</b></td></tr></table>
+ const HT=NHR.totals(S.hr,t0,t1);Object.entries(HT).forEach(([n,v])=>{const r=P2[n]=P2[n]||{m:0,t:0,q:0,c:0};r.a=v.acc;r.d=v.ded});Object.values(P2).forEach(r=>{r.a=r.a||0;r.d=r.d||0;r.s=r.m+r.a-r.d});
+ const rows=Object.entries(P2).filter(([,v])=>v.m||v.a||v.d).sort((a,b)=>b[1].s-a[1].s),tot=rows.reduce((a,[,v])=>a+v.s,0);
+ const txt=[`БОНУС ЗА ПРОДАЖИ · ${M.toUpperCase()}`,BRANCH,'',...rows.map(([n,v])=>`${n}: ${so(v.s)} (бонус ${so(v.m)}, снеков ${v.q}, стаканов ${v.c}${v.a?', начисления +'+so(v.a):''}${v.d?', удержания −'+so(v.d):''})`),'',`ИТОГО К ВЫПЛАТЕ: ${so(tot)}`].join('\n');
+ $('#sheet').innerHTML=`<h3>Бонус и начисления · ${esc(M)}</h3><p class="note">Сумма к выплате каждому вместе с зарплатой: бонус за продажи + начисления − удержания. Возвраты уже вычтены. Каждый видит это в Nero Wallet.</p>
+ <table class="rows"><tr><th style="text-align:left">Сотрудник</th><th>Снеков</th><th>Стаканов</th>${off?'':'<th>Бонус сегодня</th>'}<th>Бонус</th><th>Начисл.</th><th>Удерж.</th><th>Итого</th></tr>${rows.map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td>${v.q}</td><td>${v.c}</td>${off?'':`<td>+${so(v.t)}</td>`}<td class="bon">+${so(v.m)}</td><td class="bon">${v.a?'+'+so(v.a):'—'}</td><td class="neg">${v.d?'−'+so(v.d):'—'}</td><td><b>${so(v.s)}</b></td></tr>`).join('')||'<tr><td class="note" colspan="8">Начислений за месяц нет</td></tr>'}
+ <tr><td style="text-align:left"><b>Итого к выплате</b></td><td></td><td></td>${off?'':'<td></td>'}<td></td><td></td><td></td><td><b>${so(tot)}</b></td></tr></table>
  <div class="sbar"><button class="btn2" id="pm">${off?'← Ещё раньше':'← Прошлый месяц'}</button>${off?'<button class="btn2" id="nm">Следующий →</button>':''}<button class="btn2" id="pr">Печать</button><button class="btn" id="cx">Готово</button></div>`;open();
  $('#sheet').onclick=ev=>{const id=ev.target.closest('button')?.id;if(id==='cx')close();if(id==='pm')bonusMonth(off-1);if(id==='nm')bonusMonth(off+1);if(id==='pr')printText(txt)}}
+/* ---- Персонал (iiko «Начисления и удержания» + «Типы явок»): премии, штрафы, коэффициенты смен. Управляющий. ---- */
+const dIn=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dFrom=v=>{const [y,m,d]=String(v).split('-').map(Number);return y?new Date(y,m-1,d,12).getTime():Date.now()};
+function hrSheet(ok){if(!ok&&!can(me(),'staff'))return need('staff',null,'Начисления и удержания',()=>hrSheet(true));
+ let tab='j',off=0,showDel=false,F=null;reset();$('#sheet').classList.add('wide');
+ const H=S.hr,num=v=>Math.max(0,Math.round(+String(v).replace(/[^\d]/g,'')||0));
+ const draw=()=>{const d=new Date();d.setDate(1);d.setHours(0,0,0,0);d.setMonth(d.getMonth()+off);const t0=d.getTime(),e=new Date(d);e.setMonth(e.getMonth()+1);const t1=e.getTime();
+  const M=d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});let body='';
+  if(tab==='j'&&F){const L=F.k==='acc'?H.acc:H.ded;
+   body=`<div class="grp"><h4>${F.k==='acc'?'Новое начисление':'Новое удержание'}</h4>
+    <div class="opts">${L.map((x,i)=>`<button class="opt ${F.t===x.n?'on':''}" data-ft="${i}">${esc(x.n)}${x.s?`<small>${so(x.s)}</small>`:''}</button>`).join('')}</div>
+    <div class="note" style="margin-top:8px">Сотрудники</div><div class="opts"><button class="opt ${F.who.length===staff().length?'on':''}" data-fall="1">Все</button>${staff().map(u=>`<button class="opt ${F.who.includes(u.n)?'on':''}" data-fw="${esc(u.n)}">${esc(u.n)}</button>`).join('')}</div>
+    <div class="rf" style="margin-top:10px">Дата <input type="date" id="fd" value="${F.d}" style="width:170px"> Сумма <input id="fs" inputmode="numeric" value="${F.s||''}" placeholder="0" style="width:140px"> сум</div>
+    <div class="rf" style="margin-top:8px"><input id="fn" class="w" value="${esc(F.note)}" placeholder="Комментарий" style="width:100%"></div></div>
+    <div class="sbar"><button class="btn2" id="fx">Отмена</button><button class="btn" id="fok">Сохранить</button></div>`}
+  else if(tab==='j'){const L=H.ops.filter(o=>o.d>=t0&&o.d<t1&&(showDel||!o.del)).sort((a,b)=>b.d-a.d||b.ts-a.ts),T=NHR.totals(H,t0,t1);
+   body=`<div class="sbar" style="position:static;justify-content:flex-start;margin:0 0 10px"><button class="btn" id="na">+ Начисление</button><button class="btn2" id="nd">+ Удержание</button><span style="flex:1"></span><button class="btn2" id="pm">←</button><b style="align-self:center;padding:0 8px">${esc(M)}</b><button class="btn2" id="nm">→</button></div>
+   <table class="rows"><tr><th style="text-align:left">Дата</th><th style="text-align:left">Сотрудник</th><th style="text-align:left">Тип</th><th>Сумма</th><th></th></tr>
+   ${L.map(o=>`<tr style="${o.del?'opacity:.45':''}"><td style="text-align:left">${new Date(o.d).toLocaleDateString('ru-RU')}</td><td style="text-align:left">${esc(o.n)}</td><td style="text-align:left">${esc(o.t)}${o.note?`<div class="note">${esc(o.note)}</div>`:''}<div class="note">записал ${esc(o.by||'')}</div></td><td><b class="${o.k==='ded'?'neg':'bon'}">${o.k==='ded'?'−':'+'}${so(o.s)}</b></td><td>${o.del?`<button class="btn2" data-res="${o.id}">Вернуть</button>`:`<button class="btn2" data-cp="${o.id}">Копия</button> <button class="btn2" data-del="${o.id}">Удалить</button>`}</td></tr>`).join('')||'<tr><td class="note" colspan="5">За месяц записей нет</td></tr>'}</table>
+   <label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="sd" ${showDel?'checked':''}> Показывать удалённые</label>
+   ${Object.keys(T).length?`<div class="grp"><h4>Итого за ${esc(M)}</h4><table class="rows">${Object.entries(T).map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td class="bon">${v.acc?"+"+so(v.acc):"—"}</td><td class="neg">${v.ded?"−"+so(v.ded):"—"}</td><td><b>${so(v.acc-v.ded)}</b></td></tr>`).join('')}</table></div>`:''}`}
+  else if(tab==='a'){const W=S.work.filter(w=>w.in>=Date.now()-86400000*21).sort((a,b)=>b.in-a.in);
+   body=`<p class="note">Тип явки меняет оплату часов: ночная ×1,2, праздник ×2, больничный ×0,8, неявка 0. Коэффициенты задаются во вкладке «Типы».</p><table class="rows"><tr><th style="text-align:left">Сотрудник</th><th style="text-align:left">Смена</th><th>Часы</th><th>Тип явки</th></tr>
+   ${W.map((w,i)=>`<tr><td style="text-align:left">${esc(w.n)}</td><td style="text-align:left">${new Date(w.in).toLocaleDateString('ru-RU')} · ${tm(w.in)}–${w.out?tm(w.out):'сейчас'}</td><td>${hm(hrs(w))}</td><td><select data-att="${S.work.indexOf(w)}" aria-label="Тип явки" style="height:40px;border-radius:10px;padding:0 8px;font:inherit">${H.att.map(a=>`<option value="${a.k}" ${(w.att||'work')===a.k?'selected':''}>${esc(a.n)} ×${a.c}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td class="note" colspan="4">Смен за 3 недели нет</td></tr>'}</table>`}
+  else {const ed=(k,lbl,unit)=>`<div class="grp"><h4>${lbl}</h4>${H[k].map((x,i)=>`<div class="rf" style="margin-top:6px"><input data-tn="${k}:${i}" value="${esc(x.n)}" style="width:300px" aria-label="Название"> <input data-tv="${k}:${i}" inputmode="decimal" value="${k==='att'?x.c:x.s||''}" placeholder="0" style="width:120px" aria-label="${unit}"> ${unit} <button class="lnk" data-tx="${k}:${i}">убрать</button></div>`).join('')}<div style="margin-top:8px"><button class="btn2" data-tadd="${k}">+ Добавить</button></div></div>`;
+   body=ed('acc','Типы начислений','сум по умолчанию')+ed('ded','Типы удержаний','сум по умолчанию')+ed('att','Типы явок','коэффициент')}
+  $('#sheet').innerHTML=`<h3>Начисления и удержания</h3><p class="note">Премии и штрафы сотрудникам. Сумма попадает в «Бонус и начисления за месяц» и в Nero Wallet сотрудника.</p>
+  <div class="opts">${[['j','Журнал'],['a','Явки'],['t','Типы']].map(([k,n])=>`<button class="opt ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>${body}
+  ${F?'':'<div class="sbar"><button class="btn" id="cx">Готово</button></div>'}`};
+ draw();open();
+ $('#sheet').onchange=e=>{const t=e.target;
+  if(t.id==='sd'){showDel=t.checked;return draw()}
+  if(t.dataset.att!=null){const w=S.work[+t.dataset.att],a=H.att.find(x=>x.k===t.value);if(w&&a){w.att=a.k;w.k=a.c;if(a.k==='work'){delete w.att;delete w.k}log('staff',{item:`явка ${w.n}: ${a.n}`});save();toast(`${w.n}: ${a.n}`)}return}
+  if(t.dataset.tn){const [k,i]=t.dataset.tn.split(':');H[k][+i].n=t.value.trim()||H[k][+i].n;save();return}
+  if(t.dataset.tv){const [k,i]=t.dataset.tv.split(':');if(k==='att')H[k][+i].c=Math.max(0,+String(t.value).replace(',','.')||0);else H[k][+i].s=num(t.value);save();return}
+  if(F){if(t.id==='fd')F.d=t.value;if(t.id==='fs')F.s=num(t.value);if(t.id==='fn')F.note=t.value}};
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+  if(b.id==='cx')return close();
+  if(D.tab){tab=D.tab;F=null;return draw()}
+  if(b.id==='pm'){off--;return draw()}if(b.id==='nm'){off++;return draw()}
+  if(b.id==='na'||b.id==='nd'){const k=b.id==='na'?'acc':'ded',x=H[k][0];F={k,t:x.n,s:x.s,who:[],d:dIn(Date.now()),note:''};return draw()}
+  if(D.ft!=null){const x=(F.k==='acc'?H.acc:H.ded)[+D.ft];F.t=x.n;F.s=x.s;return draw()}
+  if(D.fall){F.who=F.who.length===staff().length?[]:staff().map(u=>u.n);return draw()}
+  if(D.fw){F.who=F.who.includes(D.fw)?F.who.filter(n=>n!==D.fw):[...F.who,D.fw];return draw()}
+  if(b.id==='fx'){F=null;return draw()}
+  if(b.id==='fok'){F.s=num($('#fs').value);F.note=$('#fn').value.trim();F.d=$('#fd').value||F.d;
+   if(!F.who.length)return toast('Выберите сотрудника');if(!F.s)return toast('Введите сумму');
+   const d=dFrom(F.d);F.who.forEach(n=>H.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:F.k,t:F.t,n,d,s:F.s,note:F.note,by:S.user,ts:Date.now()}));
+   log('staff',{item:`${F.k==='acc'?'начисление':'удержание'} «${F.t}» ${so(F.s)}: ${F.who.join(', ')}`});save();toast(F.k==='acc'?'Начисление сохранено':'Удержание сохранено');F=null;return draw()}
+  if(D.del||D.res){const o=H.ops.find(x=>x.id===(D.del||D.res));if(o){o.del=!!D.del;log('staff',{item:`${D.del?'удалено':'возвращено'}: ${o.t} · ${o.n}`});save()}return draw()}
+  if(D.cp){const o=H.ops.find(x=>x.id===D.cp);if(o){F={k:o.k,t:o.t,s:o.s,who:[o.n],d:dIn(Date.now()),note:o.note||''}}return draw()}
+  if(D.tadd){const k=D.tadd;H[k].push(k==='att'?{k:'a'+Date.now().toString(36),n:'Новый тип',c:1}:{n:'Новый тип',s:0});save();return draw()}
+  if(D.tx){const [k,i]=D.tx.split(':');if(H[k].length>1){if(k==='att'&&H[k][+i].k==='work')return toast('«Явка» нужна всегда');H[k].splice(+i,1);save()}return draw()}}}
+/* ---- Чемпион продаж (iiko upsell screen): ranking of the current interval; tip of the day; settings for the manager. ---- */
+function champSheet(){reset();$('#sheet').classList.add('wide');let tm2=null;
+ const draw=()=>{const c=S.champ,b=NHR.board(c,S.sales),M=NHR.METRICS[c.metric]||'',up=c.items.map(id=>P.find(p=>p.id===id)?.n).filter(Boolean);
+  $('#sheet').innerHTML=`<h3>Чемпион продаж</h3>
+  <div class="grp" style="text-align:center"><div style="font-size:26px;font-weight:700">${esc(c.tip||'')}</div><div class="note">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}${b.iv?` · ${esc(b.iv.n)} ${esc(b.iv.a)}–${esc(b.iv.b)}`:' · весь день'} · показатель: ${esc(M)}</div>${up.length?`<div class="note">Товары акции: ${esc(up.join(', '))}</div>`:'<div class="note">Товары акции не выбраны: откройте «Настроить».</div>'}</div>
+  <table class="rows" style="font-size:20px"><tr><th>#</th><th style="text-align:left">Сотрудник</th><th>${esc(M)}</th></tr>${b.rows.map((r,i)=>`<tr><td><b>${i===0?'🏆':i+1}</b></td><td style="text-align:left">${esc(r.n)}</td><td><b>${NHR.fmtM(b.metric,r[b.metric])}</b></td></tr>`).join('')||'<tr><td class="note" colspan="3">В этом интервале продаж пока нет</td></tr>'}</table>
+  <p class="note">Считается по закрытым чекам этой кассы, возвраты вычитаются. Таблица обновляется сама.</p>
+  <div class="sbar"><button class="btn2" id="cs">Настроить</button><button class="btn" id="cx">Готово</button></div>`};
+ draw();open();tm2=setInterval(()=>{if(!$('#sheet').querySelector('#cs'))return clearInterval(tm2);draw()},15000);
+ $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx'){clearInterval(tm2);close()}if(id==='cs'){clearInterval(tm2);can(me(),'staff')?champSet():need('staff',null,'Настройка «Чемпион продаж»',champSet)}}}
+function champSet(){reset();$('#sheet').classList.add('wide');const c=clone(S.champ);let q='';
+ const draw=()=>{const hits=q?P.filter(p=>p.n.toLowerCase().includes(q.toLowerCase())&&!c.items.includes(p.id)).slice(0,12):[];
+  $('#sheet').innerHTML=`<h3>Чемпион продаж: настройка</h3>
+  <div class="grp"><h4>Подсказка на сегодня</h4><input id="ct" class="w" value="${esc(c.tip)}" style="width:100%"></div>
+  <div class="grp"><h4>Показатель рейтинга</h4><div class="opts">${Object.entries(NHR.METRICS).map(([k,n])=>`<button class="opt ${c.metric===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div>
+   ${c.metric==='rating'?`<div class="note">Вес каждого показателя (сумма = 1)</div>${Object.keys(c.w).map(k=>`<div class="rf" style="margin-top:6px">${NHR.METRICS[k]} <input data-w="${k}" inputmode="decimal" value="${c.w[k]}" style="width:70px"></div>`).join('')}`:''}</div>
+  <div class="grp"><h4>Товары акции</h4>${c.items.map(id=>{const p=P.find(x=>x.id===id);return p?`<span class="tagx g" style="margin:3px;display:inline-block">${esc(p.n)} <button class="lnk" data-rm="${esc(id)}">×</button></span>`:''}).join('')||'<span class="note">Пока нет</span>'}
+   <div class="rf" style="margin-top:8px"><input id="cq" class="w" value="${esc(q)}" placeholder="Найти товар" style="width:280px"></div>${hits.map(p=>`<button class="opt" data-ad="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>
+  <div class="grp"><h4>Интервалы</h4>${c.iv.map((v,i)=>`<div class="rf" style="margin-top:6px"><input data-in="${i}" value="${esc(v.n)}" style="width:140px" aria-label="Название"> с <input type="time" data-ia="${i}" value="${esc(v.a)}"> до <input type="time" data-ib="${i}" value="${esc(v.b)}"> <button class="lnk" data-ix="${i}">убрать</button></div>`).join('')}<div style="margin-top:8px"><button class="btn2" id="iad">+ Интервал</button></div></div>
+  <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn" id="ok">Сохранить</button></div>`};
+ draw();open();
+ $('#sheet').oninput=e=>{if(e.target.id==='cq'){q=e.target.value;draw();const i=$('#cq');i.focus();i.setSelectionRange(q.length,q.length)}};
+ $('#sheet').onchange=e=>{const t=e.target,D=t.dataset;if(t.id==='ct')c.tip=t.value;if(D.w)c.w[D.w]=Math.max(0,+String(t.value).replace(',','.')||0);if(D.in!=null)c.iv[+D.in].n=t.value;if(D.ia!=null)c.iv[+D.ia].a=t.value;if(D.ib!=null)c.iv[+D.ib].b=t.value};
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+  if(D.m){c.metric=D.m;draw()}if(D.ad){c.items.push(D.ad);q='';draw()}if(D.rm){c.items=c.items.filter(x=>x!==D.rm);draw()}
+  if(D.ix!=null){c.iv.splice(+D.ix,1);draw()}if(b.id==='iad'){c.iv.push({n:'Интервал',a:'12:00',b:'15:00'});draw()}
+  if(b.id==='bk')champSheet();if(b.id==='ok'){c.tip=$('#ct').value;S.champ=NHR.cnorm(c);log('staff',{item:'чемпион продаж: настройки'});save();toast('Сохранено');champSheet()}}}
 /* Pay by position, Poster-style form: за час + за смену + за месяц + % of personal sales (all categories or per category).
    The office's product bonus (snacks 5%) is separate and always added on top. */
 function posPaySheet(){reset();const L=clone(S.pay.pos);let k='barista';

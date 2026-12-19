@@ -78,6 +78,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <body>
 <div class="wrap" id="app"></div>
 <script src="pay.js"></script>
+<script src="hr.js"></script>
 <script src="rules.js"></script>
 <script src="peak.js"></script>
 <script>
@@ -122,6 +123,7 @@ function calc(){
  /* Pay by position (kasa → Настройки → Оплата по должностям): hours × rate + per shift day + monthly part. */
  Object.entries(st).forEach(([n,v])=>{const u=S.staff.find(x=>x.n===n)||{role:'barista'};v.pay=NPAY.wage(S.pay,u,work.filter(w=>w.n===n)).total+NPAY.monthFix(S.pay,u)});
  sales.forEach(s=>{const add=(n,v)=>{st[n]=st[n]||{days:new Set(),h:0,pay:0,bon:0};st[n].bon+=v};if(s.bonus)add(s.by,s.bonus);Object.entries(s.team||{}).forEach(([n,v])=>add(n,v))});
+ Object.entries(NHR.totals(S.hr,a,b)).forEach(([n,v])=>{st[n]=st[n]||{days:new Set(),h:0,pay:0,bon:0};st[n].pay+=v.acc-v.ded});
  const sal=Object.values(st).reduce((x,v)=>x+v.pay,0),bon=Object.values(st).reduce((x,v)=>x+v.bon,0);
  const cats={};exp.forEach(e=>cats[e.cat]=(cats[e.cat]||0)+e.amount);const ex=Object.values(cats).reduce((x,v)=>x+v,0);
  const fee=Math.round(NR.fee(RL,sales));
