@@ -433,7 +433,7 @@ let S=load()||blank();
 const init=()=>{S.stock=S.stock||{};Object.entries(ING).forEach(([k,v])=>{if(S.stock[k]==null)S.stock[k]=v[2]});S.sales=S.sales||[];S.sales.forEach(s=>s.ts=s.ts||Date.now());S.bonus=S.bonus||clone(BDEF);S.price=S.price||{};
  S.work=S.work||[];S.staff=Array.isArray(S.staff)&&S.staff.length?S.staff:clone(STAFF0);S.pay=NPAY.norm(S.pay);S.expenses=S.expenses||[];
  S.rules=NR.norm(S.rules);S.hr=NHR.norm(S.hr);S.champ=NHR.cnorm(S.champ);S.quick=S.quick&&Array.isArray(S.quick.tabs)?S.quick:{tabs:[]};S.delr=Array.isArray(S.delr)&&S.delr.length?S.delr:clone(DELR);S.otypes=Array.isArray(S.otypes)&&S.otypes.length?S.otypes:['С собой','В зале'];S.svc=S.svc||{on:false,pct:10,types:['В зале']};S.concepts=Array.isArray(S.concepts)&&S.concepts.length?S.concepts:['Caffelito'];S.concept=S.concepts.includes(S.concept)?S.concept:S.concepts[0];S.shifts=Array.isArray(S.shifts)?S.shifts:[];S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:true,from:8,to:11,pct:20,cats:['Еда']};
- S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'СПАСИБО! ЖДЕМ ВАС СНОВА!'};if(S.prn.foot==='Спасибо! Ждём вас снова')S.prn.foot='СПАСИБО! ЖДЕМ ВАС СНОВА!';S.prn.fisc=S.prn.fisc||'card';S.prn.kassa=S.prn.kassa||'1';if(S.themeV!==2){S.theme='nero';S.themeV=2}
+ S.cust=S.cust||{on:false,hi:'Добро пожаловать!'};S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'СПАСИБО! ЖДЕМ ВАС СНОВА!'};if(S.prn.foot==='Спасибо! Ждём вас снова')S.prn.foot='СПАСИБО! ЖДЕМ ВАС СНОВА!';S.prn.fisc=S.prn.fisc||'card';S.prn.kassa=S.prn.kassa||'1';if(S.themeV!==2){S.theme='nero';S.themeV=2}
  Object.entries(S.price).forEach(([id,v])=>{const p=P.find(x=>x.id===id);if(p&&p.pr.x)p.pr.x=v})};
 init();
 /* Rules in force: the office's (sent with the menu) or this kasa's own. Old sales keep their method names; a switched-off method only leaves the pay screen. */
@@ -480,7 +480,35 @@ const cloudSync=()=>{if(!window.NC)return;const C=S.cloudN=S.cloudN||{};
   work:S.work.filter(w=>w.in>=t0),hr:{att:S.hr.att,ops:S.hr.ops.filter(o=>!o.del&&o.d>=t0)},expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,team:x.team||null,cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)})),
   rules:RULES,hang:NR.hanging(RULES,S.shift),shifts:S.shifts.slice(-40),susp:S.audit.filter(a=>a.ts>=t0&&NR.suspicious(a)).slice(-80),
   supply:window.NS?(()=>{const D=NS.load();return{v:1,deadline:D.deadline,no:D.no,branches:D.branches,items:D.items,orders:D.orders.filter(o=>o.br===BRANCH).sort((a,b)=>b.ts-a.ts).slice(0,12)}})():null})};
-const save=()=>{try{pullExp();cloudSync();localStorage.setItem('cfl-pos',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{pullExp();cloudSync();localStorage.setItem('cfl-pos',JSON.stringify(S))}catch(e){}custPush()};
+/* ---- Экран покупателя (second monitor of a two-screen monoblock): customer.html shows the current order, total and a picture when idle.
+   The kasa writes a small snapshot to localStorage 'nero-cust' + BroadcastChannel; the exe opens the window on the other monitor. ---- */
+let custBC=null;try{custBC=new BroadcastChannel('nero-cust')}catch(e){}
+let custThx=null;
+function custSnap(){const c=S.cust||{};const base={shop:(S.prn&&S.prn.head)||'Caffelito',hi:c.hi||'Добро пожаловать!',foot:(S.prn&&S.prn.foot)||''};
+ if(!c.on)return {...base,st:'idle'};
+ const o=typeof cur==='function'?cur():null;
+ if(o&&o.lines.length){custThx=null;const d=discAmt(o);
+  return {...base,st:'order',no:o.no,type:o.type,sub:sub(o),total:total(o),disc:d?{n:discLabel(o.disc),a:d}:null,svc:(typeof svcAmt==='function'&&svcAmt(o))?{n:`Обслуживание ${S.svc.pct}%`,a:svcAmt(o)}:null,
+   lines:o.lines.map(l=>{const p=P.find(x=>x.id===l.pid),m=[];if(l.size&&l.size!=='x'&&SZ[l.size])m.push(SZ[l.size].l);
+    if(p)p.g.forEach(gid=>(l.sel[gid]||[]).forEach(oid=>{const op=GR[gid]?.opts.find(x=>x.id===oid);if(op)m.push(op.n)}));else if(l.desc)m.push(l.desc);
+    return {k:`${l.pid}|${l.size}|${l.desc||''}|${l.qty}`,n:l.name,q:l.qty,s:l.price*l.qty,m}})}}
+ if(custThx&&Date.now()<custThx.until)return {...base,...custThx};
+ return {...base,st:'idle'}}
+function custPush(){try{const j=JSON.stringify(custSnap());if(j!==custPush.j){custPush.j=j;localStorage.setItem('nero-cust',j);custBC&&custBC.postMessage(1)}}catch(e){}}
+function custPaid(sale){if(!S.cust?.on)return;custThx={st:'thanks',total:sale.total,change:sale.change||0,until:Date.now()+8000};custPush();setTimeout(custPush,8100)}
+const custT=()=>window.__TAURI__?.core?.invoke;
+async function custOpen(quiet){const inv=custT();
+ if(inv){try{const r=await inv('customer_display_open');if(!quiet)toast(r==='single'?'Второй экран не найден: экран покупателя открыт окном на этом мониторе':'Экран покупателя открыт на втором мониторе')}catch(e){if(!quiet)toast('Не удалось открыть экран покупателя')}}
+ else if(!quiet){const w=window.open('customer.html','nero-cust','popup,width=1024,height=768');if(!w)toast('Браузер заблокировал окно: разрешите всплывающие окна')}
+ custPush()}
+async function custClose(){const inv=custT();if(inv){try{await inv('customer_display_close')}catch(e){}}custPush()}
+/* Pick a picture for the idle screen: shrunk to ≤1920 px JPEG so it fits in local storage next to the kasa data. */
+function custPick(done){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const file=f.files&&f.files[0];if(!file)return;
+ const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1920/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+  cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);let q=.85,d=cv.toDataURL('image/jpeg',q);while(d.length>1400000&&q>.4){q-=.15;d=cv.toDataURL('image/jpeg',q)}
+  try{localStorage.setItem('nero-cust-img',d);custBC&&custBC.postMessage(1);toast('Картинка для экрана покупателя сохранена')}catch(e){toast('Картинка слишком большая')}done&&done()};
+ im.onerror=()=>{URL.revokeObjectURL(u);toast('Не удалось открыть картинку')};im.src=u};f.click()}
 addEventListener('storage',e=>{if(e.key==='cfl-pos'&&S&&pullExp())toast('Новый расход из Wallet');if(e.key==='nero-supply'&&S)cloudSync()});
 const setTheme=()=>{document.documentElement.dataset.theme=S.theme||'nero'};setTheme();
 const me=()=>staff().find(s=>s.n===S.user)||staff()[0];
@@ -573,6 +601,7 @@ const modRows=l=>{const p=P.find(x=>x.id===l.pid);if(!p)return esc(l.desc||'');
  p.g.forEach(gid=>(l.sel[gid]||[]).forEach(oid=>{const o=GR[gid].opts.find(o=>o.id===oid);if(o)r.push(`<div><span>+ ${esc(o.n)}</span><span>${o.p?so(o.p):'0'}</span></div>`)}));
  if(l.note)r.push(`<div><em>“${esc(l.note)}”</em></div>`);return r.join('')};
 function render(){
+ custPush();
  const team=S.work.filter(w=>!w.out).length;const hung=NR.hanging(RULES,S.shift);$('#shiftPill').textContent=S.shift?`Смена №${S.shift.id}${hung?' · ⚠ висит, закройте Z':''} · на смене: ${team}`:'Смена закрыта';$('#shiftPill').style.color=hung?'var(--bad,#ff6b6b)':'';if(hung&&!render.warned){render.warned=1;setTimeout(()=>toast(`Смена №${S.shift.id} открыта больше ${RULES.hang} ч. Закройте её (Z-отчёт): владелец видит, что она висит`),800)}
  const oc=S.orders.filter(o=>o.lines.length).length;
  document.documentElement.dataset.layout=classic()&&!S.user?'classic':'';
@@ -730,7 +759,7 @@ function finishPay(o,parts,change){
   items:o.lines.map(l=>`${l.qty}× ${l.name}${l.desc?' ('+l.desc+')':''}`),by:seller,cashier:S.user,shift:S.shift?.id,
   lines:o.lines.map(l=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,q:l.qty,p:l.price})),bonus:b,team:teamSplit(teamBonus(o),seller),cups:teamCups(o),bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
   bItems:o.lines.filter(l=>lineBonus(l,seller)).map(l=>({n:COF.includes(P.find(x=>x.id===l.pid)?.c)&&!S.bonus[l.pid]?.on&&!NPAY.salesPct(S.pay,roleOf(seller),P.find(x=>x.id===l.pid)?.c)?l.name+' · сироп':l.name,q:l.qty,b:Math.round(lineBonus(l,seller)*sh)}))};
- S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;save();receipt(sale,used)}
+ S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;save();custPaid(sale);receipt(sale,used)}
 function receipt(s,used){reset();
  $('#sheet').innerHTML=`<h3>Чек №${s.no}</h3><div class="note">${s.at} · ${esc(s.by)} · ${esc(s.type||'')}${s.name?' · '+esc(s.name):''}</div>
  ${s.change?`<p style="font-size:30px;font-weight:700;margin:12px 0">Сдача: ${so(s.change)}</p>`:''}
@@ -1086,6 +1115,10 @@ function setSheet(){
  <div class="tog"><div><b>Новый заказ по умолчанию</b></div><div class="opts" style="margin:0">${S.otypes.map(v=>`<button class="opt ${S.defType===v?'on':''}" data-dt="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Быстрое меню и справочники</b><div class="note">Вкладки любимых товаров на главном экране; типы заказов, причины удалений, сервисный сбор, концепция.</div></div><div class="opts" style="margin:0"><button class="opt" id="qmn">Быстрое меню</button><button class="opt" id="refs">Справочники</button></div></div>
  <div class="tog"><div><b>Экран входа</b><div class="note">Nero: PIN в карточке. Классика: как привычный вход: картинка слева, справа панель с ПИН-кодом, внизу «Поддержка» и «Выключить». После входа касса обычная. На экранах уже 760 px всегда вход Nero.</div></div><div class="opts" style="margin:0">${[['nero','Nero'],['classic','Классика']].map(([v,n])=>`<button class="opt ${(S.layout||'nero')===v?'on':''}" data-lay="${v}">${n}</button>`).join('')}</div></div>
+ <div class="tog"><div><b>Экран покупателя</b><div class="note">Для моноблока с двумя экранами: на экране, который смотрит на гостя, видно выбранные товары, добавки и итог. Пока заказ пустой, там картинка заведения, после оплаты «Спасибо» и сдача. Касса открывает его сама при запуске.</div>
+  ${S.cust.on?`<div class="rf" style="margin-top:8px">Приветствие <input class="w" id="chi" value="${esc(S.cust.hi||'')}" placeholder="Добро пожаловать!" style="width:260px"></div>
+  <div class="opts" style="margin:8px 0 0"><button class="opt" id="cop">Открыть сейчас</button><button class="opt" id="cimg">${localStorage.getItem('nero-cust-img')?'Сменить картинку':'Своя картинка'}</button>${localStorage.getItem('nero-cust-img')?'<button class="opt" id="cimx">Стандартная картинка</button>':''}</div>`:''}</div>
+  <button class="sw ${S.cust.on?'on':''}" id="cust" role="switch" aria-checked="${S.cust.on}" aria-label="Экран покупателя"></button></div>
  <div class="tog"><div><b>Тема</b><div class="note">Nero: чёрный фон, неоново-зелёный акцент. Светлая, тёмная и синяя: на выбор заведения.</div></div><div class="opts" style="margin:0">${[['nero','Nero'],['light','Светлая'],['dark','Тёмная'],['blue','Синяя']].map(([v,n])=>`<button class="opt ${(S.theme||'nero')===v?'on':''}" data-th="${v}">${n}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Оплата по должностям (этот филиал)</b><div class="note">Как в Poster: в одной форме за час, за смену, за месяц и процент от личных продаж по категориям. Часы всегда видны.<br>${Object.entries(ROLE).map(([k,r])=>`${r.l}: ${esc(NPAY.describe(S.pay,{role:k}))}`).join('<br>')}</div></div><button class="btn2" id="ppay">Изменить</button></div>
  <div class="tog"><div><b>Сотрудники и PIN</b><div class="note">${staff().length} чел. Бонус и часы пишутся на имя, поэтому у каждого свой PIN.</div></div><button class="btn2" id="stf">Изменить</button></div>
@@ -1106,9 +1139,10 @@ function setSheet(){
  <p class="note">Прототип. Данные хранятся только в этом браузере; меню и цены взяты для примера с экранов iiko.</p>
  <div class="sbar"><button class="btn" id="cx">Готово</button></div>`};
  reset();draw();open();
- $('#sheet').onchange=e=>{const v=+e.target.value||0;if(e.target.id==='hf')S.hh.from=Math.min(23,v);if(e.target.id==='ht')S.hh.to=Math.min(24,v);if(e.target.id==='hp')S.hh.pct=Math.min(100,v);if(e.target.id==='prh')S.prn.head=e.target.value;if(e.target.id==='prf')S.prn.foot=e.target.value;const PF={prk:'kassa',pro:'org',pri:'inn',pfo:'fOrg',pfs:'fStir',pfa:'fAddr'}[e.target.id];if(PF)S.prn[PF]=e.target.value.trim();save();draw()};
+ $('#sheet').onchange=e=>{const v=+e.target.value||0;if(e.target.id==='hf')S.hh.from=Math.min(23,v);if(e.target.id==='ht')S.hh.to=Math.min(24,v);if(e.target.id==='hp')S.hh.pct=Math.min(100,v);if(e.target.id==='prh')S.prn.head=e.target.value;if(e.target.id==='chi')S.cust.hi=e.target.value.trim();if(e.target.id==='prf')S.prn.foot=e.target.value;const PF={prk:'kassa',pro:'org',pri:'inn',pfo:'fOrg',pfs:'fStir',pfa:'fAddr'}[e.target.id];if(PF)S.prn[PF]=e.target.value.trim();save();draw()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pp){S.prn.paper=d.pp;save();draw()}else if(d.pf){S.prn.fisc=d.pf;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='ptest')testPrint();
+  else if(b.id==='cust'){S.cust.on=!S.cust.on;save();draw();S.cust.on?custOpen():custClose()}else if(b.id==='cop')custOpen();else if(b.id==='cimg')custPick(draw);else if(b.id==='cimx'){localStorage.removeItem('nero-cust-img');custBC&&custBC.postMessage(1);draw()}
   else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
   else if(b.id==='qmn')need('staff',null,'Быстрое меню',()=>quickSheet());else if(b.id==='refs')need('staff',null,'Справочники продаж',()=>refsSheet());
   else if(b.id==='hh'){S.hh.on=!S.hh.on;save();draw()}else if(b.id==='bon')bonusSheet();else if(b.id==='rul')OFFICERULES?rulesSheet():need('staff',null,'Изменить правила кассы',()=>rulesSheet());else if(b.id==='ppay')need('staff',null,'Изменить оплату',()=>posPaySheet());else if(b.id==='stf')need('staff',null,'Изменить сотрудников',()=>staffSheet());else if(b.id==='tg'){S.modDeduct=!S.modDeduct;save();draw();render()}
@@ -1474,6 +1508,7 @@ const pullRemote=()=>{pullRemoteExp();pullRemoteSup();pullRemoteAck()};
 setTimeout(pullRemote,4000);setInterval(pullRemote,15000);
 window.__nero={save,pullRemoteExp,pullRemoteSup,pullMenu};if(window.NC){NC.on(cloudPill);cloudPill();save()}
 render();
+if(S.cust?.on&&custT())setTimeout(()=>custOpen(true),600);
 }
 </script>
 <!-- Auto-update (Windows .exe only): on start, check for a new version; one tap installs it and restarts. -->
