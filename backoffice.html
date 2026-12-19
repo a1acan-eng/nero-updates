@@ -221,6 +221,11 @@ let D=load()||seed();
  if(!Array.isArray(D.prods)||D.prods.some(p=>p.n===to))return;const i=D.prods.findIndex(p=>p.n===from&&!p.del);if(i<0)return;
  const c=JSON.parse(JSON.stringify(D.prods[i]));c.id=uid('p');c.n=to;c.price=pr;(c.prices||[]).forEach(x=>x.price=pr);(c.tks||[]).forEach(t=>t.id=uid('t'));
  D.prods.splice(i+1,0,c)});
+/* Caffelito menu board 2026: new snacks and limited drip packs, copies of a neighbour with own name and price (no photo, cost to fill in). */
+[['Чиабатта пиканте','Чиабатта курица от шефа',48000],['Сэндвич с тунцом','Сэндвич ветчина крем-чиз',48000],['Сэндвич ветчина крем-чиз','Сэндвич сырный',48000],['Chocolate balls','Chocoberry',35000],['Дрип Крема эспрессо (1 шт)','Дрип лимитированный (1 шт)',25000],['Дрип Крема эспрессо (5 шт)','Дрип лимитированный (пачка)',120000]].forEach(([from,to,pr])=>{
+ if(!Array.isArray(D.prods)||D.prods.some(p=>p.n===to))return;const i=D.prods.findIndex(p=>p.n===from&&!p.del);if(i<0)return;
+ const c=JSON.parse(JSON.stringify(D.prods[i]));c.id=uid('p');c.n=to;c.price=pr;c.photo='';c.cost=0;(c.prices||[]).forEach(x=>x.price=pr);(c.tks||[]).forEach(t=>t.id=uid('t'));
+ D.prods.splice(i+1,0,c)});
 /* Rules for the kasas (business day, payment methods, expense categories, PIN list) and shared modifier sets (Poster «наборы»). */
 D.rules=NR.norm(D.rules);D.sets=Array.isArray(D.sets)?D.sets:[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
