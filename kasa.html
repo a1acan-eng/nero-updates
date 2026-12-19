@@ -293,10 +293,6 @@ html.exe .top .logo{pointer-events:none}
   <button class="who" id="who" aria-label="Сменить кассира"></button>
   <span class="sp"></span>
   <button class="btn2" id="bChecks">Чеки</button>
-  <button class="btn2" id="bExp">Расход</button>
-  <button class="btn2" id="bSup">Заказ</button>
-  <button class="btn2" id="bCash">Касса</button>
-  <button class="btn2" id="bStop">Стоп-лист</button>
   <button class="btn2" id="bShift">Смена</button>
   <button class="btn2" id="bMore">Ещё</button>
  </header>
@@ -637,7 +633,7 @@ function render(){
  const list=home?[]:(ql?P:qTab(cat)?qItems(qTab(cat)):cat==='★ Хиты'?hits():P.filter(p=>p.c===cat)).filter(p=>p.n.toLowerCase().includes(ql));
  const s=o?sub(o):0,d=o?discAmt(o):0,sv=o?svcAmt(o):0,t=s-d+sv,count=o?o.lines.reduce((a,l)=>a+l.qty,0):0,bon=o?orderBonus(o):0,tb=o?teamBonus(o):0,tc=o?teamCups(o):0,tn=tb?Object.keys(teamSplit(tb,sellerOf(o))).length:0;
  const tabs=`<div class="tabs" role="tablist" aria-label="Открытые заказы">${S.orders.map(x=>`<button class="tab ${x.id===S.cur?'on':''}" data-o="${x.id}" role="tab" aria-selected="${x.id===S.cur}">№${x.no}${x.name?' · '+esc(x.name):''}<small>${x.lines.length?so(total(x)):'пусто'}</small></button>`).join('')}<button class="tab add" id="newO">+ Новый заказ</button></div>`;
- const body=!o?`<div class="lines"><p class="empty">Нажмите на товар: заказ создастся сам.<br>Несколько гостей сразу? «+ Новый заказ» внизу откроет ещё один заказ, переключайтесь вкладками.</p></div>`
+ const body=!o?`<div class="lines"><p class="empty">Нажмите на товар: заказ создастся сам.<br>Несколько гостей сразу? «+ Новый заказ» внизу откроет ещё один заказ, все открытые заказы — в «Заказы».</p></div>`
  :`<div class="oh2"><div class="seg">${(S.otypes.includes(o.type)?S.otypes:[...S.otypes,o.type]).map(x=>`<button class="${o.type===x?'on':''}" data-type="${esc(x)}">${esc(x)}</button>`).join('')}</div><input id="oname" placeholder="Имя гостя или стол" value="${esc(o.name)}" aria-label="Имя гостя или стол"></div>
   <div class="lines">${o.lines.length?o.lines.map((l,i)=>`<div class="ln ${l.sent?'sent':''}"><span class="t">${esc(l.name)}</span><span class="pr">${so(l.price*l.qty)}</span><div class="mods">${modRows(l)}</div><div class="qty"><button class="qb" data-dec="${i}" aria-label="Меньше">−</button><b>${l.qty}</b><button class="qb" data-inc="${i}" aria-label="Больше">+</button><span class="sp"></span>${!l.sent&&l.qty>1?`<button class="lk" data-split="${i}">Один иначе</button>`:''}${l.sent?'':`<button class="lk" data-edit="${i}">Изменить</button>`}<button class="lk x" data-rm="${i}" aria-label="Убрать ${esc(l.name)}">Убрать</button></div></div>`).join(''):'<p class="empty">Заказ пуст. Нажмите на товар.</p>'}</div>
   <div class="foot"><div class="tot"><span>${count} шт.</span><span>${so(s)}</span></div>
@@ -1034,9 +1030,9 @@ function stockSheet(){reset();
  open();$('#sheet').onclick=e=>{if(e.target.id==='cx')close();if(e.target.id==='rs'){S.stock=Object.fromEntries(Object.entries(ING).map(([k,v])=>[k,v[2]]));save();stockSheet()}};
 }
 function moreSheet(){reset();
- $('#sheet').innerHTML=`<h3>Ещё</h3><div class="opts"><button class="opt" id="st">Склад<small>остатки</small></button><button class="opt" id="jr">Журнал<small>удаления, скидки, возвраты</small></button><button class="opt" id="shs">Кассовые смены<small>расхождения, принять смену</small></button><button class="opt" id="sus">Подозрительные действия<small>удаления с бара, возвраты, ящик</small></button><button class="opt" id="pk">Часы пик<small>когда больше всего гостей</small></button><button class="opt" id="bm">Бонус и начисления<small>кому сколько выплатить</small></button><button class="opt" id="hr">Начисления и удержания<small>премии, штрафы, явки</small></button><button class="opt" id="ch">Чемпион продаж<small>соревнование смены</small></button><button class="opt" id="se">Настройки<small>сотрудники, зарплата, бонус, тема</small></button><button class="opt" id="nw">Что нового<small>откуда что взято</small></button><button class="opt" id="cl">Облако<small>вход, отправка в Supabase</small></button></div>
+ $('#sheet').innerHTML=`<h3>Ещё</h3><div class="opts"><button class="opt" id="mx">Расход<small>деньги из кассы на покупки</small></button><button class="opt" id="ms">Заказ поставщику<small>что заказать на склад</small></button><button class="opt" id="mc">Касса<small>внесение, изъятие, X-отчёт</small></button><button class="opt" id="mt">Стоп-лист<small>нет в наличии</small></button><button class="opt" id="st">Склад<small>остатки</small></button><button class="opt" id="jr">Журнал<small>удаления, скидки, возвраты</small></button><button class="opt" id="shs">Кассовые смены<small>расхождения, принять смену</small></button><button class="opt" id="sus">Подозрительные действия<small>удаления с бара, возвраты, ящик</small></button><button class="opt" id="pk">Часы пик<small>когда больше всего гостей</small></button><button class="opt" id="bm">Бонус и начисления<small>кому сколько выплатить</small></button><button class="opt" id="hr">Начисления и удержания<small>премии, штрафы, явки</small></button><button class="opt" id="ch">Чемпион продаж<small>соревнование смены</small></button><button class="opt" id="se">Настройки<small>сотрудники, зарплата, бонус, тема</small></button><button class="opt" id="nw">Что нового<small>откуда что взято</small></button><button class="opt" id="cl">Облако<small>вход, отправка в Supabase</small></button></div>
  <div class="sbar"><button class="btn" id="cx">Готово</button></div>`;open();
- $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='st')stockSheet();if(id==='jr')journal();if(id==='se')setSheet();if(id==='bm')bonusMonth();if(id==='hr')hrSheet();if(id==='ch')champSheet();if(id==='pk')peakSheet();if(id==='shs')shiftsSheet();if(id==='sus')suspSheet();if(id==='nw')newsSheet();if(id==='cl')cloudSheet()}}
+ $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='mx')expSheet();if(id==='ms')supplySheet();if(id==='mc')cashSheet();if(id==='mt')stopSheet();if(id==='st')stockSheet();if(id==='jr')journal();if(id==='se')setSheet();if(id==='bm')bonusMonth();if(id==='hr')hrSheet();if(id==='ch')champSheet();if(id==='pk')peakSheet();if(id==='shs')shiftsSheet();if(id==='sus')suspSheet();if(id==='nw')newsSheet();if(id==='cl')cloudSheet()}}
 /* ---- Cloud (Supabase): sign in once per kasa; staff keep using PINs. ---- */
 function cloudLabel(){if(!window.NC||!NC.ready)return['off','Облако: нет модуля'];const n=NC.pending();
  if(!NC.place)return['off','Облако: не подключено'];if(NC.state==='offline')return['wait',`Нет интернета · ждут ${n}`];
@@ -1139,6 +1135,7 @@ function setSheet(){
   ${S.hh.on?`<div class="rf" style="margin-top:8px">с <input id="hf" inputmode="numeric" value="${S.hh.from}" style="width:60px"> до <input id="ht" inputmode="numeric" value="${S.hh.to}" style="width:60px"> ч, скидка <input id="hp" inputmode="numeric" value="${S.hh.pct}" style="width:60px"> %</div>`:''}</div><button class="sw ${S.hh.on?'on':''}" id="hh" role="switch" aria-checked="${S.hh.on}" aria-label="Счастливые часы"></button></div>
  <div class="tog"><div><b>Новый заказ по умолчанию</b></div><div class="opts" style="margin:0">${S.otypes.map(v=>`<button class="opt ${S.defType===v?'on':''}" data-dt="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Быстрое меню и справочники</b><div class="note">Вкладки любимых товаров на главном экране; типы заказов, причины удалений, сервисный сбор, концепция.</div></div><div class="opts" style="margin:0"><button class="opt" id="qmn">Быстрое меню</button><button class="opt" id="refs">Справочники</button></div></div>
+ ${window.__TAURI__?`<div class="tog"><div><b>Окно программы</b><div class="note">Полный экран: без рамки, как у кассы. Окно: с рамкой и кнопками, удобно для AnyDesk и других программ. Переключается и клавишей F11.</div></div><div class="opts" style="margin:0">${[['full','Полный экран'],['window','Окно']].map(([v,n])=>`<button class="opt ${(S.win||'full')===v?'on':''}" data-win="${v}">${n}</button>`).join('')}</div></div>`:''}
  <div class="tog"><div><b>Масштаб экрана</b><div class="note">Если на моноблоке всё крупно и тесно, выберите меньше: на экран войдёт больше товаров.</div></div><div class="opts" style="margin:0">${[75,80,90,100,110].map(v=>`<button class="opt ${(+S.zoom||100)===v?'on':''}" data-zm="${v}">${v}%</button>`).join('')}</div></div>
  <div class="tog"><div><b>Экран входа</b><div class="note">Nero: PIN в карточке. Классика: как привычный вход: картинка слева, справа панель с ПИН-кодом, внизу «Поддержка» и «Выключить». После входа касса обычная. На экранах уже 760 px всегда вход Nero.</div></div><div class="opts" style="margin:0">${[['nero','Nero'],['classic','Классика']].map(([v,n])=>`<button class="opt ${(S.layout||'nero')===v?'on':''}" data-lay="${v}">${n}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Экран покупателя</b><div class="note">Для моноблока с двумя экранами: на экране, который смотрит на гостя, видно выбранные товары, добавки и итог. Пока заказ пустой, там картинка заведения, после оплаты «Спасибо» и сдача. Касса открывает его сама при запуске.</div>
@@ -1169,7 +1166,7 @@ function setSheet(){
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pp){S.prn.paper=d.pp;save();draw()}else if(d.pf){S.prn.fisc=d.pf;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='ptest')testPrint();
   else if(b.id==='cust'){S.cust.on=!S.cust.on;save();draw();S.cust.on?custOpen():custClose()}else if(b.id==='cop')custOpen();else if(b.id==='cimg')custPick(draw);else if(b.id==='cimx'){localStorage.removeItem('nero-cust-img');custBC&&custBC.postMessage(1);draw()}
-  else if(d.zm){S.zoom=+d.zm;setZoom();save();draw()}else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
+  else if(d.win){S.win=d.win;save();applyWin();draw()}else if(d.zm){S.zoom=+d.zm;setZoom();save();draw()}else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
   else if(b.id==='qmn')need('staff',null,'Быстрое меню',()=>quickSheet());else if(b.id==='refs')need('staff',null,'Справочники продаж',()=>refsSheet());
   else if(b.id==='hh'){S.hh.on=!S.hh.on;save();draw()}else if(b.id==='bon')bonusSheet();else if(b.id==='rul')OFFICERULES?rulesSheet():need('staff',null,'Изменить правила кассы',()=>rulesSheet());else if(b.id==='ppay')need('staff',null,'Изменить оплату',()=>posPaySheet());else if(b.id==='stf')need('staff',null,'Изменить сотрудников',()=>staffSheet());else if(b.id==='tg'){S.modDeduct=!S.modDeduct;save();draw();render()}
   else if(b.id==='wipe'){const keep={staff:S.staff,bonus:S.bonus,pay:S.pay};localStorage.removeItem('cfl-pos');S=blank();Object.assign(S,keep);init();applyOfficeBonus();save();close();render();toast('Демо-данные сброшены')}else if(b.id==='cx'){close();render()}};
@@ -1495,6 +1492,11 @@ function supportSheet(){reset();const [,t]=cloudLabel();
 function powerSheet(){reset();const T=window.__TAURI__;
  $('#sheet').innerHTML=`<h3>Выключить кассу?</h3><p class="note">${T?'Программа Nero закроется. Данные уже сохранены. Открытая смена останется открытой.':'В браузере просто закройте вкладку: данные уже сохранены.'}</p><div class="sbar"><button class="btn2" id="cx">Отмена</button>${T?'<button class="btn" id="go">Выключить</button>':''}</div>`;open();
  $('#sheet').onclick=async e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='go'){save();try{if(T.process&&T.process.exit)await T.process.exit(0);else if(T.window)await T.window.getCurrentWindow().close();else window.close()}catch(err){window.close()}}}}
+/* Window mode (exe only): full screen without title bar, or a normal maximized window (needed e.g. for AnyDesk, which shows a full-screen kasa as blank). F11 switches. */
+async function applyWin(){const T=window.__TAURI__;if(!T||!T.window)return;try{const w=T.window.getCurrentWindow();const full=(S.win||'full')==='full';
+ await w.setFullscreen(full);await w.setDecorations(!full);if(!full)await w.maximize()}catch(e){toast('Окно: '+(e.message||e))}}
+addEventListener('keydown',e=>{if(e.key==='F11'&&window.__TAURI__){e.preventDefault();S.win=(S.win||'full')==='full'?'window':'full';save();applyWin()}});
+if(S.win==='window')setTimeout(applyWin,300);
 /* ---- Sheet plumbing ---- */
 /* iiko-like open-orders list: big cards, tap one to open it, «+ Новый заказ» as the first card. */
 function ordersSheet(){reset();const s=$('#sheet');s.classList.add('wide');
@@ -1533,10 +1535,6 @@ $('#view').addEventListener('click',e=>{
 const guard=f=>()=>{if(S.user)f()};
 $('#who').onclick=()=>{S.user=null;save();render()};
 $('#bChecks').onclick=guard(histSheet);
-$('#bExp').onclick=guard(expSheet);
-$('#bSup').onclick=guard(supplySheet);
-$('#bCash').onclick=guard(cashSheet);
-$('#bStop').onclick=guard(stopSheet);
 $('#bShift').onclick=guard(shiftSheet);
 $('#bMore').onclick=guard(moreSheet);
 $('#cloudPill').onclick=()=>cloudSheet();
