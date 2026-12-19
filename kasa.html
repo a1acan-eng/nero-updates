@@ -973,8 +973,51 @@ function reportSheet(){
     'РАСХОДЫ',...kexp.map(e=>`${e.cat}${e.note?' · '+e.note:''} (${e.by}): ${so(e.amount)}`),...R.exp.filter(e=>+e.a).map(e=>`${e.d||'—'}: ${so(+e.a)}`),`Итого расходов: ${so(x.exps+extra)}`,'',
     'КОНТРОЛЬ',`Удалено до бара: ${x.delU.length}`,`Удалено с бара: ${x.delS.length}`,...x.delS.map(a=>`  ${a.item||'заказ №'+a.order}: ${a.reason}${a.comment?' · '+a.comment:''}${a.ok?' · подтвердил '+a.ok:''}`),`Внесения: ${so(x.ins)} · Изъятия: ${so(x.outs)} · Ящик без продажи: ${x.drawer}`,'',
     'БОНУС ЗА ПРОДАЖИ',...Object.entries(x.ss.reduce(addBon,{})).filter(([,v])=>v).map(([n,v])=>`${n}: +${so(v)}`),'',
-    'РАБОЧЕЕ ВРЕМЯ',...shiftWork().map(w=>`${w.n}: ${tm(w.in)}–${tm(w.out||Date.now())} · ${hm(hrs(w))}${payOn()?' · '+so(wage(w)):''}`),`Зарплата: ${so(+R.salary||0)}`,`Должно быть наличных: ${so(should)}`,`Посчитано: ${R.counted===''?'—':so(+R.counted)}`,`Оставлено в кассе: ${so(+R.leave||0)}`];
-   const txt=L.join('\n');S.reports=S.reports||[];S.reports.push({id:sh.id,txt});log('z',{sum:x.net});
+    'РАБОЧЕЕ ВРЕМЯ',...shiftWork().filter(w=>(w.out||Date.now())-w.in>=300000).map(w=>`${w.n}: ${tm(w.in)}–${tm(w.out||Date.now())} · ${hm(hrs(w))}${payOn()?' · '+so(wage(w)):''}`),`Зарплата: ${so(+R.salary||0)}`,`Должно быть наличных: ${so(should)}`,`Посчитано: ${R.counted===''?'—':so(+R.counted)}`,`Оставлено в кассе: ${so(+R.leave||0)}`];
+   const txt=L.join('\n');
+   /* Telegram copy of the report: same layout as the shop's Nero bot «📋 СМЕННЫЙ ОТЧЁТ» (bold lines, ━ separators,
+      «было → осталось = продано», 120.000 сум). Only non-empty sections; salary is not shown in the group. */
+   const tg=(()=>{const D='━━━━━━━━━━━━━━━━━━━━',f=n=>Math.round(+n||0).toLocaleString('en-US').replace(/,/g,'.'),B=t=>`<b>${t}</b>`,e=esc;
+    const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));return `${Math.floor(m/60)}ч ${String(m%60).padStart(2,'0')}м`};
+    const d2=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','');
+    const o=[B(`📋 СМЕННЫЙ ОТЧЁТ №${sh.id} — ${e(String(BRANCH).toUpperCase())}`),D,`${B(e(sh.by))} · ${d2(sh.t0||Date.now())} → ${tm(Date.now())} (${dur(Date.now()-(sh.t0||Date.now()))})`,D];
+    const cnt0=R.counted===''?null:+R.counted,dif0=cnt0===null?0:cnt0-Math.round(should);
+    if(dif0)o.push(B(`🚨 РАСХОЖДЕНИЕ КАССЫ: ${dif0>0?'+':'−'}${f(Math.abs(dif0))} сум`),D);
+    o.push(B(`💰 Выручка: ${f(x.net)} сум`)+` · ${x.sales.length} чек.`);
+    [['💵 Наличные',cash],['💳 Терминал',term],['📱 QR',qr],['Другие',oth]].forEach(([n,v])=>{if(v)o.push(`  ${n}: ${f(v)}`)});
+    if(x.disc)o.push(`  🏷 Скидки: −${f(x.disc)}`);if(x.rfSum)o.push(`  ↩️ Возвраты (${x.rf.length}): −${f(x.rfSum)}`);if(x.fee)o.push(`  Комиссия: −${f(x.fee)}`);
+    if(x.sales.length)o.push(`  🧾 Средний чек: ${f(x.net/x.sales.length)}`);
+    const pct=(a,b)=>b?Math.round((a-b)/b*100):null,arrow=v=>v==null?'':v>=0?`▲ +${v}%`:`▼ ${v}%`;
+    const prev=S.shifts.at(-1);if(prev&&prev.net)o.push(`  ${arrow(pct(x.net,prev.net))} к смене №${prev.id} (${f(prev.net)})`);
+    const wkd=NR.bdayKey((sh.t0||Date.now())-7*86400000,RULES.cut),wks=S.shifts.filter(v=>v.bday===wkd),wkN=wks.reduce((a,v)=>a+(v.net||0),0);
+    if(wkN)o.push(`  ${arrow(pct(x.net,wkN))} к ${new Date((sh.t0||Date.now())-7*86400000).toLocaleDateString('ru-RU',{weekday:'short',day:'2-digit',month:'2-digit'})} (${f(wkN)})`);
+    const hr={};x.sales.forEach(v=>{const h=new Date(v.ts).getHours();hr[h]=hr[h]||{n:0,a:0};hr[h].n++;hr[h].a+=v.total});
+    const pk=Object.entries(hr).sort((a,b)=>b[1].n-a[1].n||b[1].a-a[1].a)[0];
+    if(pk&&x.sales.length>1)o.push(`  ⏰ Пик: ${String(pk[0]).padStart(2,'0')}:00–${String((+pk[0]+1)%24).padStart(2,'0')}:00 · ${pk[1].n} чек. · ${f(pk[1].a)}`);
+    const top={};x.sales.forEach(v=>(v.lines||[]).forEach(l=>{const k=l.n||'?';top[k]=top[k]||{q:0,a:0};top[k].q+=+l.q||0;top[k].a+=(+l.q||0)*(+l.p||0)}));
+    const tops=Object.entries(top).sort((a,b)=>b[1].q-a[1].q||b[1].a-a[1].a).slice(0,5);
+    if(tops.length){o.push(D,B('🏆 Топ продаж'));tops.forEach(([n,v],i)=>o.push(`  ${i+1}. ${e(n)} — ${v.q} шт · ${f(v.a)}`))}
+    const cups=items.filter(k=>k!=='lid'),row=k=>{const st=Math.round(s0[k]),sold=Math.round(s0[k]-S.stock[k]),left=+R.left[k],d=left-(st-sold);return{st,sold,left,d}};
+    const shown=items.filter(k=>{const r=row(k);return r.sold||r.d});
+    if(shown.length){o.push(D,B('🥤 Стаканы (было → осталось = продано)'));shown.forEach(k=>{const r=row(k);o.push(`  ${B(`${e(ING[k][0])}:    ${r.st} → ${r.left} = ${r.sold}`)}${r.d?` ⚠️ ${r.d>0?'+':''}${r.d}`:''}`)});
+     o.push('',`  ${B(`🧮 ИТОГО ПРОДАНО:  ${cups.reduce((a,k)=>a+row(k).sold,0)} шт`)}`)}
+    const ex=[...kexp.map(v=>[`${v.cat}${v.note?' · '+v.note:''}`,v.amount]),...R.exp.filter(v=>+v.a).map(v=>[v.d||'—',+v.a])];
+    if(ex.length){o.push(D,B('💸 Расходы'));ex.forEach(([n,a])=>o.push(`  ${B(`${e(n)}: ${f(a)}`)}`));o.push(`  ${B(`Итого расходы: ${f(x.exps+extra)} сум`)}`)}
+    const cnt=R.counted===''?null:+R.counted;
+    o.push(D,B('🏦 Касса'),`  На начало: ${f(sh.cash)}`);if(x.ins)o.push(`  Внесения: +${f(x.ins)}`);if(x.outs)o.push(`  Изъятия: −${f(x.outs)}`);if(+R.salary)o.push(`  Зарплата из кассы: −${f(R.salary)}`);
+    o.push(`  Должно быть: ${f(should)}`,cnt===null?'  ⚠️ Наличные не посчитаны':`  Посчитано: ${f(cnt)} ${cnt===Math.round(should)?'✅':`❗ ${cnt>should?'+':'−'}${f(Math.abs(cnt-should))}`}`);if(+R.leave)o.push(`  Оставлено в кассе: ${f(R.leave)}`);
+    const ctl=[];if(x.delS.length)ctl.push(`  🔴 Удалено с бара: ${x.delS.length}`,...x.delS.map(a=>`    ${e(a.item||'заказ №'+a.order)}: ${e(a.reason||'')}${a.ok&&a.ok!==a.by?' · подтвердил '+e(a.ok):''}`));
+    if(x.delU.length)ctl.push(`  Удалено до бара: ${x.delU.length}`);if(x.drawer)ctl.push(`  🗄 Ящик без продажи: ${x.drawer}`);
+    if(ctl.length)o.push(D,B('⚠️ Контроль'),...ctl);
+    const bonM=x.ss.reduce(addBon,{}),ps={};x.sales.forEach(v=>{const k=v.by||'?';ps[k]=ps[k]||{n:0,a:0};ps[k].n++;ps[k].a+=v.total});Object.keys(bonM).forEach(k=>{if(bonM[k])ps[k]=ps[k]||{n:0,a:0}});
+    const pl=Object.entries(ps).sort((a,b)=>b[1].a-a[1].a);if(pl.length){o.push(D,B('👥 По сотрудникам'));pl.forEach(([n,v])=>o.push(`  ${B(e(n))}: ${v.n} чек. · ${f(v.a)}${bonM[n]?` · 🎁 +${f(bonM[n])}`:''}`))}
+    const low=Object.entries(ING).filter(([k,v])=>S.stock[k]!=null&&S.stock[k]<v[2]*.15);if(low.length){o.push(D,B('📉 Заканчивается'));low.forEach(([k,v])=>o.push(`  ${e(v[0])}: ${f(Math.max(0,S.stock[k]))} ${v[1]}`))}
+    const wk=shiftWork().filter(w=>(w.out||Date.now())-w.in>=300000);if(wk.length){o.push(D,B('🕒 Рабочее время'));wk.forEach(w=>o.push(`  ${e(w.n)}: ${tm(w.in)}–${tm(w.out||Date.now())} (${dur((w.out||Date.now())-w.in)})`))}
+    const bd=sh.bday||NR.bdayKey(sh.t0||Date.now(),RULES.cut),day=S.shifts.filter(v=>v.bday===bd);
+    if(day.length){const dn=day.reduce((a,v)=>a+(v.net||0),0)+x.net,dc=day.reduce((a,v)=>a+(v.n||0),0)+x.sales.length;
+     o.push(D,B(`📅 Итог дня: ${day.length+1} смен. · ${f(dn)} сум · ${dc} чек.`),...day.map(v=>`  №${v.id} ${e(v.by)}: ${f(v.net)}`),`  №${sh.id} ${e(sh.by)}: ${f(x.net)}`)}
+    return o.join('\n')})();
+   S.reports=S.reports||[];S.reports.push({id:sh.id,txt,tg});log('z',{sum:x.net});
    const cnt=R.counted===''?null:+R.counted,diff=cnt===null?null:cnt-should;
    S.shifts.push({id:sh.id,by:sh.by,at:sh.at,t0:sh.t0,t1:Date.now(),bday:sh.bday||NR.bdayKey(sh.t0||Date.now(),RULES.cut),cash0:sh.cash,should:Math.round(should),counted:cnt,diff,leave:+R.leave||0,net:x.net,n:x.sales.length,fee:x.fee,hung:NR.hanging(RULES,sh),acc:null,fix:[]});
    if(diff)log('z_diff',{sum:diff,comment:`смена №${sh.id}: должно ${so(should)}, посчитано ${so(cnt)}`});
