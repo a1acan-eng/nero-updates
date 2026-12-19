@@ -8,9 +8,9 @@ window.NPHOTO=(()=>{
   [/^лимонад ягодн/,'lemonade-berry'],[/^лимонад облепих/,'lemonade-oblepiha'],[/^лимонад имбир/,'lemonade-ginger'],
   [/^американо/,'americano'],[/^батч брю/,'americano'],[/^caffelito кофе/,'americano'],[/^капучино$/,'cappuccino'],[/^латте$/,'latte'],[/^флэт уайт/,'latte'],
   [/^горячий шоколад/,'hot-chocolate'],[/^какао$/,'hot-chocolate'],[/^матча латте/,'matcha-latte'],[/^не чай облепих/,'nechai-oblepiha'],
-  [/^чай зел/,'tea-green'],[/^дрип/,'drip'],[/^кофе в зёрнах крема/,'beans-crema'],[/^mini pops/,'mini-pops'],[/^мороженое/,'ice-cream'],
+  [/^чай зел/,'tea-green'],[/^дрип/,'drip'],[/^кофе в з[её]рнах крема/,'beans-crema'],[/^кофе в з[её]рнах бразил/,'beans-brazil'],[/^кофе в з[её]рнах колумб/,'beans-colombia'],[/^кофе в з[её]рнах эфиоп/,'beans-ethiopia'],[/^mini pops/,'mini-pops'],[/^мороженое/,'ice-cream'],
   [/^chocolate balls/,'chocolate-balls'],[/^дубайский шоколад/,'dubai-chocolate'],[/^wafer 30/,'wafer-30'],[/^wafers 125/,'wafers-125'],[/^cookies/,'cookies'],
-  [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio'],[/^чиабатта/,'ciabatta'],[/^сэндвич/,'sandwich']];
+  [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio']];
  const MOD=[
   [/взбит/,'whipped'],[/сливк/,'cream'],[/мёд|мед$/,'honey'],[/мят/,'mint'],[/лимон/,'lemon'],[/мороже/,'ice-cream-scoop'],[/пюре ягод|ягодн/,'berry'],
   [/^эспрессо$|шот|доп.*эспрессо/,'espresso-shot'],[/шоколад|топпинг/,'chocolate'],[/карамел/,'caramel'],
