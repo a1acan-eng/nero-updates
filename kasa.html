@@ -45,10 +45,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .logo{font-weight:700;font-size:19px;letter-spacing:-.02em}.logo b{color:var(--acc)}
 .pill{padding:6px 12px;border-radius:999px;background:var(--bg);font-size:14px;color:var(--mute);white-space:nowrap;min-height:auto}
 .sp{flex:1}
-.main{display:grid;grid-template-columns:180px minmax(0,1fr) 360px;min-height:0}
-.cats{overflow:auto;padding:12px;border-right:1px solid var(--line);background:var(--card)}
-.cat{display:block;width:100%;text-align:left;padding:10px 14px;border-radius:12px;font-weight:500;margin-bottom:4px}
-.cat.on{background:var(--acc);color:#fff}
+/* Order (receipt) on the LEFT, products on the right: 30 / 70. Pay buttons stay at the bottom of the order. */
+.main{display:grid;grid-template-columns:minmax(300px,30fr) minmax(0,70fr);min-height:0}
+.main>.order{grid-column:1;grid-row:1;border-left:0;border-right:1px solid var(--line)}.main>.grid{grid-column:2;grid-row:1}
+/* Categories are big tiles in the grid (no side list): tap to go in, «Назад» to come out. */
+.prod.ct{min-height:132px;justify-content:space-between}
+.prod.ct .n{font-size:19px;font-weight:700}.prod.ct .p{font-weight:500}
+.prod.ph.ct .n{font-size:17px;font-weight:700}
+.prod.col.ct.hit,.prod.col.ct.hit .p{color:#0b0b0c;text-shadow:none}
+.back{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;background:var(--acc);color:#0b0b0c;font-weight:700;white-space:nowrap;flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis}
 .grid{overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
 .search{grid-column:1/-1;display:flex;gap:8px}
 .search input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:inherit}
@@ -134,11 +139,9 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .mobbar{display:none}
 .home{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap;flex:none}.home:hover,.home:focus-visible{background:var(--acc);color:#0b0b0c;outline:none}
 :root[data-theme=light] .home,:root[data-theme=dark] .home,:root[data-theme=blue] .home{color:var(--ink);border-color:var(--line)}
-@media(max-width:1000px){.main{grid-template-columns:150px minmax(0,1fr) 300px}}
+@media(max-width:1000px){.main{grid-template-columns:280px minmax(0,1fr)}}
 @media(max-width:760px){
- .main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
- .cats{display:flex;overflow-x:auto;gap:6px;border-right:0;border-bottom:1px solid var(--line);padding:8px}
- .cat{width:auto;white-space:nowrap;margin:0;flex:none}
+ .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.main>.grid{grid-column:1}
  .order{display:none;position:fixed;inset:56px 0 80px;z-index:4}.order.show{display:flex}
  .mobbar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:3}
  .grid{padding-bottom:90px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
@@ -150,9 +153,6 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .who{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:999px;background:var(--bg);font-weight:600;font-size:14px;white-space:nowrap}
 .who i{font-style:normal;color:var(--mute);font-weight:500}
 .top .btn2 .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--acc);color:#0b0b0c;font-size:12px;line-height:20px;font-weight:700}
-.cat{display:flex;align-items:center;gap:0;border-left:4px solid transparent}
-.cat[style]{border-left-color:var(--cc)}
-.cat.on{background:var(--acc);color:#0b0b0c}
 .prod.off{opacity:.38;filter:grayscale(1);cursor:not-allowed}
 .prod .stp{font-size:12px;font-weight:700;background:rgba(0,0,0,.45);color:#fff;border-radius:8px;padding:2px 8px;align-self:flex-start}
 .tabs{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;border-bottom:1px solid var(--line);flex:none}
@@ -207,7 +207,7 @@ html.exe .home{display:none}
 @media(max-width:1100px){.top .logo{display:none}.top .btn2{padding:0 10px;font-size:14px}.top{gap:6px;padding:0 10px}}
 @media(max-width:900px){.top .pill.cloud{max-width:96px}.top .who{max-width:130px}.top .btn2{padding:0 8px;font-size:13px}}
 html.exe .top .logo{pointer-events:none}
-@media(max-width:1180px) and (min-width:1001px){.main{grid-template-columns:160px minmax(0,1fr) 320px}}
+
 @media(max-height:860px){.prod{min-height:108px}}
 @media(min-width:1700px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 @media print{@page{margin:0}html,body{background:#fff!important}body>*:not(#prt){display:none!important}
@@ -498,7 +498,7 @@ const wage=w=>{const u=staff().find(x=>x.n===w.n)||{role:'barista'},r=NPAY.wage(
 const payOn=()=>Object.values(S.pay.pos).some(p=>p.h||p.sh)||staff().some(x=>+x.rate>0);
 const shiftWork=()=>S.work.filter(w=>!w.out||(S.shift&&w.out>=(S.shift.t0||0)));
 const workTable=()=>{const ws=shiftWork();return `<table class="rows"><tr><td class="note">Сотрудник · приход</td><td class="note">Часы${payOn()?' · зарплата':''}</td></tr>${ws.map(w=>`<tr><td>${esc(w.n)} · ${tm(w.in)}${w.out?'–'+tm(w.out):' <span class="diff ok">работает</span>'}</td><td>${hm(hrs(w))}${payOn()?' · '+so(wage(w)):''}</td></tr>`).join('')||'<tr><td class="note">Пока никто не начал смену</td></tr>'}</table>`};
-let cat='Все',q='',showO=false;
+let cat='',q='',showO=false;
 const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
 
 /* ---- Stock: COYOTE model (modifier deducts) or classic (fixed tech card), switchable per business ---- */
@@ -528,6 +528,10 @@ const hits=()=>{const c={};S.sales.filter(s=>!s.refund).forEach(s=>(s.lines||[])
 /* ---- Views ---- */
 const cupSvg=c=>`<svg class="cup" viewBox="0 0 38 44" aria-hidden="true"><path d="M5 8h28l-3 33H8z" fill="${c}"/><path d="M3 4h32v5H3z" fill="#3a2a1e" opacity=".85"/><path d="M11 18h16" stroke="#fff" stroke-width="3" opacity=".7"/></svg>`;
 /* Product tile: COYOTE-style colour by category. A photo is shown whole (contain), never cropped like iiko. Stop-listed = grey. */
+/* A category as a big tile, same size and style as the product tiles (Poster/COYOTE). */
+function catTile(c){const ps=c==='★ Хиты'?hits():P.filter(p=>p.c===c),col=c==='★ Хиты'?'var(--acc)':catCol[c]||'#777',n=ps.length,cnt=`<span class="p">${n} ${n%10===1&&n%100!==11?'позиция':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'позиции':'позиций'}</span>`;
+ if(S.tiles==='pic'){const ph=ps.find(p=>p.img);return `<button class="prod ph ct" style="--tc:${col}" data-cat="${esc(c)}"><span class="im${ph?'':' no'}">${ph?`<img src="${esc(ph.img)}" alt="" loading="lazy">`:esc(c==='★ Хиты'?'★':c.split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span><span class="tx"><span class="n">${esc(c)}</span>${cnt}</span></button>`}
+ return `<button class="prod col ct${c==='★ Хиты'?' hit':''}" style="--tc:${col}" data-cat="${esc(c)}"><span class="n">${esc(c)}</span>${cnt}</button>`}
 function tile(p){const min=Math.min(...Object.values(p.pr)),more=Object.keys(p.pr).length>1,c=p.col||catCol[p.c],off=S.stop[p.id];
  const pr=`<span class="p">${off?'<span class="stp">Нет в наличии</span>':so(min)+(more?' +':'')}</span>`,dis=off?` aria-disabled="true"`:'';
  const pic=p.img?`<img src="${esc(p.img)}" alt="">`:cupSvg('rgba(255,255,255,.92)');
@@ -556,8 +560,9 @@ function render(){
  if(!S.user)return classic()?pinClassic():pinView();
  const u=me();$('#who').style.display='';$('#who').innerHTML=`${esc(u.n)} <i>${ROLE[u.role].l}</i>`;
  $('#view').onclick=null;
- const o=cur(),cats=['Все','★ Хиты',...new Set(P.map(p=>p.c))];
- const list=(cat==='★ Хиты'?hits():P.filter(p=>cat==='Все'||p.c===cat)).filter(p=>p.n.toLowerCase().includes(q.toLowerCase()));
+ const o=cur(),cats=[...(hits().length?['★ Хиты']:[]),...new Set(P.map(p=>p.c))];if(cat&&!cats.includes(cat))cat='';
+ const ql=q.trim().toLowerCase(),home=!cat&&!ql;
+ const list=home?[]:(ql?P:cat==='★ Хиты'?hits():P.filter(p=>p.c===cat)).filter(p=>p.n.toLowerCase().includes(ql));
  const s=o?sub(o):0,d=o?discAmt(o):0,t=s-d,count=o?o.lines.reduce((a,l)=>a+l.qty,0):0,bon=o?orderBonus(o):0;
  const tabs=`<div class="tabs" role="tablist" aria-label="Открытые заказы">${S.orders.map(x=>`<button class="tab ${x.id===S.cur?'on':''}" data-o="${x.id}" role="tab" aria-selected="${x.id===S.cur}">№${x.no}${x.name?' · '+esc(x.name):''}<small>${x.lines.length?so(total(x)):'пусто'}</small></button>`).join('')}<button class="tab add" id="newO">+ Новый</button></div>`;
  const body=!o?`<div class="lines"><p class="empty">Нажмите на товар: заказ создастся сам.<br>Несколько гостей сразу? «+ Новый» откроет ещё один заказ, переключайтесь вкладками.</p></div>`
@@ -570,9 +575,8 @@ function render(){
   <div class="acts"><button class="btn2" id="disc2">Скидка</button><button class="btn2" id="send" ${o.lines.some(l=>!l.sent)?'':'disabled'}>На бар</button><button class="btn2" id="delO">Удалить</button></div>
   <div class="qp"><button class="btn2" id="cashx" ${o.lines.length?'':'disabled'}>Наличные<br>без сдачи</button><button class="btn" id="pay" ${o.lines.length?'':'disabled'}>Оплата</button></div></div>`;
  $('#view').innerHTML=`<div class="main" style="height:100%">
-  <nav class="cats" aria-label="Категории">${cats.map(c=>`<button class="cat ${c===cat?'on':''}" data-cat="${esc(c)}"${catCol[c]?` style="--cc:${catCol[c]}"`:''}>${esc(c)}</button>`).join('')}</nav>
-  <section class="grid"><div class="search"><input id="q" placeholder="Поиск: латте, круассан…" value="${esc(q)}" aria-label="Поиск товара"></div>
-   ${list.map(tile).join('')||'<p class="empty">Ничего не найдено</p>'}
+  <section class="grid"><div class="search">${cat||ql?`<button class="back" data-cat="" aria-label="Назад к категориям">← ${ql?'Категории':esc(cat)}</button>`:''}<input id="q" placeholder="Поиск: латте, круассан…" value="${esc(q)}" aria-label="Поиск товара"></div>
+   ${home?cats.map(catTile).join(''):list.map(tile).join('')||'<p class="empty">Ничего не найдено</p>'}
   </section>
   <aside class="order ${showO?'show':''}" id="order">${tabs}${body}</aside>
  </div><div class="mobbar"><button class="btn" id="showOrder">${count?'Показать / скрыть заказ':'Заказ пуст'} · ${so(t)}</button></div>`;
@@ -1244,7 +1248,7 @@ $('#shade').addEventListener('click',e=>{if(e.target.id==='shade')cancel()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#shade').classList.contains('on'))cancel()});
 $('#view').addEventListener('click',e=>{
  if(!S.user)return;const b=e.target.closest('button');if(!b)return;const o=cur(),d=b.dataset;
- if(d.cat){cat=d.cat;render()}
+ if(d.cat!==undefined){cat=d.cat;if(!cat)q='';render();const g=$('.grid');if(g)g.scrollTop=0}
  else if(d.p)addProduct(P.find(p=>p.id===d.p));
  else if(d.o){S.cur=+d.o;save();render()}
  else if(b.id==='newO'){if(!S.shift)return openShift();if(o&&!o.lines.length)return toast('Этот заказ ещё пуст');newOrder();render()}
@@ -1275,7 +1279,7 @@ $('#cloudPill').onclick=()=>cloudSheet();
 async function pullMenu(manual){if(!window.NC||!NC.place)return;const r=await NC.menu();if(!r){if(manual)toast('Меню из офиса пока не опубликовано');return}
  if(CLOUDMENU&&CLOUDMENU.version===r.version&&CLOUDMENU.at===r.updated_at){if(manual)toast('Меню уже последнее');return}
  try{localStorage.setItem('nero-menu-cloud',JSON.stringify({version:r.version,at:r.updated_at,data:r.data}))}catch(e){}CLOUDMENU={version:r.version,at:r.updated_at,data:r.data};
- applyRules();if(applyMenu(r.data)){if(!applyOfficeBonus())P.forEach(p=>{if(p.pr.x!=null&&!COF.includes(p.c)&&!S.bonus[p.id])S.bonus[p.id]={on:true,pct:5}});cat='Все';save();render();toast('Меню обновлено из офиса · '+P.length+' позиций')}}
+ applyRules();if(applyMenu(r.data)){if(!applyOfficeBonus())P.forEach(p=>{if(p.pr.x!=null&&!COF.includes(p.c)&&!S.bonus[p.id])S.bonus[p.id]={on:true,pct:5}});cat='';save();render();toast('Меню обновлено из офиса · '+P.length+' позиций')}}
 setTimeout(pullMenu,3000);setInterval(pullMenu,300000);
 /* Expenses written in Wallet on a phone come through the cloud and join this kasa's shift and Z report. */
 async function pullRemoteExp(){if(!window.NC||!NC.place)return;const rows=await NC.remoteEvents('expense',S.remoteExpAt);if(!rows.length)return;
