@@ -117,12 +117,12 @@ function sample(n){
  return {sales,work};
 }
 function data(){
- const own={sales:S.sales.filter(s=>s.by===user&&s.ts>=m0),work:S.work.filter(w=>w.n===user&&w.in>=m0)};
+ const own={sales:S.sales.filter(s=>(s.by===user||s.team&&s.team[user]!=null)&&s.ts>=m0),work:S.work.filter(w=>w.n===user&&w.in>=m0)};
  demo=!REMOTE&&!(S.sales||[]).length&&!own.work.length;return demo?sample(user):own;
 }
 function days(d){
  const g={};d.work.forEach(w=>{const k=day(w.in);(g[k]=g[k]||{t:k,w:[],b:0,items:[]}).w.push(w)});
- d.sales.forEach(s=>{const k=day(s.ts);(g[k]=g[k]||{t:k,w:[],b:0,items:[]});g[k].b+=s.bonus||0;(s.bItems||[]).forEach(x=>g[k].items.push({...x,ts:s.ts}))});
+ d.sales.forEach(s=>{const k=day(s.ts);(g[k]=g[k]||{t:k,w:[],b:0,items:[]});const mine=s.by===user||!s.team;if(mine)g[k].b+=s.bonus||0;const tb=s.team&&s.team[user]||0;g[k].b+=tb;if(mine)(s.bItems||[]).forEach(x=>g[k].items.push({...x,ts:s.ts}));if(tb)g[k].items.push({n:'Стаканы (команда)',q:s.refund?-(s.cups||0):(s.cups||0),b:tb,ts:s.ts})});
  return Object.values(g).sort((a,b)=>b.t-a.t).map(x=>{const h=x.w.reduce((a,w)=>a+((w.out||now)-w.in)/3600000,0);
   const pay=!x.w.length?0:NPAY.wage(S.pay,STAFF.find(s=>s.n===user)||{},x.w,now).total;return {...x,h,pay}});
 }

@@ -121,7 +121,7 @@ function calc(){
  const st={};work.forEach(w=>{const k=w.n;st[k]=st[k]||{days:new Set(),h:0,pay:0,bon:0};const d=new Date(w.in);d.setHours(0,0,0,0);st[k].days.add(d.getTime());st[k].h+=((w.out||Date.now())-w.in)/3600000});
  /* Pay by position (kasa → Настройки → Оплата по должностям): hours × rate + per shift day + monthly part. */
  Object.entries(st).forEach(([n,v])=>{const u=S.staff.find(x=>x.n===n)||{role:'barista'};v.pay=NPAY.wage(S.pay,u,work.filter(w=>w.n===n)).total+NPAY.monthFix(S.pay,u)});
- sales.forEach(s=>{if(s.bonus){st[s.by]=st[s.by]||{days:new Set(),h:0,pay:0,bon:0};st[s.by].bon+=s.bonus}});
+ sales.forEach(s=>{const add=(n,v)=>{st[n]=st[n]||{days:new Set(),h:0,pay:0,bon:0};st[n].bon+=v};if(s.bonus)add(s.by,s.bonus);Object.entries(s.team||{}).forEach(([n,v])=>add(n,v))});
  const sal=Object.values(st).reduce((x,v)=>x+v.pay,0),bon=Object.values(st).reduce((x,v)=>x+v.bon,0);
  const cats={};exp.forEach(e=>cats[e.cat]=(cats[e.cat]||0)+e.amount);const ex=Object.values(cats).reduce((x,v)=>x+v,0);
  const fee=Math.round(NR.fee(RL,sales));

@@ -295,9 +295,9 @@ function menuDoc(){const br=D.branches[0]?.id;
  const priceOf=(p,size)=>{const r=p.prices.find(x=>x.br===br&&x.ch==='pos'&&(x.size||'')===(size||''));return r?+r.price:+p.price||0};
  const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&(p.prices.some(x=>x.ch==='pos')||p.price>0)).map(p=>({id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',mxik:p.mxik||'',
   sizes:p.sizes.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id)})),
-  bon:bonOf(p),
+  bon:bonOf(p),...(p.cup!=null&&p.cup!==''?{cup:+p.cup}:{}),
   groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||''}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
- return{v:1,at:new Date().toISOString(),prods,bonus:{v:1,syrup:bonSet().syrup},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{})}}
+ return{v:1,at:new Date().toISOString(),prods,bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{})}}
 async function publish(){const doc=menuDoc();if(!doc.prods.length)return toast('Нет блюд с ценой для кассы');
  if(!window.NC||!NC.place)return cloudLogin();
  const b=$('#pubBtn');b.disabled=true;b.textContent='Отправка…';
@@ -330,11 +330,15 @@ const match=x=>(!F.q||x.n.toLowerCase().includes(F.q.toLowerCase())||String(x.id
    Sent to the kasas with the menu («Отправить в кассы»); kasas show it read-only. */
 const COFRE=/коф|классик|холодн|эспрессо|латте|раф|капуч/i;
 const bonSet=()=>{D.settings.bonus=D.settings.bonus||{pct:5,syrup:{on:true,pct:5}};return D.settings.bonus};
+/* Team cup bonus, as Caffelito runs it in iiko: a fixed sum per sold cup by size (200/300/700/800 сум), shared equally among
+   the baristas on shift. A drink can have its own sum per cup (seasonal, batch brew 1000) or 0 = none. Goes to kasas with the menu. */
+const cupSet=()=>{const B=bonSet();B.cup=B.cup||{on:false,sz:{200:200,300:300,400:700,500:800},roles:['barista','senior']};return B.cup};
+const CRL={barista:'Бариста',senior:'Старший бариста',manager:'Управляющий'};
 /* Packs for sale (coffee beans, drip bags) are retail goods: 5% like snacks (user, 2026-12-14). */
 const RETAIL=/зёрн|зерн|дрип|drip/i;
 const bonDef=p=>!p.sizes.length&&(RETAIL.test(p.n)||!COFRE.test(catN(p.cat))&&!COFRE.test(p.n))&&!/вода|сок|кола|напит|лимонад|энергет/i.test(p.n);
 const bonOf=p=>p.bon?{on:!!p.bon.on,pct:+p.bon.pct}:{on:bonDef(p),pct:bonSet().pct};
-function bonusView(){const B=bonSet(),ro=!isHQ(),list=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&match(p));
+function bonusView(){const B=bonSet(),C=cupSet(),ro=!isHQ(),list=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&match(p));
  const byCat={};list.forEach(p=>{(byCat[catN(p.cat)||'Без категории']=byCat[catN(p.cat)||'Без категории']||[]).push(p)});
  const pr=p=>+(p.prices.find(x=>x.ch==='pos'&&!x.size)?.price??p.price)||0,on=list.filter(p=>bonOf(p).on).length;
  $('#main').innerHTML=`<h1 class="h">Бонус за продажи</h1><p class="sub">Продавец получает процент с каждого проданного снека, а также с пачек кофе в зёрнах и дрип-кофе. Кофейные напитки не входят. Бонус виден сотруднику каждый день в Nero Wallet, в X- и Z-отчёте кассы и выплачивается в конце месяца вместе с зарплатой. Правило общее для всех касс сети: после изменений нажмите «Отправить в кассы».</p>
@@ -342,14 +346,20 @@ function bonusView(){const B=bonSet(),ro=!isHQ(),list=D.prods.filter(p=>!p.del&&
  <div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><div style="flex:1"><b>Процент по сети</b><span class="note">Для всех снеков, где процент не задан отдельно. Сейчас с бонусом: ${on} из ${list.length}.</span></div>
   <input id="bpct" inputmode="decimal" value="${B.pct}" style="width:70px" aria-label="Процент по сети" ${ro?'disabled':''}> %${ro?'':' <button class="btn2" data-act="bAll">Все снеки по сети</button>'}</div>
   <div class="sw"><label style="flex:1;cursor:pointer"><input type="checkbox" id="bsyr" ${B.syrup.on?'checked':''} ${ro?'disabled':''}> <b>Платный сироп в кофе</b><span class="note">Сироп продаётся сверху к кофе: бонус с цены сиропа, не с кофе.</span></label><input id="bsyp" inputmode="decimal" value="${B.syrup.pct}" style="width:70px" aria-label="Процент с сиропа" ${ro?'disabled':''}> %</div></div>
+ <div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><label style="flex:1;cursor:pointer"><input type="checkbox" id="cupOn" ${C.on?'checked':''} ${ro?'disabled':''}> <b>Командный бонус за стаканы</b><span class="note">Фиксированная сумма за каждый проданный стакан по размеру. Делится поровну между сотрудниками на смене выбранных должностей (как «Стаканы 200/300/400/500 мл» в iiko). У напитка можно задать свою сумму за стакан ниже (сезонное меню, батч брю) или 0.</span></label></div>
+  ${C.on?`<div class="sw" style="flex-wrap:wrap;gap:10px">${[200,300,400,500].map(ml=>`<label class="note" style="color:var(--ink)">${ml} мл <input data-cz="${ml}" inputmode="numeric" value="${C.sz[ml]||0}" style="width:90px" aria-label="${ml} мл, сум за стакан" ${ro?'disabled':''}> сум</label>`).join('')}</div>
+  <div class="sw" style="flex-wrap:wrap;gap:14px"><span class="note" style="color:var(--ink)">Кто получает:</span>${Object.keys(CRL).map(k=>`<label style="cursor:pointer"><input type="checkbox" data-cr="${k}" ${C.roles.includes(k)?'checked':''} ${ro?'disabled':''}> ${CRL[k]}</label>`).join('')}</div>`:''}</div>
  ${filterBar('dish','Поиск товара')}
  ${Object.entries(byCat).map(([c,ps])=>`<div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><b class="h" style="font-size:18px;flex:1">${esc(c)}</b>${ro?'':`<button class="lnk" data-act="bCat" data-c="${esc(c)}" data-on="1">Всем вкл.</button> <button class="lnk" data-act="bCat" data-c="${esc(c)}" data-on="0">Всем выкл.</button>`}</div>
   ${ps.map(p=>{const b=bonOf(p),base=pr(p);return `<div class="sw"><label style="flex:1;cursor:pointer;color:var(--ink)"><input type="checkbox" data-bon="${p.id}" ${b.on?'checked':''} ${ro?'disabled':''}> ${esc(p.n)} <span class="u">${p.sizes.length?'напиток с размерами':base?base.toLocaleString('ru-RU')+' сум':''}</span>${p.bon?' <span class="tag">своё</span>':''}</label>
-   ${b.on?`<span class="note">${!p.sizes.length&&base?'+'+Math.round(base*b.pct/100).toLocaleString('ru-RU')+' сум с шт.':''}</span><input data-bp="${p.id}" inputmode="decimal" value="${b.pct}" style="width:62px" aria-label="${esc(p.n)} процент" ${ro?'disabled':''}> %`:''}</div>`}).join('')}</div>`).join('')||'<p class="empty">Ничего не найдено</p>'}`;
+   ${b.on?`<span class="note">${!p.sizes.length&&base?'+'+Math.round(base*b.pct/100).toLocaleString('ru-RU')+' сум с шт.':''}</span><input data-bp="${p.id}" inputmode="decimal" value="${b.pct}" style="width:62px" aria-label="${esc(p.n)} процент" ${ro?'disabled':''}> %`:''}${C.on&&p.sizes.length?`<span class="note" style="margin-left:10px">за стакан</span><input data-cup="${p.id}" inputmode="numeric" value="${p.cup??''}" placeholder="по размеру" style="width:100px" aria-label="${esc(p.n)} сум за стакан" ${ro?'disabled':''}>`:''}</div>`}).join('')}</div>`).join('')||'<p class="empty">Ничего не найдено</p>'}`;
  bindFilter(bonusView);
  const num=v=>Math.max(0,Math.min(100,+String(v).replace(',','.')||0));
  $('#main').onchange=e=>{if(ro)return;const t=e.target,p=t.dataset.bon?prodBy(t.dataset.bon):t.dataset.bp?prodBy(t.dataset.bp):null;
-  if(t.id==='bpct')B.pct=num(t.value);else if(t.id==='bsyr')B.syrup.on=t.checked;else if(t.id==='bsyp')B.syrup.pct=num(t.value);
+  if(t.id==='cupOn')C.on=t.checked;else if(t.dataset.cz)C.sz[t.dataset.cz]=Math.max(0,+String(t.value).replace(/\s/g,'')||0);
+  else if(t.dataset.cr)C.roles=t.checked?[...new Set([...C.roles,t.dataset.cr])]:C.roles.filter(x=>x!==t.dataset.cr);
+  else if(t.dataset.cup){const q=prodBy(t.dataset.cup),v=String(t.value).trim();if(v==='')delete q.cup;else q.cup=Math.max(0,+v.replace(/\s/g,'')||0)}
+  else if(t.id==='bpct')B.pct=num(t.value);else if(t.id==='bsyr')B.syrup.on=t.checked;else if(t.id==='bsyp')B.syrup.pct=num(t.value);
   else if(p&&t.dataset.bon)p.bon={on:t.checked,pct:bonOf(p).pct};else if(p)p.bon={on:true,pct:num(t.value)};else return;
   save();bonusView();toast('Сохранено. Нажмите «Отправить в кассы», чтобы кассы получили изменения')};
  $('#main').onclick=e=>{const b=e.target.closest('[data-act]');if(!b||ro)return;

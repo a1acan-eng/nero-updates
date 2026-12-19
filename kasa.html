@@ -31,6 +31,7 @@
 .brow .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .srow{display:grid;grid-template-columns:minmax(0,2fr) minmax(70px,1fr) minmax(90px,1.2fr) minmax(0,1.5fr) 44px;gap:10px;align-items:end;margin:10px 0}.srow label{display:block;font-size:12px;color:var(--mut,#8a8b86);margin-bottom:4px}.srow input,.srow select{width:100%;height:44px;box-sizing:border-box}
 .brow .fl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px;gap:10px;margin-top:8px}
+.grp>.fl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}.grp>.fl label{font-size:13px;color:var(--mute)}.grp>.fl input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 17px Inter,sans-serif;padding:0 10px;text-align:right}
 .brow label{font-size:12px;color:var(--mute);font-weight:600;letter-spacing:0}
 .brow input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 18px Inter,sans-serif;padding:0 12px;text-align:right}
 .del{height:48px;border-radius:12px;background:rgba(255,59,48,.14);color:var(--bad);align-self:end}
@@ -403,7 +404,7 @@ function applyMenu(doc){if(!doc||!Array.isArray(doc.prods)||!doc.prods.length)re
    NG[k]=NG[k]||{n:x.n,req:x.min>0?1:0,max:x.max||1,opts:(x.opts||[]).map((o,j)=>({id:'o'+j,n:o.n,p:+o.p||0,def:!!o.def,mxik:o.mxik||'',r:optR(k,o.n)}))};
    NG[k].opts.sort((a,b)=>b.def-a.def);g.push(k)});
   const pr={};(d.sizes&&d.sizes.length?d.sizes:[{code:'',vol:0}]).forEach((z,i)=>{const k=!d.sizes||!d.sizes.length?'x':z.vol&&z.vol<=100?'xs':z.vol&&z.vol<=200?'d':z.vol&&z.vol<=300?'s':z.vol&&z.vol<=400?'m':z.vol?'l':['s','m','l'][i]||'l';if(pr[k]==null)pr[k]=+(z.price??d.price)||0});
-  NP.push({id:'c'+(d.id||pi),n:d.n,c:d.c||'Меню',mxik:d.mxik||'',pr,g,img:d.photo||'',r:pr.x!=null?()=>[]:cupR})});
+  NP.push({id:'c'+(d.id||pi),n:d.n,c:d.c||'Меню',mxik:d.mxik||'',pr,g,img:d.photo||'',cup:d.cup==null||d.cup===''?null:+d.cup,r:pr.x!=null?()=>[]:cupR})});
  P.length=0;P.push(...NP);Object.keys(GR).forEach(k=>delete GR[k]);Object.assign(GR,NG);
  [...new Set(NP.map(p=>p.c))].forEach((c,i)=>{if(!catCol[c])catCol[c]=PAL[i%PAL.length]});
  COF.length=0;COF.push(...new Set(NP.filter(p=>/коф|классик|холодн|эспрессо|латте/i.test(p.c)).map(p=>p.c)));return true}
@@ -445,6 +446,20 @@ let OFFICEBON=null;
 function applyOfficeBonus(){const d=CLOUDMENU&&CLOUDMENU.data;OFFICEBON=null;if(!d||!d.bonus)return false;
  const B={};d.prods.forEach((x,pi)=>{if(x.bon)B['c'+(x.id||pi)]={on:!!x.bon.on,pct:+x.bon.pct||0}});
  B.syrup={on:!!(d.bonus.syrup&&d.bonus.syrup.on),pct:+(d.bonus.syrup&&d.bonus.syrup.pct)||0};OFFICEBON=d.bonus;S.bonus=B;return true}
+/* Team cup bonus (iiko «Стаканы 200/300/400/500 мл» programs): a fixed sum per sold cup by size, shared equally among the
+   staff on shift whose position takes part (by default: бариста + старший; управляющий not). A product can have its own
+   sum per cup (seasonal menu, batch brew 1000) or 0 = none. Office rule wins; without office the kasa setting is used. */
+const CUPDEF={on:false,sz:{200:200,300:300,400:700,500:800},roles:['barista','senior']};
+const cupCfg=()=>{const c=OFFICEBON&&OFFICEBON.cup?OFFICEBON.cup:S.cupb||CUPDEF;return {...CUPDEF,...c,sz:{...CUPDEF.sz,...(c.sz||{})},roles:c.roles||CUPDEF.roles}};
+function cupAmt(p,size){const c=cupCfg();if(!c.on||!p)return 0;if(p.cup!=null)return +p.cup||0;if(size==='x'||!SZ[size])return 0;return +c.sz[SZ[size].ml]||0}
+const teamBonus=o=>o.lines.reduce((a,l)=>a+cupAmt(P.find(x=>x.id===l.pid),l.size)*l.qty,0);
+const teamCups=o=>o.lines.reduce((a,l)=>a+(cupAmt(P.find(x=>x.id===l.pid),l.size)?l.qty:0),0);
+/* Who shares it right now: on-shift staff with a taking-part position; nobody fits → the seller. */
+function teamSplit(total,seller){if(!total)return null;const c=cupCfg();let who=onShift().filter(n=>c.roles.includes(roleOf(n)));if(!who.length)who=[seller];
+ const each=Math.floor(total/who.length/10)*10,m={};who.forEach((n,i)=>m[n]=each+(i===0?total-each*who.length:0));return m}
+/* Everyone's bonus from one sale: personal (snacks %, syrup, position %) to the seller + the shared cup bonus. */
+function bonusOf(s){const m={};if(s.bonus)m[s.by]=(m[s.by]||0)+s.bonus;Object.entries(s.team||{}).forEach(([n,v])=>m[n]=(m[n]||0)+v);return m}
+const addBon=(acc,s)=>{Object.entries(bonusOf(s)).forEach(([n,v])=>acc[n]=(acc[n]||0)+v);return acc};
 if(!applyOfficeBonus()&&CLOUDMENU)P.forEach(p=>{if(p.pr.x!=null&&!COF.includes(p.c)&&!S.bonus[p.id])S.bonus[p.id]={on:true,pct:5}});
 /* Photos uploaded in Caffelito Офис (back office) show on kasa tiles in «С фото» mode, matched by name. */
 try{const bo=JSON.parse(localStorage.getItem('nero-bo-menu')||'null');(bo?.prods||[]).forEach(x=>{if(!x.photo||x.del)return;const p=P.find(y=>y.n.toLowerCase()===String(x.n).trim().toLowerCase());if(p)p.img=x.photo})}catch(e){}
@@ -459,7 +474,7 @@ const cloudSync=()=>{if(!window.NC)return;const C=S.cloudN=S.cloudN||{};
  /* Summary for phones: this month only, slim sales. */
  const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const t0=m0.getTime()-86400000*31;
  NC.wallet({v:1,at:Date.now(),branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,staff:staff().map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l,rk:x.role,rate:+x.rate||0})),
-  work:S.work.filter(w=>w.in>=t0),expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)})),
+  work:S.work.filter(w=>w.in>=t0),expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,team:x.team||null,cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)})),
   rules:RULES,hang:NR.hanging(RULES,S.shift),shifts:S.shifts.slice(-40),susp:S.audit.filter(a=>a.ts>=t0&&NR.suspicious(a)).slice(-80),
   supply:window.NS?(()=>{const D=NS.load();return{v:1,deadline:D.deadline,no:D.no,branches:D.branches,items:D.items,orders:D.orders.filter(o=>o.br===BRANCH).sort((a,b)=>b.ts-a.ts).slice(0,12)}})():null})};
 const save=()=>{try{pullExp();cloudSync();localStorage.setItem('cfl-pos',JSON.stringify(S))}catch(e){}};
@@ -563,7 +578,7 @@ function render(){
  const o=cur(),cats=[...(hits().length?['★ Хиты']:[]),...new Set(P.map(p=>p.c))];if(cat&&!cats.includes(cat))cat='';
  const ql=q.trim().toLowerCase(),home=!cat&&!ql;
  const list=home?[]:(ql?P:cat==='★ Хиты'?hits():P.filter(p=>p.c===cat)).filter(p=>p.n.toLowerCase().includes(ql));
- const s=o?sub(o):0,d=o?discAmt(o):0,t=s-d,count=o?o.lines.reduce((a,l)=>a+l.qty,0):0,bon=o?orderBonus(o):0;
+ const s=o?sub(o):0,d=o?discAmt(o):0,t=s-d,count=o?o.lines.reduce((a,l)=>a+l.qty,0):0,bon=o?orderBonus(o):0,tb=o?teamBonus(o):0,tc=o?teamCups(o):0,tn=tb?Object.keys(teamSplit(tb,sellerOf(o))).length:0;
  const tabs=`<div class="tabs" role="tablist" aria-label="Открытые заказы">${S.orders.map(x=>`<button class="tab ${x.id===S.cur?'on':''}" data-o="${x.id}" role="tab" aria-selected="${x.id===S.cur}">№${x.no}${x.name?' · '+esc(x.name):''}<small>${x.lines.length?so(total(x)):'пусто'}</small></button>`).join('')}<button class="tab add" id="newO">+ Новый</button></div>`;
  const body=!o?`<div class="lines"><p class="empty">Нажмите на товар: заказ создастся сам.<br>Несколько гостей сразу? «+ Новый» откроет ещё один заказ, переключайтесь вкладками.</p></div>`
  :`<div class="oh2"><div class="seg">${['С собой','В зале'].map(x=>`<button class="${o.type===x?'on':''}" data-type="${x}">${x}</button>`).join('')}</div><input id="oname" placeholder="Имя гостя или стол" value="${esc(o.name)}" aria-label="Имя гостя или стол"></div>
@@ -571,6 +586,7 @@ function render(){
   <div class="foot"><div class="tot"><span>${count} шт.</span><span>${so(s)}</span></div>
   ${o.disc?`<div class="tot"><button class="lnk" id="disc">${esc(discLabel(o.disc))}</button><span class="dsc">−${so(d)}</span></div>`:''}
   ${bon?`<div class="tot">${onShift().length>1?`<button class="lnk" id="seller" title="Нажмите, чтобы выбрать, кто продал">Бонус: ${esc(sellerOf(o))} ▾</button>`:`<span>Бонус ${esc(sellerOf(o))}</span>`}<span class="bon">+${so(bon)}</span></div>`:''}
+  ${tb?`<div class="tot"><span title="Командный бонус за стаканы: делится поровну между сотрудниками на смене">Стаканы ${tc} шт. · команде${tn>1?' ('+tn+')':''}</span><span class="bon">+${so(tb)}</span></div>`:''}
   <div class="tot big"><span>Итого</span><span>${so(t)}</span></div>
   <div class="acts"><button class="btn2" id="disc2">Скидка</button><button class="btn2" id="send" ${o.lines.some(l=>!l.sent)?'':'disabled'}>На бар</button><button class="btn2" id="delO">Удалить</button></div>
   <div class="qp"><button class="btn2" id="cashx" ${o.lines.length?'':'disabled'}>Наличные<br>без сдачи</button><button class="btn" id="pay" ${o.lines.length?'':'disabled'}>Оплата</button></div></div>`;
@@ -707,7 +723,7 @@ function finishPay(o,parts,change){
  const t=total(o),d=discAmt(o),used=useStock(o.lines),sh=disShare(o),b=orderBonus(o),seller=sellerOf(o),ms=[...new Set(parts.map(p=>p.m))];
  const sale={ts:Date.now(),no:o.no,at:tm(Date.now()),total:t,sub:sub(o),disc:o.disc?{n:o.disc.n,pct:o.disc.pct,a:d,ok:o.disc.ok}:null,m:ms.length>1?'Смешанная':ms[0],parts:parts.map(p=>({...p})),change,type:o.type,name:o.name,
   items:o.lines.map(l=>`${l.qty}× ${l.name}${l.desc?' ('+l.desc+')':''}`),by:seller,cashier:S.user,shift:S.shift?.id,
-  lines:o.lines.map(l=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,q:l.qty,p:l.price})),bonus:b,bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
+  lines:o.lines.map(l=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,q:l.qty,p:l.price})),bonus:b,team:teamSplit(teamBonus(o),seller),cups:teamCups(o),bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
   bItems:o.lines.filter(l=>lineBonus(l,seller)).map(l=>({n:COF.includes(P.find(x=>x.id===l.pid)?.c)&&!S.bonus[l.pid]?.on&&!NPAY.salesPct(S.pay,roleOf(seller),P.find(x=>x.id===l.pid)?.c)?l.name+' · сироп':l.name,q:l.qty,b:Math.round(lineBonus(l,seller)*sh)}))};
  S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;save();receipt(sale,used)}
 function receipt(s,used){reset();
@@ -738,7 +754,7 @@ const sumTable=(x,sh)=>`<table class="rows"><tr><td>Чеков</td><td>${x.sales
  ${[...new Set([...PAY,...Object.keys(x.by)])].filter(p=>x.by[p]!==undefined).map(p=>`<tr><td>${p}${x.rby[p]?` <span class="note">(возврат ${so(x.rby[p])})</span>`:''}</td><td>${so(x.by[p])}</td></tr>`).join('')}${x.fee?`<tr><td>Комиссия платёжных систем <span class="note">(${Object.entries(x.feeBy).map(([m,v])=>esc(m)+' '+so(v)).join(', ')})</span></td><td class="neg">−${so(x.fee)}</td></tr><tr><td>Выручка за вычетом комиссии</td><td>${so(x.net-x.fee)}</td></tr>`:''}</table>
  <div class="sec">Наличные в кассе</div><table class="rows"><tr><td>Начальная сумма</td><td>${so(sh.cash)}</td></tr><tr><td>+ Наличные продажи (за вычетом возвратов)</td><td>${so(x.by['Наличные']||0)}</td></tr><tr><td>+ Внесения</td><td>${so(x.ins)}</td></tr><tr><td>− Изъятия</td><td>${so(x.outs)}</td></tr><tr><td>− Расходы из кассы</td><td>${so(x.exps)}</td></tr>${S.expenses.filter(e=>e.shift===sh.id).map(e=>`<tr><td class="note">&nbsp;&nbsp;· ${esc(e.cat)}${e.note?' · '+esc(e.note):''} (${esc(e.by)}, ${e.from==='wallet'?'из Wallet':'на кассе'})</td><td class="note">${so(e.amount)}</td></tr>`).join('')}<tr><td><b>Должно быть</b></td><td><b>${so(x.cashExp)}</b></td></tr></table>
  <div class="sec">Контроль</div><table class="rows"><tr><td>Удалено до бара</td><td>${x.delU.length}${x.delU.length?' · '+so(x.delU.reduce((a,e)=>a+(e.sum||0),0)):''}</td></tr><tr><td>Удалено с бара (с причиной)</td><td class="${x.delS.length?'neg':''}">${x.delS.length}${x.delS.length?' · '+so(x.delS.reduce((a,e)=>a+(e.sum||0),0)):''}</td></tr><tr><td>Ручных скидок</td><td>${x.discN}</td></tr><tr><td>Ящик открывали без продажи</td><td>${x.drawer}</td></tr><tr><td>Открытых заказов</td><td>${S.orders.filter(o=>o.lines.length).length}</td></tr></table>`;
-const bonusTable=ss=>{const b={};ss.forEach(s=>{if(s.bonus)b[s.by]=(b[s.by]||0)+s.bonus});const e=Object.entries(b).filter(([,v])=>v);
+const bonusTable=ss=>{const b=ss.reduce(addBon,{});const e=Object.entries(b).filter(([,v])=>v);
  return `<table class="rows">${e.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="bon">+${so(v)}</td></tr>`).join('')||'<tr><td class="note">В этой смене продаж с бонусом нет</td></tr>'}</table>`};
 function xSheet(ok){if(!S.shift)return toast('Смена закрыта');if(!ok&&!can(me(),'xrep'))return need('xrep',null,'X-отчёт',()=>xSheet(true));const x=summ(S.shift);log('x');save();reset();
  $('#sheet').innerHTML=`<h3>X-отчёт · смена №${S.shift.id}</h3><p class="note">${esc(S.shift.by)} · открыта ${esc(S.shift.at)} · сейчас ${tm(Date.now())}. Смена остаётся открытой.</p>${sumTable(x,S.shift)}
@@ -820,7 +836,7 @@ function reportSheet(){
     `Наличные: ${so(cash)}`,`Терминал: ${so(term)}`,`QR: ${so(qr)}`,...(oth?[`Другие: ${so(oth)}`]:[]),...(x.fee?[`Комиссия платёжных систем: −${so(x.fee)}`]:[]),`Скидки: −${so(x.disc)}`,`Возвраты (${x.rf.length}): −${so(x.rfSum)}`,`Выручка: ${so(x.net)} (${x.sales.length} чеков)`,'',
     'РАСХОДЫ',...kexp.map(e=>`${e.cat}${e.note?' · '+e.note:''} (${e.by}): ${so(e.amount)}`),...R.exp.filter(e=>+e.a).map(e=>`${e.d||'—'}: ${so(+e.a)}`),`Итого расходов: ${so(x.exps+extra)}`,'',
     'КОНТРОЛЬ',`Удалено до бара: ${x.delU.length}`,`Удалено с бара: ${x.delS.length}`,...x.delS.map(a=>`  ${a.item||'заказ №'+a.order}: ${a.reason}${a.comment?' · '+a.comment:''}${a.ok?' · подтвердил '+a.ok:''}`),`Внесения: ${so(x.ins)} · Изъятия: ${so(x.outs)} · Ящик без продажи: ${x.drawer}`,'',
-    'БОНУС ЗА ПРОДАЖИ',...Object.entries(x.ss.reduce((b,s)=>{if(s.bonus)b[s.by]=(b[s.by]||0)+s.bonus;return b},{})).map(([n,v])=>`${n}: +${so(v)}`),'',
+    'БОНУС ЗА ПРОДАЖИ',...Object.entries(x.ss.reduce(addBon,{})).filter(([,v])=>v).map(([n,v])=>`${n}: +${so(v)}`),'',
     'РАБОЧЕЕ ВРЕМЯ',...shiftWork().map(w=>`${w.n}: ${tm(w.in)}–${tm(w.out||Date.now())} · ${hm(hrs(w))}${payOn()?' · '+so(wage(w)):''}`),`Зарплата: ${so(+R.salary||0)}`,`Должно быть наличных: ${so(should)}`,`Посчитано: ${R.counted===''?'—':so(+R.counted)}`,`Оставлено в кассе: ${so(+R.leave||0)}`];
    const txt=L.join('\n');S.reports=S.reports||[];S.reports.push({id:sh.id,txt});log('z',{sum:x.net});
    const cnt=R.counted===''?null:+R.counted,diff=cnt===null?null:cnt-should;
@@ -915,7 +931,7 @@ function refundSheet(s){
   else if(d.m){m=d.m;draw()}else if(d.r){r=d.r;draw()}else if(b.id==='bk2'){back=!back;draw()}else if(b.id==='cx')checkView(s)
   else if(b.id==='go'&&ok())need('refund',null,`Возврат по чеку №${s.no}`,okBy=>{const a=amt(),bon=Math.round((s.bonus||0)*a/s.total);
    const rl=lines.map((l,i)=>({...l,q:q[i]})).filter(l=>l.q);
-   S.sales.push({ts:Date.now(),no:s.no,refundOf:s.no,refund:true,at:tm(Date.now()),total:-a,m,parts:[{m,a:-a}],items:rl.map(l=>`${l.q}× ${l.n}`),lines:rl,by:s.by,doneBy:S.user,shift:S.shift.id,bonus:-bon,reason:r,comment:c,ok:okBy});
+   S.sales.push({ts:Date.now(),no:s.no,refundOf:s.no,refund:true,at:tm(Date.now()),total:-a,m,parts:[{m,a:-a}],items:rl.map(l=>`${l.q}× ${l.n}`),lines:rl,by:s.by,doneBy:S.user,shift:S.shift.id,bonus:-bon,team:s.team?Object.fromEntries(Object.entries(s.team).map(([n,v])=>[n,-Math.round(v*a/s.total)])):null,reason:r,comment:c,ok:okBy});
    s.ref=(s.ref||0)+a;lines.forEach((l,i)=>{if(q[i])s.refQ[i]=(s.refQ[i]||0)+q[i]});
    if(back)useStock(rl,-1);log('refund',{order:s.no,sum:a,items:rl.map(l=>`${l.q}× ${l.n}`),reason:r,comment:c,ok:okBy});save();toast(`Возврат ${so(a)} проведён`);checkView(s)})};
 }
@@ -1079,32 +1095,43 @@ function bonusSheet(){if(OFFICEBON)return bonusView();
   $('#sheet').innerHTML=`<h3>Товары с бонусом</h3><p class="note">Настройка заведения. Начисляется продавцу, каждый день видно в Nero Wallet, выплачивается в конце месяца. Кофе в бонус добавить нельзя.</p>
   ${ids.map(id=>{const c=S.bonus[id],base=bBase(id);return `<div class="brow"><div class="hd"><div><b>${esc(bName(id))}</b><div class="note">бонус ${c.pct}% · ${so(base*c.pct/100)} с единицы</div></div><button class="sw ${c.on?'on':''}" data-on="${id}" role="switch" aria-checked="${c.on}" aria-label="${esc(bName(id))} бонус"></button></div>
    <div class="fl"><div><label for="pr_${id}">Цена</label><input id="pr_${id}" data-pr="${id}" inputmode="numeric" value="${base}" ${id==='syrup'?'disabled':''}></div><div><label for="pc_${id}">Бонус, %</label><input id="pc_${id}" data-pc="${id}" inputmode="decimal" value="${c.pct}"></div><button class="del" data-del="${id}" aria-label="${esc(bName(id))} удалить">✕</button></div></div>`}).join('')}
+  ${cupBlock(false)}
   ${free.length||!ids.includes('syrup')?`<div class="grp"><h4>Добавить</h4><div class="opts">${free.map(p=>`<button class="opt" data-add="${p.id}">+ ${esc(p.n)}</button>`).join('')}${ids.includes('syrup')?'':'<button class="opt" data-add="syrup">+ Добавка сиропа</button>'}</div></div>`:''}
   <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn" id="cx">Готово</button></div>`};
  reset();draw();open();
- $('#sheet').onchange=e=>{const t=e.target;if(t.dataset.pc){S.bonus[t.dataset.pc].pct=Math.max(0,Math.min(100,+String(t.value).replace(',','.')||0));save();draw()}
+ $('#sheet').onchange=e=>{if(cupEdit(e,draw))return;const t=e.target;if(t.dataset.pc){S.bonus[t.dataset.pc].pct=Math.max(0,Math.min(100,+String(t.value).replace(',','.')||0));save();draw()}
   if(t.dataset.pr){const v=+t.value||0,p=P.find(x=>x.id===t.dataset.pr);if(p&&v){p.pr.x=v;S.price[p.id]=v;save();draw();render()}}};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(cupClick(b,draw))return;
   if(b.dataset.on){const c=S.bonus[b.dataset.on];c.on=!c.on;save();draw()}
   else if(b.dataset.del){delete S.bonus[b.dataset.del];save();draw();toast('Убрано из бонуса')}
   else if(b.dataset.add){S.bonus[b.dataset.add]={on:true,pct:5};save();draw()}
   else if(b.id==='bk')setSheet();else if(b.id==='cx'){close();render()}};
 }
+/* Team cup bonus block: editable in the kasa when there is no office rule, read-only otherwise. */
+const RLBL={barista:'Бариста',senior:'Старший бариста',manager:'Управляющий'};
+function cupBlock(ro){const c=cupCfg();return `<div class="grp"><h4>Командный бонус за стаканы</h4>
+ <div class="tog"><div><b>Платить за каждый проданный стакан</b><div class="note">Сумма за стакан по размеру, делится поровну между сотрудниками на смене (как «Стаканы 200/300/400/500 мл» в iiko).</div></div>${ro?`<b>${c.on?'включено':'выключено'}</b>`:`<button class="sw ${c.on?'on':''}" id="cupOn" role="switch" aria-checked="${c.on}" aria-label="Командный бонус за стаканы"></button>`}</div>
+ ${c.on?`<div class="fl">${[200,300,400,500].map(ml=>`<div><label for="cz${ml}">${ml} мл, сум</label><input id="cz${ml}" data-cz="${ml}" inputmode="numeric" value="${c.sz[ml]||0}" ${ro?'disabled':''}></div>`).join('')}</div>
+ <div class="note" style="margin-top:8px">Кто получает:</div><div class="opts">${Object.keys(RLBL).map(k=>`<button class="opt ${c.roles.includes(k)?'on':''}" data-cr="${k}" ${ro?'disabled':''}>${RLBL[k]}</button>`).join('')}</div>`:''}</div>`}
+function cupEdit(e,redraw){const t=e.target;if(t.dataset&&t.dataset.cz!=null){const c=S.cupb=cupCfg();c.sz[t.dataset.cz]=Math.max(0,+String(t.value).replace(/\s/g,'')||0);save();redraw();render();return true}return false}
+function cupClick(b,redraw){if(b.id==='cupOn'){const c=S.cupb=cupCfg();c.on=!c.on;save();redraw();render();return true}
+ if(b.dataset.cr){const c=S.cupb=cupCfg(),k=b.dataset.cr;c.roles=c.roles.includes(k)?c.roles.filter(x=>x!==k):[...c.roles,k];save();redraw();render();return true}return false}
 /* Office rules the bonus: the kasa shows the list read-only. */
 function bonusView(){reset();const ids=Object.keys(S.bonus).filter(id=>S.bonus[id].on&&(id==='syrup'||P.some(p=>p.id===id)));
  $('#sheet').innerHTML=`<h3>Товары с бонусом</h3><p class="note">Правило задаёт офис Caffelito (Офис → Персонал → Бонус за продажи) и присылает вместе с меню. В кассе его изменить нельзя.</p>
- <table class="rows">${ids.map(id=>`<tr><td>${esc(bName(id))}</td><td class="bon">${S.bonus[id].pct}%${id==='syrup'?'':' · '+so(bBase(id)*S.bonus[id].pct/100)}</td></tr>`).join('')||'<tr><td class="note">Бонус выключен</td></tr>'}</table>
+ <table class="rows">${ids.map(id=>`<tr><td>${esc(bName(id))}</td><td class="bon">${S.bonus[id].pct}%${id==='syrup'?'':' · '+so(bBase(id)*S.bonus[id].pct/100)}</td></tr>`).join('')||'<tr><td class="note">Бонус выключен</td></tr>'}</table>${cupBlock(true)}
  <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn" id="cx">Готово</button></div>`;open();
  $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='bk')setSheet();if(id==='cx')close()}}
 /* Month bonus for payout: per person, from sales minus refunds. Printable. */
 function bonusMonth(off=0){reset();const d=new Date();d.setDate(1);d.setHours(0,0,0,0);d.setMonth(d.getMonth()+off);const t0=d.getTime(),e=new Date(d);e.setMonth(e.getMonth()+1);const t1=e.getTime();
  const day0=new Date();day0.setHours(0,0,0,0);const M=d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
- const ss=S.sales.filter(s=>s.ts>=t0&&s.ts<t1&&s.bonus),P2={};ss.forEach(s=>{const r=P2[s.by]=P2[s.by]||{m:0,t:0,q:0};r.m+=s.bonus;if(s.ts>=day0.getTime())r.t+=s.bonus;(s.bItems||[]).forEach(i=>r.q+=s.refund?-i.q:i.q)});
+ const ss=S.sales.filter(s=>s.ts>=t0&&s.ts<t1&&(s.bonus||s.team)),P2={};ss.forEach(s=>{const sg=s.refund?-1:1;Object.entries(bonusOf(s)).forEach(([n,v])=>{const r=P2[n]=P2[n]||{m:0,t:0,q:0,c:0};r.m+=v;if(s.ts>=day0.getTime())r.t+=v;if(s.team&&s.team[n]!=null)r.c+=sg*(s.cups||0)});const r=P2[s.by];if(r)(s.bItems||[]).forEach(i=>r.q+=sg*i.q)});
  const rows=Object.entries(P2).filter(([,v])=>v.m).sort((a,b)=>b[1].m-a[1].m),tot=rows.reduce((a,[,v])=>a+v.m,0);
- const txt=[`БОНУС ЗА ПРОДАЖИ · ${M.toUpperCase()}`,BRANCH,'',...rows.map(([n,v])=>`${n}: ${so(v.m)} (${v.q} шт.)`),'',`ИТОГО К ВЫПЛАТЕ: ${so(tot)}`].join('\n');
+ const txt=[`БОНУС ЗА ПРОДАЖИ · ${M.toUpperCase()}`,BRANCH,'',...rows.map(([n,v])=>`${n}: ${so(v.m)} (снеков ${v.q}, стаканов ${v.c})`),'',`ИТОГО К ВЫПЛАТЕ: ${so(tot)}`].join('\n');
  $('#sheet').innerHTML=`<h3>Бонус за продажи · ${esc(M)}</h3><p class="note">Сумма к выплате каждому вместе с зарплатой. Возвраты уже вычтены. Каждый видит свой бонус в Nero Wallet.</p>
- <table class="rows"><tr><th style="text-align:left">Сотрудник</th><th>Снеков</th>${off?'':'<th>Сегодня</th>'}<th>За месяц</th></tr>${rows.map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td>${v.q}</td>${off?'':`<td>+${so(v.t)}</td>`}<td class="bon">+${so(v.m)}</td></tr>`).join('')||'<tr><td class="note" colspan="4">Продаж с бонусом нет</td></tr>'}
- <tr><td style="text-align:left"><b>Итого к выплате</b></td><td></td>${off?'':'<td></td>'}<td><b>${so(tot)}</b></td></tr></table>
+ <table class="rows"><tr><th style="text-align:left">Сотрудник</th><th>Снеков</th><th>Стаканов</th>${off?'':'<th>Сегодня</th>'}<th>За месяц</th></tr>${rows.map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td>${v.q}</td><td>${v.c}</td>${off?'':`<td>+${so(v.t)}</td>`}<td class="bon">+${so(v.m)}</td></tr>`).join('')||'<tr><td class="note" colspan="5">Продаж с бонусом нет</td></tr>'}
+ <tr><td style="text-align:left"><b>Итого к выплате</b></td><td></td><td></td>${off?'':'<td></td>'}<td><b>${so(tot)}</b></td></tr></table>
  <div class="sbar"><button class="btn2" id="pm">${off?'← Ещё раньше':'← Прошлый месяц'}</button>${off?'<button class="btn2" id="nm">Следующий →</button>':''}<button class="btn2" id="pr">Печать</button><button class="btn" id="cx">Готово</button></div>`;open();
  $('#sheet').onclick=ev=>{const id=ev.target.closest('button')?.id;if(id==='cx')close();if(id==='pm')bonusMonth(off-1);if(id==='nm')bonusMonth(off+1);if(id==='pr')printText(txt)}}
 /* Pay by position, Poster-style form: за час + за смену + за месяц + % of personal sales (all categories or per category).
