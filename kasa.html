@@ -195,10 +195,12 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .main{grid-template-rows:minmax(0,1fr) auto}.main>.order{grid-row:1/span 2}
 .pbar{grid-column:2;grid-row:2;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border-top:1px solid var(--line)}
 .pbar .btn2{flex:none;width:auto;height:60px;padding:0 22px;font-weight:600;font-size:16px;border:1px solid var(--line);white-space:nowrap}
-.pbar .pbt{flex:1}
+.pbar .pbt{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}.pbar .pbt::-webkit-scrollbar{display:none}
+.ptab{flex:none;height:60px;min-width:86px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.ptab b{font-size:17px}.ptab small{font-size:12px;color:var(--mute);white-space:nowrap}.ptab.on{border:2px solid var(--acc);background:var(--acc2)}.ptab.padd{min-width:60px;font-size:30px;font-weight:600}
+.pbar .parr{width:56px;padding:0;font-size:30px;font-weight:600}.pbar .parr:disabled{opacity:.35}
 .olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:12px 0}.ocard{min-height:110px;border-radius:14px;background:var(--bg);text-align:left;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:15px}.ocard b{font-size:22px}.ocard small{color:var(--mute)}.ocard.on{box-shadow:inset 0 0 0 2px var(--acc);background:var(--acc2)}.ocard.new{justify-content:center;align-items:center;font-weight:700;font-size:18px;border:2px dashed var(--line)}
 
-.pbar .btn{flex:none;width:auto;height:60px;min-width:min(360px,45%);padding:0 28px;font-size:19px;font-weight:700;white-space:nowrap}
+.pbar .btn{flex:none;width:auto;height:60px;min-width:min(300px,34%);padding:0 28px;font-size:19px;font-weight:700;white-space:nowrap}
 .foot .qp #pay{display:none}
 @media(min-width:761px){.order>.tabs{display:none}}
 @media(max-width:760px){.pbar{display:none}.foot .qp #pay{display:block}.foot .qp{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}.foot .qp{grid-template-columns:1fr}
@@ -727,9 +729,9 @@ function render(){
    ${home?cats.map(catTile).join(''):list.map(tile).join('')||'<p class="empty">Ничего не найдено</p>'}
   </section>
   <aside class="order ${showO?'show':''}" id="order">${tabs}${body}</aside>
-  <div class="pbar"><button class="btn2" id="newO2">+ Новый заказ</button><span class="pbt"></span><button class="btn2" id="ordL">${o?'№'+o.no+' · ':''}Заказы (${S.orders.length})</button><button class="btn" id="payR" ${o&&o.lines.length?'':'disabled'}>Оплата${o&&o.lines.length?' · '+so(t):''}</button></div>
+  <div class="pbar"><button class="btn2 parr" id="oPrev" aria-label="Предыдущий заказ" ${S.orders.findIndex(x=>x===o)>0?'':'disabled'}>‹</button><div class="pbt">${S.orders.map(x=>{const xs=total(x);return `<button class="ptab ${x===o?'on':''}" data-o="${x.id}"><b>№${x.no}</b><small>${x.lines.length?so(xs):'пусто'}</small></button>`}).join('')}<button class="ptab padd" id="newO2" aria-label="Новый заказ">+</button></div><button class="btn2 parr" id="oNext" aria-label="Следующий заказ" ${o&&S.orders.indexOf(o)<S.orders.length-1?'':'disabled'}>›</button><button class="btn" id="payR" ${o&&o.lines.length?'':'disabled'}>Оплата${o&&o.lines.length?' · '+so(t):''}</button></div>
  </div><div class="mobbar"><button class="btn" id="showOrder">${count?'Показать / скрыть заказ':'Заказ пуст'} · ${so(t)}</button></div>`;
- {const g=$('.grid');if(g)g.scrollTop=keepG;const L=$('.lines');if(L)L.scrollTop=grew?L.scrollHeight:keepL;render.k=o?.id;render.n=o?o.lines.length:0}
+ {const pb=$('.pbt'),pt=$('.pbt .ptab.on');if(pb&&pt){if(o===S.orders.at(-1))pb.scrollLeft=pb.scrollWidth;else pt.scrollIntoView({block:'nearest',inline:'nearest'})}const g=$('.grid');if(g)g.scrollTop=keepG;const L=$('.lines');if(L)L.scrollTop=grew?L.scrollHeight:keepL;render.k=o?.id;render.n=o?o.lines.length:0}
  const qi=$('#q');qi.oninput=()=>{q=qi.value;render();const n=$('#q');n.focus();n.setSelectionRange(q.length,q.length)};
  const on=$('#oname');if(on)on.oninput=()=>{o.name=on.value;save()};
  $('#bShift').innerHTML=`Смена${oc?`<span class="n">${oc}</span>`:''}`;
@@ -1598,7 +1600,8 @@ $('#view').addEventListener('click',e=>{
  else if(d.p)addProduct(P.find(p=>p.id===d.p));
  else if(d.o){S.cur=+d.o;save();render()}
  else if(b.id==='ordL')ordersSheet();
- else if(b.id==='newO'||b.id==='newO2'){if(!S.shift)return openShift();if(o&&!o.lines.length)return toast('Этот заказ ещё пуст');newOrder();render()}
+ else if(b.id==='oPrev'||b.id==='oNext'){const i=S.orders.indexOf(o),n=S.orders[i+(b.id==='oNext'?1:-1)];if(n){S.cur=n.id;save();render()}}
+ else if(b.id==='newO'||b.id==='newO2'){if(!S.shift)return openShift();const em=S.orders.find(x=>!x.lines.length);if(em){if(em!==o){S.cur=em.id;save();render()}return toast('Пустой заказ уже открыт')}newOrder();render()}
  else if(d.type){o.type=d.type;save();render()}
  else if(d.inc){const l=o.lines[d.inc];if(l.sent){const c={...l,qty:1,sent:false};const same=o.lines.find(x=>!x.sent&&x.pid===l.pid&&x.desc===l.desc);if(same)same.qty++;else o.lines.push(c)}else l.qty++;save();render()}
  else if(d.dec)removeUnits(+d.dec,1);
