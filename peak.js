@@ -80,7 +80,7 @@ window.NPEAK=(()=>{
    /* Busiest stretch: the 3 hours in a row with most receipts. */
    let best=-1,bh=h0;for(let h=h0;h<=Math.max(h0,h1-2);h++){const s=(H[h]?.chk||0)+(H[h+1]?.chk||0)+(H[h+2]?.chk||0);if(s>best){best=s;bh=h}}
    const share=tot.chk?Math.round(best/tot.chk*100):0,perHour=best/3/Math.max(1,days);
-   const tip=tot.chk?`Пик: <b>${bh}:00–${bh+2}:59</b>, здесь ${share}% всех чеков, в среднем ${fmt(perHour)} чеков в час. ${perHour>=20?'В эти часы лучше ставить двух бариста.':perHour>=10?'Хорошее время, чтобы предлагать снеки к кофе.':''}`:'';
+   const tip=tot.chk?`Пик: <b>${bh}:00–${bh+2}:59</b>, здесь ${share}% всех чеков, в среднем ${perHour<10?perHour.toFixed(1).replace(".",","):fmt(perHour)} чеков в час. ${perHour>=20?'В эти часы лучше ставить двух бариста.':perHour>=10?'Хорошее время, чтобы предлагать снеки к кофе.':''}`:'';
    const kp=[['rev',fmt(st.avg?tot.rev/days:tot.rev)+' сум'],['chk',fmt(st.avg?tot.chk/days:tot.chk)],['avg',fmt(tot.chk?tot.rev/tot.chk:0)+' сум'],...(hasQty?[['qty',fmt(st.avg?tot.qty/days:tot.qty)+' шт.']]:[])];
    const tick=h=>h%3===0?h:'';
    el.innerHTML=`<div class="npk-bar"><div class="npk-seg" role="group" aria-label="Период">${PER.map(([k,n])=>`<button class="${st.per===k?'on':''}" data-nper="${k}">${n}</button>`).join('')}</div>

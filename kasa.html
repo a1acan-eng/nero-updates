@@ -100,6 +100,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
  .ln .t{grid-area:t}.ln .pr{grid-area:p}.ln .mods{grid-area:m}.ln .qty{display:contents}.ln .qty .sp{display:none}.ln .qn{grid-area:q}
  .ln .la{grid-area:a;display:none;justify-content:flex-end}.ln.open{background:var(--bg);margin:0 -16px;padding:6px 16px}.ln.open .qb{background:var(--line)}.ln.open .la{display:flex}
  .ln .qb{width:32px;height:32px;min-height:32px}.ln .mods:empty{display:none}}
+.bt th,.bt td{padding:6px 5px;white-space:nowrap;text-align:right;font-size:14px}.bt th{font-size:12px}
 .empty{color:var(--mute);text-align:center;padding:48px 12px}
 .foot{padding:16px;border-top:1px solid var(--line)}
 .tot{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
@@ -1263,8 +1264,8 @@ function bonusMonth(off=0){reset();const d=new Date();d.setDate(1);d.setHours(0,
  const HT=NHR.totals(S.hr,t0,t1);Object.entries(HT).forEach(([n,v])=>{const r=P2[n]=P2[n]||{m:0,t:0,q:0,c:0};r.a=v.acc;r.d=v.ded});Object.values(P2).forEach(r=>{r.a=r.a||0;r.d=r.d||0;r.s=r.m+r.a-r.d});
  const rows=Object.entries(P2).filter(([,v])=>v.m||v.a||v.d).sort((a,b)=>b[1].s-a[1].s),tot=rows.reduce((a,[,v])=>a+v.s,0);
  const txt=[`БОНУС ЗА ПРОДАЖИ · ${M.toUpperCase()}`,BRANCH,'',...rows.map(([n,v])=>`${n}: ${so(v.s)} (бонус ${so(v.m)}, снеков ${v.q}, стаканов ${v.c}${v.a?', начисления +'+so(v.a):''}${v.d?', удержания −'+so(v.d):''})`),'',`ИТОГО К ВЫПЛАТЕ: ${so(tot)}`].join('\n');
- $('#sheet').innerHTML=`<h3>Бонус и начисления · ${esc(M)}</h3><p class="note">Сумма к выплате каждому вместе с зарплатой: бонус за продажи + начисления − удержания. Возвраты уже вычтены. Каждый видит это в Nero Wallet.</p>
- <table class="rows"><tr><th style="text-align:left">Сотрудник</th><th>Снеков</th><th>Стаканов</th>${off?'':'<th>Бонус сегодня</th>'}<th>Бонус</th><th>Начисл.</th><th>Удерж.</th><th>Итого</th></tr>${rows.map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td>${v.q}</td><td>${v.c}</td>${off?'':`<td>+${so(v.t)}</td>`}<td class="bon">+${so(v.m)}</td><td class="bon">${v.a?'+'+so(v.a):'—'}</td><td class="neg">${v.d?'−'+so(v.d):'—'}</td><td><b>${so(v.s)}</b></td></tr>`).join('')||'<tr><td class="note" colspan="8">Начислений за месяц нет</td></tr>'}
+ $('#sheet').classList.add('wide');$('#sheet').innerHTML=`<h3>Бонус и начисления · ${esc(M)}</h3><p class="note">Сумма к выплате каждому вместе с зарплатой: бонус за продажи + начисления − удержания. Возвраты уже вычтены. Каждый видит это в Nero Wallet.</p>
+ <table class="rows bt"><tr><th style="text-align:left">Сотрудник</th><th>Снеков</th><th>Стаканов</th>${off?'':'<th>Бонус сегодня</th>'}<th>Бонус</th><th>Начисл.</th><th>Удерж.</th><th>Итого</th></tr>${rows.map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td>${v.q}</td><td>${v.c}</td>${off?'':`<td>+${so(v.t)}</td>`}<td class="bon">+${so(v.m)}</td><td class="bon">${v.a?'+'+so(v.a):'—'}</td><td class="neg">${v.d?'−'+so(v.d):'—'}</td><td><b>${so(v.s)}</b></td></tr>`).join('')||'<tr><td class="note" colspan="8">Начислений за месяц нет</td></tr>'}
  <tr><td style="text-align:left"><b>Итого к выплате</b></td><td></td><td></td>${off?'':'<td></td>'}<td></td><td></td><td></td><td><b>${so(tot)}</b></td></tr></table>
  <div class="sbar"><button class="btn2" id="pm">${off?'← Ещё раньше':'← Прошлый месяц'}</button>${off?'<button class="btn2" id="nm">Следующий →</button>':''}<button class="btn2" id="pr">Печать</button><button class="btn" id="cx">Готово</button></div>`;open();
  $('#sheet').onclick=ev=>{const id=ev.target.closest('button')?.id;if(id==='cx')close();if(id==='pm')bonusMonth(off-1);if(id==='nm')bonusMonth(off+1);if(id==='pr')printText(txt)}}
