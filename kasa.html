@@ -121,6 +121,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .ded b{color:var(--ink)}
 .sbar{position:sticky;bottom:0;background:var(--card);display:flex;gap:10px;padding:16px 0 20px;margin-top:12px;border-top:1px solid var(--line)}
 .sbar .btn{flex:1}
+/* Product window: only the options scroll; the Отмена/Добавить bar is outside the scroll area, so a fast swipe on a touch monoblock can't move it. */
+.sheet:has(> .sbody){display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
+.sheet>.sbody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin:0 -20px;padding:0 20px}
+.sheet>.sbody+.sbar{position:static;flex:none;margin-top:0}
 textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:10px;min-height:44px}
 .pays{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
 .pays .opt{text-align:center;font-weight:600;min-height:56px}
@@ -400,13 +404,15 @@ const COF=['Кофе с молоком','Чёрный кофе','Холодны�
 /* ---- Menu from Caffelito Офис (cloud). Kept in 'nero-menu-cloud' so the kasa starts with it offline too.
    Office products replace the built-in sample menu; sizes map by volume to 100/200/300/400/500 ml; milk and coffee options keep stock deduction. ---- */
 const PAL=['#e8780c','#7a4a28','#2f8fd0','#5e9e2f','#c98a12','#b0457a','#3b8a7a','#8a5bd0'];
+/* Caffelito menu 2026: «Взбитые сливки» is replaced by the new «Сырный крем» (same price, same place). */
+const MODREN={'Взбитые сливки':'Сырный крем'};
 function applyMenu(doc){if(!doc||!Array.isArray(doc.prods)||!doc.prods.length)return false;
  const gk={},keyOf=(n,i)=>/сироп/i.test(n)?'syrup':/молок/i.test(n)?'milk':/коф|эспрессо/i.test(n)?'coffee':/лёд|лед/i.test(n)?'ice':'g'+i;
  const milkK=n=>/безлакт/i.test(n)?'lf':/кокос/i.test(n)?'coco':/миндал/i.test(n)?'alm':/банан/i.test(n)?'ban':/овсян/i.test(n)?null:'cow';
  const optR=(key,n)=>key==='milk'?(k=>{const m=milkK(n);return m?[[m,milkQ(k)]]:[]}):key==='coffee'?(k=>[[/декаф|без кофеина/i.test(n)?'decaf':'beans',shotG(k)]]):key==='ice'?(()=>/без/i.test(n)?[]:[['ice',150]]):(()=>[]);
  const NG={},NP=[];
  doc.prods.forEach((d,pi)=>{const g=[];(d.groups||[]).forEach((x,i)=>{let k=keyOf(x.n,i);if(NG[k]&&NG[k].n!==x.n)k=k+'_'+pi+'_'+i;
-   NG[k]=NG[k]||{n:x.n,req:x.min>0?1:0,max:x.max||1,opts:(x.opts||[]).map((o,j)=>({id:'o'+j,n:o.n,p:+o.p||0,def:!!o.def,mxik:o.mxik||'',r:optR(k,o.n)}))};
+   NG[k]=NG[k]||{n:x.n,req:x.min>0?1:0,max:x.max||1,opts:(x.opts||[]).map((o,j)=>({id:'o'+j,n:MODREN[o.n]||o.n,p:+o.p||0,def:!!o.def,mxik:o.mxik||'',r:optR(k,o.n)}))};
    NG[k].opts.sort((a,b)=>b.def-a.def);g.push(k)});
   const pr={};(d.sizes&&d.sizes.length?d.sizes:[{code:'',vol:0}]).forEach((z,i)=>{const k=!d.sizes||!d.sizes.length?'x':z.vol&&z.vol<=100?'xs':z.vol&&z.vol<=200?'d':z.vol&&z.vol<=300?'s':z.vol&&z.vol<=400?'m':z.vol?'l':['s','m','l'][i]||'l';if(pr[k]==null)pr[k]=+(z.price??d.price)||0});
   NP.push({id:'c'+(d.id||pi),n:d.n,c:d.c||'Меню',mxik:d.mxik||'',pr,g,img:(window.NPHOTO&&NPHOTO.prod(d.n))||d.photo||'',cup:d.cup==null||d.cup===''?null:+d.cup,r:pr.x!=null?()=>[]:cupR})});
@@ -648,24 +654,24 @@ function addProduct(p){
  productSheet(p);
 }
 function productSheet(p,pre,mode,idx){
- const sizes=Object.keys(p.pr);let size=pre?pre.size:(sizes.includes('m')?'m':sizes[0]);
+ const sizes=Object.keys(p.pr);let size=pre?pre.size:sizes.reduce((a,b)=>(+p.pr[b]<+p.pr[a]?b:a),sizes[0]);
  let sel={};if(pre)sel=clone(pre.sel);else p.g.forEach(g=>{if(GR[g].req)sel[g]=[GR[g].opts[0].id]});let note=pre?.note||'';
  /* Built once; a tap only flips classes and texts in place (no redraw), so the window never moves or flickers. */
  const lbl=()=>`${mode==='edit'?'Сохранить':'Добавить'} · ${so(linePrice(p,size,sel))}`;
  const dedTxt=()=>{const rec=recipe(p,size,sel);return `<b>Спишется со склада:</b> ${Object.entries(rec).map(([k,q])=>`${esc(ING[k][0])} ${q} ${ING[k][1]}`).join(' · ')}<br>${S.modDeduct?'Списание по модификаторам включено: списывается выбранное молоко и кофе.':'Списание по модификаторам выключено: всегда списывается стандартное молоко и кофе.'}`};
  const draw=()=>{
-  $('#sheet').innerHTML=`<h3>${esc(p.n)}</h3><div class="note">${mode==='split'?'1 шт. отделена: сделайте этот стакан иначе':mode==='edit'?'Вы редактируете строку':esc(p.c)}</div>
+  $('#sheet').innerHTML=`<div class="sbody"><h3>${esc(p.n)}</h3><div class="note">${mode==='split'?'1 шт. отделена: сделайте этот стакан иначе':mode==='edit'?'Вы редактируете строку':esc(p.c)}</div>
   ${sizes[0]!=='x'?`<section class="cap"><h4><span class="pl">Размер</span></h4><div class="opts">${sizes.map(s=>`<button class="opt sz ${s===size?'on':''}" data-size="${s}">${SZ[s].l}<small>${so(p.pr[s])}</small></button>`).join('')}</div></section>`:''}
   ${p.g.map(gid=>{const g=GR[gid];return `<section class="cap"><h4><span class="pl">${esc(g.n)}</span> ${g.req?'<em>обязательно</em>':g.max>1?`<span class="mx">до ${g.max}</span>`:''}</h4><div class="opts">${g.opts.map(o=>{const mi=window.NPHOTO&&NPHOTO.mod(o.n);return `<button class="opt${mi?' mph':''} ${(sel[gid]||[]).includes(o.id)?'on':''}" data-g="${gid}" data-o="${o.id}">${mi?`<img src="${mi}" alt="">`:''}${esc(o.n)}<small>${o.p?'+'+so(o.p):'0 сум'}</small></button>`}).join('')}</div></section>`}).join('')}
   <section class="cap"><h4><span class="pl">Комментарий для бара</span></h4><textarea id="note" class="auto" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></section>
-  <div class="ded" id="ded">${dedTxt()}</div>
+  <div class="ded" id="ded">${dedTxt()}</div></div>
   <div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="add">${lbl()}</button></div>`;
   const ta=$('#note');ta.oninput=e=>{note=e.target.value;grow(ta)};grow(ta);
  };
  const upd=()=>{$('#sheet').querySelectorAll('[data-size]').forEach(b=>b.classList.toggle('on',b.dataset.size===size));
   $('#sheet').querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',(sel[b.dataset.g]||[]).includes(b.dataset.o)));
   $('#add').textContent=lbl();$('#ded').innerHTML=dedTxt()};
- reset();draw();open();$('#sheet').scrollTop=0;if(mode==='split')onCancel=()=>{cur().lines[idx].qty++;save();render()};
+ reset();draw();open();$('#sheet').scrollTop=0;$('#sheet .sbody').scrollTop=0;if(mode==='split')onCancel=()=>{cur().lines[idx].qty++;save();render()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.size){size=b.dataset.size;upd()}
   else if(b.dataset.g){const g=GR[b.dataset.g],a=sel[b.dataset.g]||[],o=b.dataset.o;

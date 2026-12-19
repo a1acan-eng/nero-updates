@@ -12,7 +12,7 @@ window.NPHOTO=(()=>{
   [/^chocolate balls/,'chocolate-balls'],[/^дубайский шоколад/,'dubai-chocolate'],[/^wafer 30/,'wafer-30'],[/^wafers 125/,'wafers-125'],[/^cookies/,'cookies'],
   [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio']];
  const MOD=[
-  [/взбит/,'whipped'],[/сливк/,'cream'],[/мёд|мед$/,'honey'],[/мят/,'mint'],[/лимон/,'lemon'],[/мороже/,'ice-cream-scoop'],[/пюре ягод|ягодн/,'berry'],
+  [/сырн.*крем/,'cheese-cream'],[/взбит/,'whipped'],[/сливк/,'cream'],[/мёд|мед$/,'honey'],[/мят/,'mint'],[/лимон/,'lemon'],[/мороже/,'ice-cream-scoop'],[/пюре ягод|ягодн/,'berry'],
   [/^эспрессо$|шот|доп.*эспрессо/,'espresso-shot'],[/шоколад|топпинг/,'chocolate'],[/карамел/,'caramel'],
   [/безлакт|кокосов|бананов|миндальн|овсян|соев|растит/,'milk-alt'],[/коров|^молоко$|молоко 3|^молоко$/,'milk']];
  const norm=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'ё');

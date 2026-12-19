@@ -214,6 +214,8 @@ function seed(){
 const KEY='nero-bo-menu';
 const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');return d&&d.v===2?d:null}catch(e){return null}};
 let D=load()||seed();
+/* Caffelito menu 2026: «Взбитые сливки» became «Сырный крем». */
+(D.mods||[]).forEach(m=>{if(m.n==='Взбитые сливки')m.n='Сырный крем'});
 /* Rules for the kasas (business day, payment methods, expense categories, PIN list) and shared modifier sets (Poster «наборы»). */
 D.rules=NR.norm(D.rules);D.sets=Array.isArray(D.sets)?D.sets:[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
