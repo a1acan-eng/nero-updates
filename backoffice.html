@@ -216,6 +216,11 @@ const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');return
 let D=load()||seed();
 /* Caffelito menu 2026: «Взбитые сливки» became «Сырный крем». */
 (D.mods||[]).forEach(m=>{if(m.n==='Взбитые сливки')m.n='Сырный крем'});
+/* Caffelito menu 2026: limited-edition drip has its own price line (hot 32 000, iced 36 000) → own dishes, a copy of the usual drip. */
+[['Дрип кофе','Дрип лимитированный',32000],['Айс дрип кофе','Айс дрип лимитированный',36000]].forEach(([from,to,pr])=>{
+ if(!Array.isArray(D.prods)||D.prods.some(p=>p.n===to))return;const i=D.prods.findIndex(p=>p.n===from&&!p.del);if(i<0)return;
+ const c=JSON.parse(JSON.stringify(D.prods[i]));c.id=uid('p');c.n=to;c.price=pr;(c.prices||[]).forEach(x=>x.price=pr);(c.tks||[]).forEach(t=>t.id=uid('t'));
+ D.prods.splice(i+1,0,c)});
 /* Rules for the kasas (business day, payment methods, expense categories, PIN list) and shared modifier sets (Poster «наборы»). */
 D.rules=NR.norm(D.rules);D.sets=Array.isArray(D.sets)?D.sets:[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
