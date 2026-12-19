@@ -6,8 +6,8 @@ window.NPHOTO=(()=>{
   [/^эспрессо тоник/,'espresso-tonic'],[/^айс американо/,'ice-americano'],[/^айс капучино/,'ice-cappuccino'],[/^айс латте/,'ice-latte'],[/^айс раф/,'ice-raf'],
   [/^айс матча/,'ice-matcha'],[/^бамбл/,'bumble'],[/^фрапетто/,'frappetto'],[/^милкшейк/,'milkshake'],[/^мохито/,'mojito'],
   [/^лимонад ягодн/,'lemonade-berry'],[/^лимонад облепих/,'lemonade-oblepiha'],[/^лимонад имбир/,'lemonade-ginger'],
-  [/^американо/,'americano'],[/^батч брю/,'americano'],[/^caffelito кофе/,'caffelito-coffee'],[/^капучино$/,'cappuccino'],[/^латте$/,'latte'],[/^флэт уайт/,'flat-white'],[/^эспрессо$/,'espresso'],[/^раф$/,'raf'],
-  [/^горячий шоколад/,'hot-chocolate'],[/^какао$/,'cocoa'],[/^матча латте/,'matcha-latte'],[/^не чай облепих/,'nechai-oblepiha'],[/^не чай ягод/,'nechai-berry'],[/^не чай имбир/,'nechai-ginger'],
+  [/^американо/,'americano'],[/^батч брю/,'americano'],[/^капучино$/,'cappuccino'],[/^латте$/,'latte'],[/^раф$/,'raf'],
+  [/^горячий шоколад/,'hot-chocolate'],[/^матча латте/,'matcha-latte'],[/^не чай облепих/,'nechai-oblepiha'],[/^не чай ягод/,'nechai-berry'],[/^не чай имбир/,'nechai-ginger'],
   [/^чай зел/,'tea-green'],[/^дрип.*\(1 шт/,'drip-single'],[/^дрип/,'drip'],[/^кофе в з[её]рнах крема/,'beans-crema'],[/^кофе в з[её]рнах бразил/,'beans-brazil'],[/^кофе в з[её]рнах колумб/,'beans-colombia'],[/^кофе в з[её]рнах эфиоп/,'beans-ethiopia'],[/^mini pops/,'mini-pops'],[/^мороженое/,'ice-cream'],
   [/^chocolate balls/,'chocolate-balls'],[/^дубайский шоколад/,'dubai-chocolate'],[/^wafer 30/,'wafer-30'],[/^wafers 125/,'wafers-125'],[/^cookies/,'cookies'],
   [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio'],[/^круассан с пастой фундук/,'croissant-hazelnut'],[/^круассан с пастой ягод/,'croissant-berry']];
