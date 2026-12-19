@@ -55,8 +55,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .prod.ph.ct .n{font-size:17px;font-weight:700}
 .prod.col.ct.hit,.prod.col.ct.hit .p{color:#0b0b0c;text-shadow:none}
 .back{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;background:var(--acc);color:#0b0b0c;font-weight:700;white-space:nowrap;flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis}
-.grid{overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
+.grid{overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
 .search{grid-column:1/-1;display:flex;gap:8px}
+.chips{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;position:sticky;top:48px;z-index:3;background:var(--bg);margin:0 -16px;padding:4px 16px 8px}.chip{flex:none;height:40px;padding:0 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px;white-space:nowrap;box-shadow:inset 0 -3px 0 var(--tc)}.chip.on{background:var(--tc);color:#fff;border-color:var(--tc)}
 .search input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:inherit}
 .prod{background:var(--card);border-radius:18px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:132px;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .12s}
 .prod:active{filter:brightness(.92)}
@@ -91,7 +92,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .ln .t{font-weight:600}.ln .m{grid-column:1/-1;color:var(--mute);font-size:13px}
 .ln .pr{white-space:nowrap;font-weight:600;text-align:right}
 .qty{display:flex;align-items:center;gap:6px;grid-column:1/-1}
-.lk{color:var(--acc);font-weight:600;font-size:14px;padding:0 6px;min-height:36px}
+.lk{color:var(--acc);font-weight:600;font-size:14px;padding:0 6px;min-height:36px;white-space:nowrap}
 .qb{width:36px;height:36px;min-height:36px;border-radius:50%;background:var(--bg);font-size:20px;line-height:1}
 .empty{color:var(--mute);text-align:center;padding:48px 12px}
 .foot{padding:16px;border-top:1px solid var(--line)}
@@ -175,7 +176,7 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .ln .mods{grid-column:1/-1;font-size:13px;color:var(--mute)}
 .ln .mods div{display:flex;justify-content:space-between;gap:8px}
 .ln .mods em{font-style:italic}
-.ln.sent .t::after{content:"на баре";margin-left:8px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--acc2);color:var(--acc);vertical-align:2px}
+.ln.sent .t::after{content:"на баре";margin-left:8px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--acc2);color:var(--acc);vertical-align:2px;white-space:nowrap;display:inline-block}
 .lk.x{color:var(--bad)}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .acts .btn2{padding:0 8px;font-size:14px}
@@ -200,6 +201,8 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .amt .ph{color:var(--mute);font-weight:500;font-size:18px}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;max-width:420px}
 .kp button{height:56px;border-radius:14px;background:var(--bg);font-size:22px;font-weight:600}
+/* Wide screens: keypad sits right of the amount, so the pay sheet fits a 4:3 monoblock without scrolling. */
+@media(min-width:761px){.payg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}.payg>h4{grid-column:1/-1}.payg>.kp{grid-column:2;grid-row:2/span 4;margin-top:0}.payg>:not(h4):not(.kp){grid-column:1}.payg .kp button{height:48px}}
 .warn{padding:12px 14px;border-radius:14px;background:rgba(255,59,48,.12);color:var(--ink);font-size:14px;margin:10px 0}
 .warn b{color:var(--bad)}
 .ev td:first-child{width:62px;color:var(--mute);font-size:13px;vertical-align:top}
@@ -646,6 +649,7 @@ function render(){
   <div class="qp"><button class="btn2" id="cashx" ${o.lines.length?'':'disabled'}>Наличные<br>без сдачи</button><button class="btn" id="pay" ${o.lines.length?'':'disabled'}>Оплата</button></div></div>`;
  $('#view').innerHTML=`<div class="main" style="height:100%">
   <section class="grid"><div class="search">${cat||ql?`<button class="back" data-cat="" aria-label="Назад к категориям">← ${ql?'Категории':esc(cat)}</button>`:''}<input id="q" placeholder="Поиск: латте, круассан…" value="${esc(q)}" aria-label="Поиск товара"></div>
+   ${cat&&!ql?`<div class="chips" role="tablist" aria-label="Категории">${cats.map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${esc(c)}" style="--tc:${catCol[c]||'#e8780c'}">${esc(c.replace(/^⚡ /,''))}</button>`).join('')}</div>`:''}
    ${home?cats.map(catTile).join(''):list.map(tile).join('')||'<p class="empty">Ничего не найдено</p>'}
   </section>
   <aside class="order ${showO?'show':''}" id="order">${tabs}${body}</aside>
@@ -756,7 +760,7 @@ function paySheet(o){
   $('#sheet').innerHTML=`<h3>Оплата заказа №${o.no} · ${so(t)}</h3>
   ${parts.length?`<div class="parts">${parts.map((p,i)=>`<div class="rw"><span>${esc(p.m)}</span><span>${so(p.a)} <button class="lk x" data-rmp="${i}" aria-label="Убрать оплату">✕</button></span></div>`).join('')}<div class="rw"><b>Осталось</b><b>${so(r)}</b></div></div>`:''}
   <div class="grp"><h4>Способ оплаты</h4><div class="pays">${PAY.map(x=>`<button class="opt ${x===m?'on':''}" data-m="${x}">${x}</button>`).join('')}</div></div>
-  <div class="grp"><h4>${cash?'Получено наличными':'Сумма на терминале'} <span class="note">пусто = весь остаток</span></h4>
+  <div class="grp payg"><h4>${cash?'Получено наличными':'Сумма на терминале'} <span class="note">пусто = весь остаток</span></h4>
    <div class="amt">${entry?so(e):`<span class="ph">${so(r)}</span>`}</div>
    <div class="opts">${(cash?[r,50000,100000,200000].filter((v,i,a)=>v>=r&&a.indexOf(v)===i):[r]).map(v=>`<button class="opt" data-q="${v}">${so(v)}</button>`).join('')}</div>
    ${over?`<div class="warn"><b>Нельзя.</b> По карте можно провести не больше остатка (${so(r)}). Сдача бывает только с наличных.</div>`:''}
