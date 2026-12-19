@@ -79,6 +79,9 @@ window.NC=(()=>{
  async function signOut(){if(sb)await sb.auth.signOut();place=null;localStorage.removeItem(PL);state='idle';emit()}
  setInterval(flush,20000);addEventListener('online',flush);addEventListener('offline',()=>{state='offline';emit()});
  setTimeout(flush,2000);
- return{queue,flush,snapshot,wallet,walletGet,remoteEvents,signIn,signOut,menu,publishMenu,on:f=>subs.push(f),device,
+ /* Office pages (Telegram settings): plain table reads and RPCs with the shared sign-in. */
+ const db=async(f)=>{if(!sb||!place)throw new Error('Сначала войдите в облако на кассе');if(!await live())throw new Error(SIGNIN_MSG);
+  let r=await f(sb);if(r.error&&expired(r.error)&&await renew())r=await f(sb);if(r.error)throw r.error;return r.data};
+ return{db,queue,flush,snapshot,wallet,walletGet,remoteEvents,signIn,signOut,menu,publishMenu,on:f=>subs.push(f),device,
   get ready(){return !!sb},get place(){return place},get state(){return state},get error(){return lastErr},get lastOk(){return lastOk},pending:()=>outbox().length}
 })();

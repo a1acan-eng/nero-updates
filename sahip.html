@@ -81,6 +81,9 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="hr.js"></script>
 <script src="rules.js"></script>
 <script src="peak.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="cloud.js"></script>
+<script src="telegram.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -159,10 +162,11 @@ function view(){
   <table><tr><td>Выручка</td><td class="n">${so(c.rev)}</td></tr><tr><td>Себестоимость</td><td class="n">−${so(c.cogs)}</td></tr><tr><td>Валовая прибыль</td><td class="n">${so(c.gross)}</td></tr><tr><td>Зарплаты</td><td class="n">−${so(c.sal)}</td></tr><tr><td>Бонусы за продажи</td><td class="n">−${so(c.bon)}</td></tr><tr><td>Расходы</td><td class="n">−${so(c.ex)}</td></tr>${c.fee?`<tr><td>Комиссия банков и платёжек</td><td class="n">−${so(c.fee)}</td></tr>`:''}<tr class="net"><td>Чистая прибыль</td><td class="n">${so(c.net)}</td></tr></table>
   <div class="tip">${tip}</div></div>
  <button class="btn" id="cp">Скопировать отчёт</button>
- <p class="note">В рабочем приложении отчёт формируется в PDF в последний день месяца и приходит владельцу на телефон и в Telegram.</p>
- ${tgView()}`;
+ <p class="note">Отчёт за месяц пока копируется кнопкой выше; смены, Z-отчёты и тревоги кассы приходят в Telegram (ниже).</p>
+ <div id="tgv"></div>`;
  $('#app').dataset.rep=report;
  NPEAK.mount($('#pkv'),peakSales,{state:PKS,catOf:pid=>PCAT[pid]||''});
+ NTG.mount($('#tgv'));
 }
 /* Control (best of three): cash shifts with book vs counted (Poster), manager acceptance (iiko), shifts left open and suspicious actions (COYOTE). */
 function ctrlView(c){const dif=x=>x.counted==null?null:x.counted-(x.should+(x.fix||[]).reduce((a,f)=>a+f.a,0));
@@ -176,38 +180,6 @@ function ctrlView(c){const dif=x=>x.counted==null?null:x.counted-(x.should+(x.fi
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.m){mo=+b.dataset.m;view()}
  if(b.id==='cp'){const t=$('#app').dataset.rep;navigator.clipboard?.writeText(t).then(()=>{b.textContent='Скопировано'},()=>{b.textContent='Не удалось скопировать'})}});
-/* Telegram: the owner binds their shop's group or channel; each chat picks which events it gets. */
-const TGE=[['open','Открытие смены'],['z','Закрытие смены и Z-отчёт'],['del','Удаления с бара'],['refund','Возвраты'],['cash','Изъятия и ящик без продажи'],['disc','Ручные скидки'],['stock','Мало на складе'],['exp','Расходы из кассы'],['month','Отчёт за месяц'],['price','Новые товары и цены от офиса']];
-let T=null;try{T=JSON.parse(localStorage.getItem('nero-tg')||'null')}catch(e){}
-T=T||{chats:[],adding:null};
-const tsave=()=>{try{localStorage.setItem('nero-tg',JSON.stringify(T))}catch(e){}};
-const newCode=()=>'NERO-'+Math.random().toString(36).slice(2,6).toUpperCase();
-function sampleMsg(ch){const on=ch.ev;const a=[];
- if(on.z)a.push('☕ Caffelito Chilonzor · смена №12 закрыта\nВыручка: 4 380 000 сум (126 чеков)\nНаличные 1 620 000 · Терминал 2 140 000 · QR 620 000\nРасхождение кассы: 0');
- if(on.del)a.push('⚠️ Удаление с бара · заказ №58\nКапучино 400 мл × 1 · 34 000 сум\nПричина: Гость передумал · Бариста 2, подтвердил Hüseyin');
- if(on.refund)a.push('↩️ Возврат по чеку №41 · 49 000 сум (наличные)\nПричина: Брак · подтвердил Управляющий');
- return a.join('\n\n')||'Выберите события, и здесь появится пример сообщения.'}
-function tgView(){const ad=T.adding;
- return `<h2 class="cd">Telegram</h2><p class="lbl" style="margin:-4px 0 14px">Подключите группу смены и свой личный чат: касса сама будет присылать отчёты и тревоги. Каждый чат получает только выбранные события.</p>
- <div class="tg"><div>${T.chats.map((c,i)=>`<div class="chat"><div class="hd"><div><b>${esc(c.name)}</b> <span class="chip ${c.ok?'ok':''}">${c.ok?'подключено':'ждём код'}</span><div class="lbl">${esc(c.kind)}</div></div><div style="display:flex;gap:8px"><button class="btn2" data-tt="${i}">Тест</button><button class="btn2" data-tx="${i}">Отключить</button></div></div>
-  ${c.ok?'':`<ol class="steps"><li>${c.kind==='Канал'?'Добавьте бота Nero в канал администратором.':c.kind==='Группа'?'Добавьте бота Nero в группу.':'Откройте бота Nero в Telegram.'}</li><li>Отправьте туда код <span class="code">${esc(c.code)}</span></li><li>Нажмите «Проверить».</li></ol><button class="btn" data-tc="${i}">Проверить</button>`}
-  <div class="evs">${TGE.map(([k,n])=>`<button class="ev ${c.ev[k]?'on':''}" data-te="${i}" data-k="${k}" aria-pressed="${!!c.ev[k]}">${n}</button>`).join('')}</div></div>`).join('')}
-  ${ad?`<div class="chat"><b>Новый чат</b><div class="evs"><button class="ev ${ad.kind==='Группа'?'on':''}" data-tk="Группа">Группа</button><button class="ev ${ad.kind==='Канал'?'on':''}" data-tk="Канал">Канал</button><button class="ev ${ad.kind==='Личный чат'?'on':''}" data-tk="Личный чат">Личный чат</button></div>
-   <p class="lbl" style="margin:12px 0 6px">Название (для себя)</p><input class="inp" id="tn" value="${esc(ad.name)}" placeholder="напр. Смена Chilonzor"><div style="display:flex;gap:8px"><button class="btn" id="tadd">Получить код</button><button class="btn2" id="tcx" style="margin-top:14px">Отмена</button></div></div>`
-  :`<button class="btn" id="tnew">+ Подключить группу или канал</button>`}</div>
-  <div><div class="lbl" style="margin-bottom:8px">Так будет выглядеть сообщение${T.chats[0]?' в «'+esc(T.chats[0].name)+'»':''}</div><div class="msg">${esc(T.chats[0]?sampleMsg(T.chats[0]):'Подключите первый чат.')}</div>
-  <p class="note">Прототип: бот пока не подключён, «Проверить» и «Тест» работают для показа. В рабочей версии каждое заведение подключает свои чаты само; офис Caffelito и ты видите только свои уведомления.</p></div></div>`}
-$('#app').addEventListener('input',e=>{if(e.target.id==='tn'&&T.adding){T.adding.name=e.target.value}});
-$('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(b.id==='tnew'){T.adding={kind:'Группа',name:''};view();return}
- if(b.id==='tcx'){T.adding=null;view();return}
- if(d.tk){T.adding.kind=d.tk;view();return}
- if(b.id==='tadd'){const a=T.adding;const def=a.kind==='Личный чат'?{z:1,del:1,refund:1,cash:1,month:1}:{open:1,z:1,stock:1,price:1};T.chats.push({name:a.name.trim()||a.kind,kind:a.kind,code:newCode(),ok:false,ev:def});T.adding=null;tsave();view();return}
- if(d.tc){T.chats[+d.tc].ok=true;tsave();view();return}
- if(d.tx){T.chats.splice(+d.tx,1);tsave();view();return}
- if(d.te){const c=T.chats[+d.te];c.ev[d.k]=c.ev[d.k]?0:1;tsave();view();return}
- if(d.tt){const c=T.chats[+d.tt];b.textContent=c.ok?'Отправлено':'Сначала проверьте код';return}
-});
 view();
 }
 </script>
