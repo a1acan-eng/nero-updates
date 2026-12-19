@@ -158,6 +158,7 @@ function view(){
    <div class="note">День выплаты: ${mEnd.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</div>
    <div class="bar"><i style="width:${tot?pay/tot*100:0}%;background:#8a8b86"></i><i style="width:${tot?bon/tot*100:0}%;background:var(--acc)"></i></div>
    <div class="lg"><span style="--c:#8a8b86">Зарплата ${so(pay)}</span><span style="--c:var(--acc)">Бонус ${so(bon)}</span>${acc?`<span style="--c:var(--acc)">Начисления +${so(acc)}</span>`:''}${ded?`<span style="--c:#ff6b6b">Удержания −${so(ded)}</span>`:''}</div></section>
+  ${(()=>{const inf=(S.sales||[]).filter(x=>x.ts>=m0).reduce((a,x)=>a+(x.by===user?(x.bInfo||0):0)+((x.teamInfo&&x.teamInfo[user])||0),0);return inf?`<div class="note" style="margin-top:10px">По информационной программе ты набрал бы <b>+${so(inf)}</b>. Это не выплачивается, только для информации.</div>`:''})()}
   ${myOps.length?`<h2 class="cd">Начисления и удержания</h2>${myOps.map(o=>`<div class="row"><div><b>${esc(o.t)}</b><div class="s">${dt(o.d)}${o.note?' · '+esc(o.note):''}</div></div><div class="r" style="${o.k==='ded'?'color:#ff6b6b':''}">${o.k==='ded'?'−':'+'}${so(o.s)}</div></div>`).join('')}`:''}
   <div class="grid">
    <div class="tile"><div class="n">Сегодня</div><div class="cd v">${td?hm(td.h):'0 ч'}</div><div class="note">${open?`<span class="live"></span>работаешь с ${tm(open.in)}`:td?'Смена закончена':'Сегодня не было входа'}</div></div>

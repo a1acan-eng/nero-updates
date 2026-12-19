@@ -1,0 +1,22 @@
+/* Official Caffelito product and add-on photos (from the brand's photo pack), bundled with the app so they work offline.
+   Matched by name: products by exact name or a rule, add-ons (modifiers) by keyword. Shared by kasa.html and backoffice.html. */
+window.NPHOTO=(()=>{
+ const M='img/menu/',A='img/mods/';
+ const PROD=[
+  [/^эспрессо тоник/,'espresso-tonic'],[/^айс американо/,'ice-americano'],[/^айс капучино/,'ice-cappuccino'],[/^айс латте/,'ice-latte'],[/^айс раф/,'ice-raf'],
+  [/^айс матча/,'ice-matcha'],[/^бамбл/,'bumble'],[/^фрапетто/,'frappetto'],[/^милкшейк/,'milkshake'],[/^мохито/,'mojito'],
+  [/^лимонад ягодн/,'lemonade-berry'],[/^лимонад облепих/,'lemonade-oblepiha'],[/^лимонад имбир/,'lemonade-ginger'],
+  [/^американо/,'americano'],[/^батч брю/,'americano'],[/^caffelito кофе/,'americano'],[/^капучино$/,'cappuccino'],[/^латте$/,'latte'],[/^флэт уайт/,'latte'],
+  [/^горячий шоколад/,'hot-chocolate'],[/^какао$/,'hot-chocolate'],[/^матча латте/,'matcha-latte'],[/^не чай облепих/,'nechai-oblepiha'],
+  [/^чай зел/,'tea-green'],[/^дрип/,'drip'],[/^кофе в зёрнах крема/,'beans-crema'],[/^mini pops/,'mini-pops'],[/^мороженое/,'ice-cream'],
+  [/^chocolate balls/,'chocolate-balls'],[/^дубайский шоколад/,'dubai-chocolate'],[/^wafer 30/,'wafer-30'],[/^wafers 125/,'wafers-125'],[/^cookies/,'cookies'],
+  [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio'],[/^чиабатта/,'ciabatta'],[/^сэндвич/,'sandwich']];
+ const MOD=[
+  [/взбит/,'whipped'],[/сливк/,'cream'],[/мёд|мед$/,'honey'],[/мят/,'mint'],[/лимон/,'lemon'],[/мороже/,'ice-cream-scoop'],[/пюре ягод|ягодн/,'berry'],
+  [/^эспрессо$|шот|доп.*эспрессо/,'espresso-shot'],[/шоколад|топпинг/,'chocolate'],[/карамел/,'caramel'],
+  [/безлакт|кокосов|бананов|миндальн|овсян|соев|растит/,'milk-alt'],[/коров|^молоко$|молоко 3|^молоко$/,'milk']];
+ const norm=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'ё');
+ function prod(n){const s=norm(n);const r=PROD.find(([re])=>re.test(s));return r?M+r[1]+'.jpg':null}
+ function mod(n){const s=norm(n);const r=MOD.find(([re])=>re.test(s));return r?A+r[1]+'.jpg':null}
+ return {prod,mod}
+})();

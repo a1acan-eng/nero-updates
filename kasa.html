@@ -113,6 +113,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opt{padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);text-align:left;line-height:1.2}
 .opt small{display:block;color:var(--mute);font-size:13px}
+.opt.mph{display:inline-grid;grid-template-columns:38px auto;column-gap:10px;align-items:center;padding:6px 14px 6px 6px}.opt.mph img{grid-row:1/span 2;width:38px;height:38px;border-radius:9px;object-fit:cover;background:#fff}.opt.mph small{grid-column:2}
 .opt.on{border-color:var(--acc);background:var(--acc2)}
 .seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;border-radius:10px;font-weight:500}.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -291,6 +292,7 @@ html.exe .top .logo{pointer-events:none}
 <script src="supply.js"></script>
 <script src="pay.js"></script>
 <script src="hr.js"></script>
+<script src="photos.js"></script>
 <script src="rules.js"></script>
 <script src="peak.js"></script>
 <script src="vendor/supabase.js"></script>
@@ -407,7 +409,7 @@ function applyMenu(doc){if(!doc||!Array.isArray(doc.prods)||!doc.prods.length)re
    NG[k]=NG[k]||{n:x.n,req:x.min>0?1:0,max:x.max||1,opts:(x.opts||[]).map((o,j)=>({id:'o'+j,n:o.n,p:+o.p||0,def:!!o.def,mxik:o.mxik||'',r:optR(k,o.n)}))};
    NG[k].opts.sort((a,b)=>b.def-a.def);g.push(k)});
   const pr={};(d.sizes&&d.sizes.length?d.sizes:[{code:'',vol:0}]).forEach((z,i)=>{const k=!d.sizes||!d.sizes.length?'x':z.vol&&z.vol<=100?'xs':z.vol&&z.vol<=200?'d':z.vol&&z.vol<=300?'s':z.vol&&z.vol<=400?'m':z.vol?'l':['s','m','l'][i]||'l';if(pr[k]==null)pr[k]=+(z.price??d.price)||0});
-  NP.push({id:'c'+(d.id||pi),n:d.n,c:d.c||'Меню',mxik:d.mxik||'',pr,g,img:d.photo||'',cup:d.cup==null||d.cup===''?null:+d.cup,r:pr.x!=null?()=>[]:cupR})});
+  NP.push({id:'c'+(d.id||pi),n:d.n,c:d.c||'Меню',mxik:d.mxik||'',pr,g,img:(window.NPHOTO&&NPHOTO.prod(d.n))||d.photo||'',cup:d.cup==null||d.cup===''?null:+d.cup,r:pr.x!=null?()=>[]:cupR})});
  P.length=0;P.push(...NP);Object.keys(GR).forEach(k=>delete GR[k]);Object.assign(GR,NG);
  [...new Set(NP.map(p=>p.c))].forEach((c,i)=>{if(!catCol[c])catCol[c]=PAL[i%PAL.length]});
  COF.length=0;COF.push(...new Set(NP.filter(p=>/коф|классик|холодн|эспрессо|латте/i.test(p.c)).map(p=>p.c)));return true}
@@ -466,6 +468,8 @@ const addBon=(acc,s)=>{Object.entries(bonusOf(s)).forEach(([n,v])=>acc[n]=(acc[n
 if(!applyOfficeBonus()&&CLOUDMENU)P.forEach(p=>{if(p.pr.x!=null&&!COF.includes(p.c)&&!S.bonus[p.id])S.bonus[p.id]={on:true,pct:5}});
 /* Photos uploaded in Caffelito Офис (back office) show on kasa tiles in «С фото» mode, matched by name. */
 try{const bo=JSON.parse(localStorage.getItem('nero-bo-menu')||'null');(bo?.prods||[]).forEach(x=>{if(!x.photo||x.del)return;const p=P.find(y=>y.n.toLowerCase()===String(x.n).trim().toLowerCase());if(p)p.img=x.photo})}catch(e){}
+/* Official Caffelito photos (photos.js) win over uploaded ones. */
+P.forEach(p=>{const f=window.NPHOTO&&NPHOTO.prod(p.n);if(f)p.img=f});
 /* Wallet writes expenses into the same 'cfl-pos' record. Take those in before every save, or a sale on the kasa would wipe them. */
 const pullExp=()=>{let T=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(!T||!Array.isArray(T.expenses))return 0;
  const k=e=>e.ts+'|'+e.by+'|'+e.amount,have=new Set(S.expenses.map(k));let n=0;T.expenses.forEach(e=>{if(!have.has(k(e))){S.expenses.push(e);n++}});return n};
@@ -477,7 +481,7 @@ const cloudSync=()=>{if(!window.NC)return;const C=S.cloudN=S.cloudN||{};
  /* Summary for phones: this month only, slim sales. */
  const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const t0=m0.getTime()-86400000*31;
  NC.wallet({v:1,at:Date.now(),branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,staff:staff().map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l,rk:x.role,rate:+x.rate||0})),
-  work:S.work.filter(w=>w.in>=t0),hr:{att:S.hr.att,ops:S.hr.ops.filter(o=>!o.del&&o.d>=t0)},expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,team:x.team||null,cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)})),
+  work:S.work.filter(w=>w.in>=t0),hr:{att:S.hr.att,ops:S.hr.ops.filter(o=>!o.del&&o.d>=t0)},expenses:S.expenses.filter(e=>e.ts>=t0),sales:S.sales.filter(x=>x.ts>=t0).map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,bInfo:x.bInfo||0,teamInfo:x.teamInfo||null,team:x.team||null,cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)})),
   rules:RULES,hang:NR.hanging(RULES,S.shift),shifts:S.shifts.slice(-40),susp:S.audit.filter(a=>a.ts>=t0&&NR.suspicious(a)).slice(-80),
   supply:window.NS?(()=>{const D=NS.load();return{v:1,deadline:D.deadline,no:D.no,branches:D.branches,items:D.items,orders:D.orders.filter(o=>o.br===BRANCH).sort((a,b)=>b.ts-a.ts).slice(0,12)}})():null})};
 const save=()=>{try{pullExp();cloudSync();localStorage.setItem('cfl-pos',JSON.stringify(S))}catch(e){}custPush()};
@@ -652,7 +656,7 @@ function productSheet(p,pre,mode,idx){
  const draw=()=>{
   $('#sheet').innerHTML=`<h3>${esc(p.n)}</h3><div class="note">${mode==='split'?'1 шт. отделена: сделайте этот стакан иначе':mode==='edit'?'Вы редактируете строку':esc(p.c)}</div>
   ${sizes[0]!=='x'?`<section class="cap"><h4><span class="pl">Размер</span></h4><div class="opts">${sizes.map(s=>`<button class="opt sz ${s===size?'on':''}" data-size="${s}">${SZ[s].l}<small>${so(p.pr[s])}</small></button>`).join('')}</div></section>`:''}
-  ${p.g.map(gid=>{const g=GR[gid];return `<section class="cap"><h4><span class="pl">${esc(g.n)}</span> ${g.req?'<em>обязательно</em>':g.max>1?`<span class="mx">до ${g.max}</span>`:''}</h4><div class="opts">${g.opts.map(o=>`<button class="opt ${(sel[gid]||[]).includes(o.id)?'on':''}" data-g="${gid}" data-o="${o.id}">${esc(o.n)}<small>${o.p?'+'+so(o.p):'0 сум'}</small></button>`).join('')}</div></section>`}).join('')}
+  ${p.g.map(gid=>{const g=GR[gid];return `<section class="cap"><h4><span class="pl">${esc(g.n)}</span> ${g.req?'<em>обязательно</em>':g.max>1?`<span class="mx">до ${g.max}</span>`:''}</h4><div class="opts">${g.opts.map(o=>{const mi=window.NPHOTO&&NPHOTO.mod(o.n);return `<button class="opt${mi?' mph':''} ${(sel[gid]||[]).includes(o.id)?'on':''}" data-g="${gid}" data-o="${o.id}">${mi?`<img src="${mi}" alt="">`:''}${esc(o.n)}<small>${o.p?'+'+so(o.p):'0 сум'}</small></button>`}).join('')}</div></section>`}).join('')}
   <section class="cap"><h4><span class="pl">Комментарий для бара</span></h4><textarea id="note" class="auto" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></section>
   <div class="ded" id="ded">${dedTxt()}</div>
   <div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="add">${lbl()}</button></div>`;
@@ -759,7 +763,7 @@ function finishPay(o,parts,change){
   items:o.lines.map(l=>`${l.qty}× ${l.name}${l.desc?' ('+l.desc+')':''}`),by:seller,cashier:S.user,shift:S.shift?.id,
   lines:o.lines.map(l=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,q:l.qty,p:l.price})),bonus:b,team:teamSplit(teamBonus(o),seller),cups:teamCups(o),bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
   bItems:o.lines.filter(l=>lineBonus(l,seller)).map(l=>({n:COF.includes(P.find(x=>x.id===l.pid)?.c)&&!S.bonus[l.pid]?.on&&!NPAY.salesPct(S.pay,roleOf(seller),P.find(x=>x.id===l.pid)?.c)?l.name+' · сироп':l.name,q:l.qty,b:Math.round(lineBonus(l,seller)*sh)}))};
- S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;save();custPaid(sale);receipt(sale,used)}
+ applyMot(sale);S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;save();custPaid(sale);receipt(sale,used)}
 function receipt(s,used){reset();
  $('#sheet').innerHTML=`<h3>Чек №${s.no}</h3><div class="note">${s.at} · ${esc(s.by)} · ${esc(s.type||'')}${s.name?' · '+esc(s.name):''}</div>
  ${s.change?`<p style="font-size:30px;font-weight:700;margin:12px 0">Сдача: ${so(s.change)}</p>`:''}
@@ -1153,19 +1157,42 @@ function bonusSheet(){if(OFFICEBON)return bonusView();
   $('#sheet').innerHTML=`<h3>Товары с бонусом</h3><p class="note">Настройка заведения. Начисляется продавцу, каждый день видно в Nero Wallet, выплачивается в конце месяца. Кофе в бонус добавить нельзя.</p>
   ${ids.map(id=>{const c=S.bonus[id],base=bBase(id);return `<div class="brow"><div class="hd"><div><b>${esc(bName(id))}</b><div class="note">бонус ${c.pct}% · ${so(base*c.pct/100)} с единицы</div></div><button class="sw ${c.on?'on':''}" data-on="${id}" role="switch" aria-checked="${c.on}" aria-label="${esc(bName(id))} бонус"></button></div>
    <div class="fl"><div><label for="pr_${id}">Цена</label><input id="pr_${id}" data-pr="${id}" inputmode="numeric" value="${base}" ${id==='syrup'?'disabled':''}></div><div><label for="pc_${id}">Бонус, %</label><input id="pc_${id}" data-pc="${id}" inputmode="decimal" value="${c.pct}"></div><button class="del" data-del="${id}" aria-label="${esc(bName(id))} удалить">✕</button></div></div>`}).join('')}
-  ${cupBlock(false)}
+  ${cupBlock(false)}${motBlock('snack',false)}${motBlock('cup',false)}
   ${free.length||!ids.includes('syrup')?`<div class="grp"><h4>Добавить</h4><div class="opts">${free.map(p=>`<button class="opt" data-add="${p.id}">+ ${esc(p.n)}</button>`).join('')}${ids.includes('syrup')?'':'<button class="opt" data-add="syrup">+ Добавка сиропа</button>'}</div></div>`:''}
   <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn" id="cx">Готово</button></div>`};
  reset();draw();open();
- $('#sheet').onchange=e=>{if(cupEdit(e,draw))return;const t=e.target;if(t.dataset.pc){S.bonus[t.dataset.pc].pct=Math.max(0,Math.min(100,+String(t.value).replace(',','.')||0));save();draw()}
+ $('#sheet').onchange=e=>{if(motEdit(e))return;if(cupEdit(e,draw))return;const t=e.target;if(t.dataset.pc){S.bonus[t.dataset.pc].pct=Math.max(0,Math.min(100,+String(t.value).replace(',','.')||0));save();draw()}
   if(t.dataset.pr){const v=+t.value||0,p=P.find(x=>x.id===t.dataset.pr);if(p&&v){p.pr.x=v;S.price[p.id]=v;save();draw();render()}}};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(cupClick(b,draw))return;
+  if(cupClick(b,draw))return;if(motClick(b,draw))return;
   if(b.dataset.on){const c=S.bonus[b.dataset.on];c.on=!c.on;save();draw()}
   else if(b.dataset.del){delete S.bonus[b.dataset.del];save();draw();toast('Убрано из бонуса')}
   else if(b.dataset.add){S.bonus[b.dataset.add]={on:true,pct:5};save();draw()}
   else if(b.id==='bk')setSheet();else if(b.id==='cx'){close();render()}};
 }
+/* ---- Условия программ мотивации (iiko «Мотивация»): период, расчётная или информационная, типы оплат, концепции, порог выручки смены. ---- */
+const MOTDEF={from:'',to:'',info:false,pays:[],cc:[],thr:0};
+const motCfg=k=>{const o=OFFICEBON&&OFFICEBON.mot&&OFFICEBON.mot[k],l=S.mot&&S.mot[k];return {...MOTDEF,...(o||l||{})}};
+const MOTN={snack:'Бонус за товары (%)',cup:'Командный бонус за стаканы'};
+function motState(k,sale){const c=motCfg(k),d=dIn(sale.ts);
+ if(c.from&&d<c.from)return 'off';if(c.to&&d>c.to)return 'off';
+ if(c.pays.length&&!(sale.parts||[]).some(p=>c.pays.includes(p.m)))return 'off';
+ if(c.cc.length&&!c.cc.includes(sale.cc))return 'off';
+ if(c.thr>0){const net=S.sales.filter(s=>s.shift===sale.shift).reduce((a,s)=>a+(s.total||0),0)+sale.total;if(net<c.thr)return 'off'}
+ return c.info?'info':'pay'}
+function applyMot(sale){const a=motState('snack',sale),b=motState('cup',sale);
+ if(a!=='pay'){if(a==='info'&&sale.bonus)sale.bInfo=sale.bonus;sale.bonus=0;sale.bItems=[]}
+ if(b!=='pay'){if(b==='info'&&sale.team)sale.teamInfo=sale.team;sale.team=null;sale.cups=0}}
+function motBlock(k,ro){const c=motCfg(k),dis=ro?'disabled':'';
+ return `<div class="grp"><h4>Условия: ${MOTN[k]}</h4>
+ <div class="rf">Действует с <input type="date" data-mf="${k}:from" value="${esc(c.from)}" ${dis}> по <input type="date" data-mf="${k}:to" value="${esc(c.to)}" ${dis}> <span class="note">пусто = бессрочно</span></div>
+ <div class="opts" style="margin-top:8px"><button class="opt ${!c.info?'on':''}" data-mi="${k}:0" ${dis}>Расчётная<small>начисляется</small></button><button class="opt ${c.info?'on':''}" data-mi="${k}:1" ${dis}>Информационная<small>только видно, не платится</small></button></div>
+ <div class="note" style="margin-top:8px">Типы оплаты (ничего не выбрано = все)</div><div class="opts">${PAY.map(m=>`<button class="opt ${c.pays.includes(m)?'on':''}" data-mp="${k}:${esc(m)}" ${dis}>${esc(m)}</button>`).join('')}</div>
+ <div class="note" style="margin-top:8px">Концепции (ничего = все)</div><div class="opts">${S.concepts.map(m=>`<button class="opt ${c.cc.includes(m)?'on':''}" data-mc="${k}:${esc(m)}" ${dis}>${esc(m)}</button>`).join('')}</div>
+ <div class="rf" style="margin-top:8px">Начислять, когда выручка смены не меньше <input data-mf="${k}:thr" inputmode="numeric" value="${c.thr||''}" placeholder="0" style="width:140px" ${dis}> сум <span class="note">0 = всегда</span></div></div>`}
+function motEdit(e){const t=e.target;if(!t.dataset||!t.dataset.mf)return false;const [k,f]=t.dataset.mf.split(':');S.mot=S.mot||{};const c=S.mot[k]={...MOTDEF,...(S.mot[k]||{})};c[f]=f==='thr'?Math.max(0,+String(t.value).replace(/\D/g,'')||0):t.value;save();return true}
+function motClick(b,redraw){const D=b.dataset;const key=D.mi||D.mp||D.mc;if(!key)return false;const i=key.indexOf(':'),k=key.slice(0,i),v=key.slice(i+1);S.mot=S.mot||{};const c=S.mot[k]={...MOTDEF,...(S.mot[k]||{})};
+ if(D.mi)c.info=v==='1';else{const L=D.mp?'pays':'cc';c[L]=c[L].includes(v)?c[L].filter(x=>x!==v):[...c[L],v]}save();redraw();return true}
 /* Team cup bonus block: editable in the kasa when there is no office rule, read-only otherwise. */
 const RLBL={barista:'Бариста',senior:'Старший бариста',manager:'Управляющий'};
 function cupBlock(ro){const c=cupCfg();return `<div class="grp"><h4>Командный бонус за стаканы</h4>
@@ -1178,7 +1205,7 @@ function cupClick(b,redraw){if(b.id==='cupOn'){const c=S.cupb=cupCfg();c.on=!c.o
 /* Office rules the bonus: the kasa shows the list read-only. */
 function bonusView(){reset();const ids=Object.keys(S.bonus).filter(id=>S.bonus[id].on&&(id==='syrup'||P.some(p=>p.id===id)));
  $('#sheet').innerHTML=`<h3>Товары с бонусом</h3><p class="note">Правило задаёт офис Caffelito (Офис → Персонал → Бонус за продажи) и присылает вместе с меню. В кассе его изменить нельзя.</p>
- <table class="rows">${ids.map(id=>`<tr><td>${esc(bName(id))}</td><td class="bon">${S.bonus[id].pct}%${id==='syrup'?'':' · '+so(bBase(id)*S.bonus[id].pct/100)}</td></tr>`).join('')||'<tr><td class="note">Бонус выключен</td></tr>'}</table>${cupBlock(true)}
+ <table class="rows">${ids.map(id=>`<tr><td>${esc(bName(id))}</td><td class="bon">${S.bonus[id].pct}%${id==='syrup'?'':' · '+so(bBase(id)*S.bonus[id].pct/100)}</td></tr>`).join('')||'<tr><td class="note">Бонус выключен</td></tr>'}</table>${cupBlock(true)}${motBlock('snack',true)}${motBlock('cup',true)}
  <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn" id="cx">Готово</button></div>`;open();
  $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='bk')setSheet();if(id==='cx')close()}}
 /* Month bonus for payout: per person, from sales minus refunds. Printable. */
