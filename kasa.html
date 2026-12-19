@@ -232,19 +232,21 @@ html.exe .top .logo{pointer-events:none}
 .cpin-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,34%);min-height:0}
 .cpin-art{position:relative;overflow:hidden;background:#3a2417}
 .cpin-art svg{position:absolute;inset:0;width:100%;height:100%}
-.cpin-art .cap{position:absolute;left:5%;bottom:6%;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-.cpin-art .cap b{display:block;font-size:clamp(28px,4vw,56px);font-weight:700;letter-spacing:-.02em}.cpin-art .cap b em{font-style:normal;color:#f2a33a}
-.cpin-art .cap span{font-size:clamp(14px,1.4vw,20px);opacity:.9}
+.cpin-art .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cpin-art .cpcap{position:absolute;left:5%;bottom:6%;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7);line-height:1.1}
+.cpin-art .cpcap b{display:block;font-size:clamp(30px,4vw,56px);font-weight:700;letter-spacing:-.02em}.cpin-art .cpcap b em{font-style:normal;font-size:inherit;color:#f2a33a}
+.cpin-art .cpcap span{display:block;margin-top:4px;font-size:clamp(14px,1.4vw,20px);opacity:.92}
 .cpin-side{display:grid;grid-template-rows:minmax(0,1fr) 64px;background:#e9ebec;color:#2b2f32;min-height:0}
 .cpin-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 18px;min-height:0;overflow:auto}
 .cpin-logo{font-size:clamp(30px,3.4vw,46px);font-weight:700;letter-spacing:-.02em;color:#2b2f32;line-height:1}.cpin-logo em{font-style:normal;color:#e8780c}
+.cpin-nero{display:flex;align-items:center;gap:10px;margin-top:2px}.cpin-nero img{width:34px;height:34px;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.25)}.cpin-nero span{font-size:14px;color:#6b7176;letter-spacing:.02em}.cpin-nero b{color:#2b2f32;font-weight:700;font-size:18px;letter-spacing:.04em}
 .cpin-logo small{display:block;text-align:center;font-size:12px;font-weight:600;letter-spacing:.2em;color:#8b9195;margin-top:6px}
 .cpin-in p{margin:8px 0 0;text-align:center;font-size:14px;color:#4d5357;line-height:1.6}
-.cpin-dots{display:flex;gap:14px;height:16px;margin:4px 0}.cpin-dots span{width:13px;height:13px;border-radius:50%;border:1.5px solid #7d8387}.cpin-dots span.f{background:#2b2f32;border-color:#2b2f32}
-.cpin-keys{display:grid;grid-template-columns:repeat(3,minmax(64px,88px));gap:4px 18px}
-.cpin-keys button{height:clamp(56px,8.5vh,76px);font-size:clamp(30px,3.6vh,40px);font-weight:300;color:#2b2f32;border-radius:50%;min-height:0}
-.cpin-keys button:active{background:#d5d9db}
-.cpin-keys svg{width:30px;height:30px}
+.cpin-dots{display:flex;gap:20px;height:26px;margin:6px 0 10px}.cpin-dots span{width:22px;height:22px;border-radius:50%;border:2.5px solid #6b7176;background:#fff}.cpin-dots span.f{background:#e8780c;border-color:#e8780c}
+.cpin-keys{display:grid;grid-template-columns:repeat(3,minmax(76px,112px));gap:clamp(8px,1.4vh,14px) 14px}
+.cpin-keys button{height:clamp(58px,9.5vh,86px);font-size:clamp(30px,4.2vh,42px);font-weight:600;color:#1f2326;background:#fff;border-radius:18px;box-shadow:0 1px 0 #c9ced1,0 2px 6px rgba(0,0,0,.08);min-height:0}
+.cpin-keys button:active{background:#e8780c;color:#fff}
+.cpin-keys svg{width:32px;height:32px;stroke-width:2.2}
 .cpin-ft{text-align:center;font-size:12px;color:#8b9195;line-height:1.6}.cpin-ft b{color:#6b7176;font-weight:600}
 .cpin-bar{display:grid;grid-template-columns:1fr 1fr;background:#2a2b2d}
 .cpin-bar button{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;text-transform:uppercase;border-right:1px solid #3b3e40;min-height:0}
@@ -1324,11 +1326,11 @@ ${[40,95,150,215,280,340,410,470,540,600].map((y,i)=>`<path d="M0 ${y} C 200 ${y
 <rect x="250" y="420" width="150" height="14" rx="7" fill="#d8d2c8" transform="rotate(28 250 420)"/><ellipse cx="248" cy="414" rx="26" ry="18" fill="#d8d2c8" transform="rotate(28 248 414)"/>
 <g filter="url(#as)"><circle cx="150" cy="150" r="88" fill="#f3efe8"/><circle cx="150" cy="150" r="60" fill="#fbfaf7"/></g><circle cx="150" cy="150" r="50" fill="url(#ae)"/><circle cx="140" cy="140" r="16" fill="#d7a06a" opacity=".45"/>
 ${[[700,90,20],[735,140,-30],[660,150,60],[90,430,10],[130,480,-40],[60,500,75],[720,520,15],[680,480,-55],[330,90,40],[300,60,-15]].map(([x,y,r])=>`<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="17" ry="12" fill="#3a2010"/><path d="M-13 0 C -4 -5, 4 5, 13 0" stroke="#160a03" stroke-width="2.4" fill="none"/></g>`).join('')}
-</svg><div class="cap"><b>Caffe<em>lito</em></b><span>Касса Nero</span></div>`;
+</svg><img class="ph" src="img/login-coffee.jpg" alt="" onerror="this.remove()"><div class="cpcap"><b>Caffe<em>lito</em></b><span>Касса Nero</span></div>`;
 function pinClassic(){
  let v='';
  const draw=()=>{$('#view').innerHTML=`<div class="cpin">${clStatus('')}<div class="cpin-b"><div class="cpin-art">${clArt()}</div>
-  <div class="cpin-side"><div class="cpin-in"><div class="cpin-logo">Caffe<em>lito</em><small>NERO</small></div>
+  <div class="cpin-side"><div class="cpin-in"><div class="cpin-logo">Caffe<em>lito</em></div><div class="cpin-nero"><img src="img/nero-logo.png" alt="" width="34" height="34"><span><b>Nero</b></span></div>
    <p>Введите ПИН-код<br>для входа в систему.</p><div class="cpin-dots">${[0,1,2,3].map(i=>`<span class="${i<v.length?'f':''}"></span>`).join('')}</div>
    <div class="cpin-keys">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button data-k="⌫" aria-label="Стереть последнюю цифру">${ic('left',1.4)}</button><button data-k="0">0</button><button data-k="✕" aria-label="Стереть всё">${ic('x',1.4)}</button></div>
    <div class="cpin-ft"><b>${esc(BRANCH)}</b><br>${S.shift?`Смена №${S.shift.id} открыта · на смене: ${S.work.filter(w=>!w.out).length}`:'Смена закрыта'}</div></div>
