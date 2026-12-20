@@ -303,13 +303,17 @@ $('#side').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.soon){soon=b.dataset.soon;soon.stage=b.dataset.stage;$('#side').classList.remove('open');renderSoon(b.dataset.soon,b.dataset.stage)}};
 $('#menuBtn').onclick=()=>$('#side').classList.toggle('open');
 /* ---- Publish to the kasas (Supabase menu_docs). One document: dishes in sale with POS price per size, modifier groups, photos. ---- */
+/* Ingredient names a dish uses (semis opened up), per size: the kasa's ingredient stop-list turns off every dish/size/option that needs a missing one. */
+function ingNames(lines,seen){const out=new Set();(lines||[]).forEach(l=>{if(l.k==='ingredient'){const n=ingBy(l.id)?.n;if(n)out.add(n)}else if(l.k==='semi'){const sm=semiBy(l.id);if(sm&&!(seen||[]).includes(sm.id))ingNames(sm.tk,[...(seen||[]),sm.id]).forEach(n=>out.add(n))}});return [...out]}
+const tkIngs=(p,size)=>{const t=tkOn(p.tks||[],size,today());return t?ingNames(t.lines):[]};
+const modIng=m=>m.ing?(ingBy(m.ing)?.n||''):ingNames(m.tk||[])[0]||'';
 function menuDoc(){const br=D.branches[0]?.id;
  const priceOf=(p,size)=>{const r=p.prices.find(x=>x.br===br&&x.ch==='pos'&&(x.size||'')===(size||''));return r?+r.price:+p.price||0};
  const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&(p.prices.some(x=>x.ch==='pos')||p.price>0)).map(p=>({id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',mxik:p.mxik||'',
-  sizes:p.sizes.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id)})),
+  sizes:p.sizes.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id),ing:tkIngs(p,z.id)})),ing:p.sizes.length?[]:tkIngs(p,''),
   bon:bonOf(p),...(p.cup!=null&&p.cup!==''?{cup:+p.cup}:{}),
-  groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||''}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
- return{v:1,at:new Date().toISOString(),prods,bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{})}}
+  groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||'',ing:modIng(m)}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
+ return{v:1,at:new Date().toISOString(),prods,ings:D.ing.filter(x=>!x.del).map(x=>({n:x.n,c:catN(x.cat)})),bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{})}}
 async function publish(){const doc=menuDoc();if(!doc.prods.length)return toast('Нет блюд с ценой для кассы');
  if(!window.NC||!NC.place)return cloudLogin();
  if(NC.state==='signin'){try{await NC.signOut()}catch(e){}return cloudLogin()}
