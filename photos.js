@@ -9,11 +9,11 @@ window.NPHOTO=(()=>{
   [/^лимонад ягодн/,'lemonade-berry'],[/^лимонад облепих/,'lemonade-oblepiha'],[/^лимонад имбир/,'lemonade-ginger'],
   [/^американо/,'americano'],[/^батч брю/,'americano'],[/^капучино$/,'cappuccino'],[/^латте$/,'latte'],[/^раф$/,'raf'],
   [/^горячий шоколад/,'hot-chocolate'],[/^матча латте/,'matcha-latte'],[/^не чай облепих/,'nechai-oblepiha'],[/^не чай ягод/,'nechai-berry'],[/^не чай имбир/,'nechai-ginger'],
-  [/^чай зел/,'tea-green'],[/^дрип.*\(1 шт/,'drip-single'],[/^дрип/,'drip'],[/^кофе в з[её]рнах крема/,'beans-crema'],[/^кофе в з[её]рнах бразил/,'beans-brazil'],[/^кофе в з[её]рнах колумб/,'beans-colombia'],[/^кофе в з[её]рнах эфиоп/,'beans-ethiopia'],[/^mini pops/,'mini-pops'],[/^мороженое/,'ice-cream'],
+  [/^чай зел/,'tea-green'],[/^чай ч[её]рн/,'tea-black'],[/^чай жасмин/,'tea-jasmine'],[/^чай саган/,'tea-sagan'],[/^дрип.*\(1 шт/,'drip-single'],[/^дрип/,'drip'],[/^кофе в з[её]рнах крема/,'beans-crema'],[/^кофе в з[её]рнах бразил/,'beans-brazil'],[/^кофе в з[её]рнах колумб/,'beans-colombia'],[/^кофе в з[её]рнах эфиоп/,'beans-ethiopia'],[/^mini pops/,'mini-pops'],[/^мороженое/,'ice-cream'],
   [/^chocoberry/,'chocoberry'],[/^чиабатта курица/,'ciabatta-chef'],[/^сэндвич (ветчина|сырный)/,'sandwich-ham'],[/^chocolate balls/,'chocolate-balls'],[/^дубайский шоколад/,'dubai-chocolate'],[/^wafer 30/,'wafer-30'],[/^wafers 125/,'wafers-125'],[/^cookies/,'cookies'],
   [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio'],[/^круассан с пастой фундук/,'croissant-hazelnut'],[/^круассан с пастой ягод/,'croissant-berry']];
  const MOD=[
-  [/сырн.*крем/,'cheese-cream'],[/взбит/,'whipped'],[/сливк/,'cream'],[/мёд|мед$/,'honey'],[/мят/,'mint'],[/лимон/,'lemon'],[/мороже/,'ice-cream-scoop'],[/пюре ягод|ягодн/,'berry'],
+  [/сырн.*крем/,'cheese-cream'],[/взбит/,'whipped'],[/сливк/,'cream'],[/мёд|мед$/,'honey'],[/мят/,'mint'],[/лимон/,'lemon'],[/мороже/,'ice-cream-scoop'],[/пюре ягод|ягодн/,'berry'],[/пюре имбир|имбирн/,'puree-ginger'],[/пюре облепих|облепих/,'puree-oblepiha'],
   [/^эспрессо$|шот|доп.*эспрессо/,'espresso-shot'],[/шоколад|топпинг/,'chocolate'],[/карамел/,'caramel'],
   [/безлакт|кокосов|бананов|миндальн|овсян|соев|растит/,'milk-alt'],[/коров|^молоко$|молоко 3|^молоко$/,'milk']];
  const norm=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'ё');

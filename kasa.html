@@ -563,7 +563,7 @@ if(!applyOfficeBonus()&&CLOUDMENU)P.forEach(p=>{if(p.pr.x!=null&&!COF.includes(p
 /* Photos uploaded in Caffelito Офис (back office) show on kasa tiles in «С фото» mode, matched by name. */
 try{const bo=JSON.parse(localStorage.getItem('nero-bo-menu')||'null');(bo?.prods||[]).forEach(x=>{if(!x.photo||x.del)return;const p=P.find(y=>y.n.toLowerCase()===String(x.n).trim().toLowerCase());if(p)p.img=x.photo})}catch(e){}
 /* Official Caffelito photos (photos.js) win over uploaded ones. */
-P.forEach(p=>{const f=window.NPHOTO&&NPHOTO.prod(p.n);if(f)p.img=f});
+P.forEach(p=>{if(p.add)return;const f=window.NPHOTO&&NPHOTO.prod(p.n);if(f)p.img=f});
 /* Wallet writes expenses into the same 'cfl-pos' record. Take those in before every save, or a sale on the kasa would wipe them. */
 const pullExp=()=>{let T=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(!T||!Array.isArray(T.expenses))return 0;
  const k=e=>e.ts+'|'+e.by+'|'+e.amount,have=new Set(S.expenses.map(k));let n=0;T.expenses.forEach(e=>{if(!have.has(k(e))){S.expenses.push(e);n++}});return n};
