@@ -149,7 +149,7 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .low{color:var(--bad);font-weight:600}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 /* Settings rows never push their buttons past the sheet edge (user 2026-12-20, Windows scrollbar + big fonts): text shrinks, buttons wrap to the right. */
-.tog>:first-child{flex:1 1 auto;min-width:0}.tog>:last-child:not(:first-child){flex:0 1 auto;min-width:0;max-width:60%}.tog .opts{justify-content:flex-end}.tog .opts .opt{white-space:nowrap}.tog>.sw.sw:last-child:not(:first-child){flex:none;max-width:none}.sheet{scrollbar-gutter:stable}
+.tog>:first-child{flex:1 1 auto;min-width:0}.tog>:last-child:not(:first-child){flex:0 1 auto;min-width:0;max-width:60%}.tog .opts{justify-content:flex-end}.tog .opts .opt{white-space:nowrap}.tog>.sw.sw:last-child:not(:first-child){flex:none;max-width:none}.tog{flex-wrap:wrap}.tog>:first-child{flex:1 1 200px}.tog>:last-child:not(:first-child){max-width:100%;margin-left:auto}.tog .opt,.tog button{flex:0 0 auto;min-width:max-content}.sheet{scrollbar-gutter:stable}
 .sw{width:52px;height:32px;min-height:32px;border-radius:999px;background:var(--line);position:relative;flex:none}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .sw.on{background:var(--ok)}.sw.on::after{left:23px}
