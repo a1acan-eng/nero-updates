@@ -544,7 +544,7 @@ function editDish(orig){
       ${ro?'':`<div class="acts"><label class="up">${p.photo?'Заменить фото':'Загрузить фото'}<input type="file" id="fph" accept="image/*"></label>${p.photo?'<button class="btn2" data-act="phDel">Убрать</button>':''}</div><span class="note">JPG, PNG, WebP или с камеры телефона. Можно перетащить сюда.</span>`}</div>
      <div class="mbox" data-drop="vd">${p.video?`<video id="dvid" controls muted loop playsinline aria-label="Видео: ${esc(p.n)}"></video>`:'<span class="note">Видео нет</span>'}
       ${ro?'':`<div class="acts"><label class="up">${p.video?'Заменить видео':'Загрузить видео'}<input type="file" id="fvd" accept="video/mp4,video/webm,video/quicktime"></label>${p.video?'<button class="btn2" data-act="vdDel">Убрать</button>':''}</div><span class="note">MP4 или WebM, до 30 МБ. Для экрана покупателя и онлайн-меню.</span>`}</div>
-    </div></div>
+    </div>${ro&&orig&&orig.net?`<div class="note" style="margin:10px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Сейчас вы в режиме «Точка»: фото и видео общих позиций меняет центр сети.<button class="btn2" data-act="toHQ">Перейти в «Центр сети» и изменить</button></div>`:''}</div>
     <div class="box"><div class="hd"><span class="h">Плановая себестоимость порции</span><span class="note">на сегодня, с модификаторами по умолчанию</span></div><div class="cost">${costs}</div></div>`:''}
   ${tab==='sizes'?`<div class="box"><div class="hd"><span class="h">Размеры</span></div>
     ${sizes.map((s,k)=>`<div class="r" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px"><div><label>Размер</label><select data-sz="${k}" data-f="code" ${dis}>${SIZES.map(c=>`<option ${c===s.code?'selected':''}>${c}</option>`).join('')}</select></div>
@@ -613,6 +613,7 @@ function editDish(orig){
  $('#sheet').onchange=e=>{if(e.target.id==='fph'||e.target.id==='fvd'){sync();takeFile(e.target.files[0],e.target.id==='fph'?'ph':'vd');return}sync();if(e.target.matches('select,[type=checkbox],[type=date]'))drawM()};
  $('#sheet').oninput=e=>{if(e.target.matches('input[type=number],input:not([type])'))sync()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sync();const a=b.dataset.act,d=b.dataset;
+  if(a==='toHQ'){D.mode='hq';save();render();const o=D.prods.find(x=>x.id===orig.id);toast('Вы в центре сети: меняете общее меню');if(o)editDish(o);return}
   if(a==='phDel'){p.photo='';drawM();return}if(a==='vdDel'){p.video='';drawM();return}
   if(d.tab){tab=d.tab;draw();return}if(d.ch){ch=d.ch;draw();return}
   const G=()=>p.groups[d.g];
