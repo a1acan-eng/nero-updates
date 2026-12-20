@@ -619,14 +619,15 @@ const EVL={shift_cnt:'Подсчёт смены',del_line:'Удалена поз
 const BRANCH=(window.NC&&NC.place&&NC.place.branch)||'Caffelito Chilonzor';
 const EVR=['del_line','del_order','refund','cash_out','drawer','disc','reprint','z_diff','shift_fix'];
 
-const bName=id=>id==='syrup'?'Добавка сиропа (20 мл)':P.find(p=>p.id===id)?.n||id;
+const bName=id=>id==='syrup'?'Платные добавки (сироп, молоко, шот…)':P.find(p=>p.id===id)?.n||id;
 const bBase=id=>id==='syrup'?GR.syrup.opts[0].p:P.find(p=>p.id===id)?.pr.x||0;
 /* Seller's bonus on a line = office product bonus (snacks 5%…) + the position's % of personal sales (Настройки → Оплата по должностям). */
 const roleOf=n=>(staff().find(x=>x.n===n)||{}).role||'barista';
 function lineBonus(l,seller){const p=P.find(x=>x.id===l.pid);if(!p)return 0;let b=0;const c=S.bonus[p.id];
  const sp=NPAY.salesPct(S.pay,roleOf(seller||S.user),p.c);if(sp>0)b+=(l.price||0)*sp/100;
  if(c&&c.on&&(OFFICEBON||!COF.includes(p.c)))b+=(p.pr[l.size]||0)*c.pct/100;
- const sc=S.bonus.syrup;if(sc&&sc.on&&GR.syrup)(l.sel.syrup||[]).forEach(oid=>{const o=GR.syrup.opts.find(o=>o.id===oid);if(o)b+=o.p*sc.pct/100});
+ /* Paid add-ons (user 2026-12-20): every paid option counts, not only syrup: alt milk, extra shot, сырный крем…, and «Добавки» sold as their own line. */
+ const sc=S.bonus.syrup;if(sc&&sc.on){Object.keys(l.sel||{}).forEach(gid=>{const g=GR[gid];if(g)(l.sel[gid]||[]).forEach(oid=>{const o=g.opts.find(o=>o.id===oid);if(o&&o.p>0)b+=o.p*sc.pct/100})});if(p.add&&!(c&&c.on))b+=(p.pr.x||0)*sc.pct/100}
  return Math.round(b*l.qty)}
 
 /* Bonus is counted from what the guest really paid: a 20% discount cuts the bonus by 20% too. */
@@ -1306,7 +1307,7 @@ function bonusSheet(){if(OFFICEBON)return bonusView();
   ${ids.map(id=>{const c=S.bonus[id],base=bBase(id);return `<div class="brow"><div class="hd"><div><b>${esc(bName(id))}</b><div class="note">бонус ${c.pct}% · ${so(base*c.pct/100)} с единицы</div></div><button class="sw ${c.on?'on':''}" data-on="${id}" role="switch" aria-checked="${c.on}" aria-label="${esc(bName(id))} бонус"></button></div>
    <div class="fl"><div><label for="pr_${id}">Цена</label><input id="pr_${id}" data-pr="${id}" inputmode="numeric" value="${base}" ${id==='syrup'?'disabled':''}></div><div><label for="pc_${id}">Бонус, %</label><input id="pc_${id}" data-pc="${id}" inputmode="decimal" value="${c.pct}"></div><button class="del" data-del="${id}" aria-label="${esc(bName(id))} удалить">✕</button></div></div>`}).join('')}
   ${cupBlock(false)}${motBlock('snack',false)}${motBlock('cup',false)}
-  ${free.length||!ids.includes('syrup')?`<div class="grp"><h4>Добавить</h4><div class="opts">${free.map(p=>`<button class="opt" data-add="${p.id}">+ ${esc(p.n)}</button>`).join('')}${ids.includes('syrup')?'':'<button class="opt" data-add="syrup">+ Добавка сиропа</button>'}</div></div>`:''}
+  ${free.length||!ids.includes('syrup')?`<div class="grp"><h4>Добавить</h4><div class="opts">${free.map(p=>`<button class="opt" data-add="${p.id}">+ ${esc(p.n)}</button>`).join('')}${ids.includes('syrup')?'':'<button class="opt" data-add="syrup">+ Платные добавки</button>'}</div></div>`:''}
   <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn" id="cx">Готово</button></div>`};
  reset();draw();open();
  $('#sheet').onchange=e=>{if(motEdit(e))return;if(cupEdit(e,draw))return;const t=e.target;if(t.dataset.pc){S.bonus[t.dataset.pc].pct=Math.max(0,Math.min(100,+String(t.value).replace(',','.')||0));save();draw()}
