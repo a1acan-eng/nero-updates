@@ -89,7 +89,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .oh h2{margin:0;font-size:19px}
 .lines{flex:1;overflow:auto;padding:8px 16px}
 .ln{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
-.ln .t{font-weight:600}.ln .m{grid-column:1/-1;color:var(--mute);font-size:13px}
+.mrow{grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;margin-top:3px}.mrow .mods{flex:1;min-width:0}.nb{flex:0 0 28px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--bg);color:var(--mute);border:1px solid var(--line)}.nb svg{width:17px;height:17px}.nb.on{color:var(--acc);border-color:var(--acc);background:var(--acc2)}.ln .t{font-weight:600}.ln .m{grid-column:1/-1;color:var(--mute);font-size:13px}
 .ln .pr{white-space:nowrap;font-weight:600;text-align:right}
 .qty{display:flex;align-items:center;gap:6px;grid-column:1/-1}
 .lk{color:var(--acc);font-weight:600;font-size:14px;padding:0 6px;min-height:36px;white-space:nowrap}
@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .qn,.la{display:inline-flex;align-items:center;gap:6px}
 /* Wide screens: one compact row per line (name · − n + · sum), like iiko, so a long order fits; tap the line for Изменить / Убрать. */
 @media(min-width:761px){.ln{grid-template-columns:minmax(0,1fr) auto 11ch;grid-template-areas:"t q p" "m m m" "a a a";align-items:center;padding:6px 0;gap:0 8px;cursor:pointer}
- .ln .t{grid-area:t}.ln .pr{grid-area:p}.ln .mods{grid-area:m}.ln .qty{display:contents}.ln .qty .sp{display:none}.ln .qn{grid-area:q}
+ .ln .t{grid-area:t}.ln .pr{grid-area:p}.ln .mods{grid-area:m}.ln .mrow{grid-area:m}.ln .qty{display:contents}.ln .qty .sp{display:none}.ln .qn{grid-area:q}
  .ln .la{grid-area:a;display:none;justify-content:flex-end}.ln.open{background:var(--bg);margin:0 -16px;padding:6px 16px}.ln.open .qb{background:var(--line)}.ln.open .la{display:flex}
  .ln .qb{width:32px;height:32px;min-height:32px}.ln .mods:empty{display:none}}
 .bt th,.bt td{padding:6px 5px;white-space:nowrap;text-align:right;font-size:14px}.bt th{font-size:12px}
@@ -697,6 +697,16 @@ function pinView(){
   v=k==='⌫'?v.slice(0,-1):(v+k).slice(0,4);dots('dots',v.length);
   if(v.length===4){const u=staff().find(s=>s.pin===v);if(u){const was=S.work.some(w=>w.n===u.n&&!w.out);S.user=u.n;clockIn(u.n);if(!was&&S.shift)log('clock_in',{item:u.n});save();render();if(!S.shift)openShift()}else{toast('Неверный PIN');v='';dots('dots',0)}}};
 }
+/* Comment on a line (user 2026-12-20): the note button left of the name opens a short box; the note goes to the bar slip and receipt. */
+function noteSheet(i){const o=cur(),l=o&&o.lines[i];if(!l)return;reset();
+ $('#sheet').innerHTML=`<h3>Комментарий</h3><p class="note">${esc(l.name)}</p><textarea id="ntx" class="auto" rows="2" placeholder="Напр. меньше пены, без сахара, горячее">${esc(l.note||'')}</textarea>
+ <div class="opts" style="margin-top:8px">${['Без сахара','Меньше пены','Погорячее','Поменьше льда','С собой'].map(t=>`<button class="opt" data-t="${t}">${t}</button>`).join('')}</div>
+ <div class="sbar">${l.note?'<button class="btn2" id="nclr">Удалить</button>':''}<button class="btn2" id="cx">Отмена</button><button class="btn" id="nok">Сохранить</button></div>`;
+ const t=$('#ntx');grow(t);t.oninput=()=>grow(t);open();setTimeout(()=>{t.focus();t.setSelectionRange(t.value.length,t.value.length)},30);
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){t.value=t.value.trim()?t.value.trim()+', '+b.dataset.t.toLowerCase():b.dataset.t;grow(t);t.focus();return}
+  if(b.id==='cx')return close();
+  l.note=b.id==='nclr'?'':t.value.trim().slice(0,200);save();close();render()}}
 const modRows=l=>{const p=P.find(x=>x.id===l.pid);if(!p)return esc(l.desc||'');
  /* Size and free options on one short line; paid add-ons each on their own row with the price, so a long order stays compact. */
  const r=[],free=l.size!=='x'&&SZ[l.size]?[SZ[l.size].l]:[];
@@ -718,7 +728,7 @@ function render(){
  const tabs=`<div class="tabs" role="tablist" aria-label="Открытые заказы">${S.orders.map(x=>`<button class="tab ${x.id===S.cur?'on':''}" data-o="${x.id}" role="tab" aria-selected="${x.id===S.cur}">№${x.no}${x.name?' · '+esc(x.name):''}<small>${x.lines.length?so(total(x)):'пусто'}</small></button>`).join('')}<button class="tab add" id="newO">+ Новый заказ</button></div>`;
  const body=!o?`<div class="lines"><p class="empty">Нажмите на товар: заказ создастся сам.<br>Несколько гостей сразу? «+ Новый заказ» внизу откроет ещё один заказ, все открытые заказы — в «Заказы».</p></div>`
  :`<div class="oh2"><div class="seg">${(S.otypes.includes(o.type)?S.otypes:[...S.otypes,o.type]).map(x=>`<button class="${o.type===x?'on':''}" data-type="${esc(x)}">${esc(x)}</button>`).join('')}</div><input id="oname" placeholder="Имя гостя или стол" value="${esc(o.name)}" aria-label="Имя гостя или стол"></div>
-  <div class="lines">${o.lines.length?o.lines.map((l,i)=>`<div class="ln ${l.sent?'sent':''} ${openLn===i?'open':''}" data-ln="${i}"><span class="t">${esc(l.name)}</span><span class="pr">${so(l.price*l.qty)}</span><div class="mods">${modRows(l)}</div><div class="qty"><span class="qn"><button class="qb" data-dec="${i}" aria-label="Меньше">−</button><b>${l.qty}</b><button class="qb" data-inc="${i}" aria-label="Больше">+</button></span><span class="sp"></span><span class="la">${!l.sent&&l.qty>1?`<button class="lk" data-split="${i}">Один иначе</button>`:''}${l.sent?'':`<button class="lk" data-edit="${i}">Изменить</button>`}<button class="lk x" data-rm="${i}" aria-label="Убрать ${esc(l.name)}">Убрать</button></span></div></div>`).join(''):'<p class="empty">Заказ пуст. Нажмите на товар.</p>'}</div>
+  <div class="lines">${o.lines.length?o.lines.map((l,i)=>`<div class="ln ${l.sent?'sent':''} ${openLn===i?'open':''}" data-ln="${i}"><span class="t">${esc(l.name)}</span><span class="pr">${so(l.price*l.qty)}</span><div class="mrow"><button class="nb${l.note?' on':''}" data-note="${i}" aria-label="Комментарий к ${esc(l.name)}" title="Комментарий">${ic('note',1.8)}</button><div class="mods">${modRows(l)}</div></div><div class="qty"><span class="qn"><button class="qb" data-dec="${i}" aria-label="Меньше">−</button><b>${l.qty}</b><button class="qb" data-inc="${i}" aria-label="Больше">+</button></span><span class="sp"></span><span class="la">${!l.sent&&l.qty>1?`<button class="lk" data-split="${i}">Один иначе</button>`:''}${l.sent?'':`<button class="lk" data-edit="${i}">Изменить</button>`}<button class="lk x" data-rm="${i}" aria-label="Убрать ${esc(l.name)}">Убрать</button></span></div></div>`).join(''):'<p class="empty">Заказ пуст. Нажмите на товар.</p>'}</div>
   <div class="foot"><div class="tot"><span>${count} шт.</span><span>${so(s)}</span></div>
   ${o.disc?`<div class="tot"><button class="lnk" id="disc">${esc(discLabel(o.disc))}</button><span class="dsc">−${so(d)}</span></div>`:''}
   ${bon?`<div class="tot">${onShift().length>1?`<button class="lnk" id="seller" title="Нажмите, чтобы выбрать, кто продал">Бонус: ${esc(sellerOf(o))} ▾</button>`:`<span>Бонус ${esc(sellerOf(o))}</span>`}<span class="bon">+${so(bon)}</span></div>`:''}
@@ -1585,7 +1595,7 @@ const IC={
  gift:'<rect x="3" y="9" width="18" height="4"/><path d="M5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 1 6-1.5S14 5 12 9"/>',
  wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/>',
  cloud:'<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18z"/>',spark:'<path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/>',
- power:'<path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>',bar:'<path d="M5 8h12v6a6 6 0 0 1-12 0z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2M14 3v2"/>'};
+ note:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',power:'<path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>',bar:'<path d="M5 8h12v6a6 6 0 0 1-12 0z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2M14 3v2"/>'};
 const ic=(k,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const nowTxt=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return `${z(d.getDate())}.${z(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}  ${z(d.getHours())}:${z(d.getMinutes())}`};
 const clStatus=u=>{const [c]=cloudLabel();return `<div class="cl-st"><span>Nero${NV?' v.'+esc(NV):''}</span><span id="clClock">${nowTxt()}</span><span>${esc(BRANCH)}</span><span class="sp"></span>${u?`<span>${esc(u)}</span>`:''}<i class="${c==='ok'?'':c==='err'?'err':'off'}" title="${esc(cloudLabel()[1])}"></i></div>`};
@@ -1662,6 +1672,7 @@ $('#view').addEventListener('click',e=>{
  else if(d.dec)removeUnits(+d.dec,1);
  else if(d.rm)removeUnits(+d.rm,o.lines[+d.rm].qty);
  else if(d.split){const i=+d.split,l=o.lines[i];l.qty--;productSheet(P.find(p=>p.id===l.pid),l,'split',i)}
+ else if(d.note!==undefined)noteSheet(+d.note);
  else if(d.edit){const i=+d.edit,l=o.lines[i];productSheet(P.find(p=>p.id===l.pid),l,'edit',i)}
  else if(b.id==='disc'||b.id==='disc2')discSheet(o);
  else if(b.id==='seller'){const a=onShift(),i=a.indexOf(sellerOf(o));o.seller=a[(i+1)%a.length];save();render();toast('Бонус получит: '+o.seller)}
