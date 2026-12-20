@@ -608,7 +608,7 @@ function custPush(){try{const j=JSON.stringify(custSnap());if(j!==custPush.j){cu
 function custPaid(sale){if(!S.cust?.on)return;custThx={st:'thanks',total:sale.total,change:sale.change||0,until:Date.now()+8000};custPush();setTimeout(custPush,8100)}
 const custT=()=>window.__TAURI__?.core?.invoke;
 async function custOpen(quiet){const inv=custT();
- if(inv){try{const r=await inv('customer_display_open');if(!quiet)toast(r==='single'?'Второй экран не найден: экран покупателя открыт окном на этом мониторе':'Экран покупателя открыт на втором мониторе')}catch(e){if(!quiet)toast('Не удалось открыть экран покупателя')}}
+ if(inv){try{const r=String(await inv('customer_display_open')),n=r.split(':')[1];if(!quiet)toast(r.startsWith('single')?`Второй экран не найден (мониторов: ${n||1}): экран покупателя открыт окном на этом мониторе`:r.startsWith('already')?'Экран покупателя уже открыт':`Экран покупателя открыт на втором мониторе (мониторов: ${n})`)}catch(e){if(!quiet)toast('Не удалось открыть экран покупателя: '+(e&&e.message||e))}}
  else if(!quiet){const w=window.open('customer.html','nero-cust','popup,width=1024,height=768');if(!w)toast('Браузер заблокировал окно: разрешите всплывающие окна')}
  custPush()}
 async function custClose(){const inv=custT();if(inv){try{await inv('customer_display_close')}catch(e){}}custPush()}
