@@ -540,7 +540,7 @@ let S=load()||blank();
 const init=()=>{S.stock=S.stock||{};Object.entries(ING).forEach(([k,v])=>{if(S.stock[k]==null)S.stock[k]=v[2]});S.sales=S.sales||[];S.sales.forEach(s=>s.ts=s.ts||Date.now());S.bonus=S.bonus||clone(BDEF);S.price=S.price||{};
  S.work=S.work||[];S.staff=Array.isArray(S.staff)&&S.staff.length?S.staff:clone(STAFF0);S.pay=NPAY.norm(S.pay);S.expenses=S.expenses||[];
  S.stopIng=S.stopIng&&typeof S.stopIng==='object'?S.stopIng:{};S.rules=NR.norm(S.rules);S.hr=NHR.norm(S.hr);S.champ=NHR.cnorm(S.champ);S.quick=S.quick&&Array.isArray(S.quick.tabs)?S.quick:{tabs:[]};S.delr=Array.isArray(S.delr)&&S.delr.length?S.delr:clone(DELR);S.otypes=Array.isArray(S.otypes)&&S.otypes.length?S.otypes:['С собой','В зале'];S.svc=S.svc||{on:false,pct:10,types:['В зале']};S.concepts=Array.isArray(S.concepts)&&S.concepts.length?S.concepts:['Caffelito'];S.concept=S.concepts.includes(S.concept)?S.concept:S.concepts[0];S.shifts=Array.isArray(S.shifts)?S.shifts:[];S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:true,from:8,to:11,pct:20,cats:['Еда']};
- S.cust=S.cust||{on:false,hi:'Добро пожаловать!'};S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'СПАСИБО! ЖДЕМ ВАС СНОВА!'};if(S.prn.foot==='Спасибо! Ждём вас снова')S.prn.foot='СПАСИБО! ЖДЕМ ВАС СНОВА!';S.prn.fisc=S.prn.fisc||'card';S.prn.kassa=S.prn.kassa||'1';if(S.themeV!==2){S.theme='nero';S.themeV=2}
+ S.cust=S.cust||{on:false,hi:'Добро пожаловать!'};if(S.cust.v!==2){S.cust.on=false;S.cust.v=2};S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'СПАСИБО! ЖДЕМ ВАС СНОВА!'};if(S.prn.foot==='Спасибо! Ждём вас снова')S.prn.foot='СПАСИБО! ЖДЕМ ВАС СНОВА!';S.prn.fisc=S.prn.fisc||'card';S.prn.kassa=S.prn.kassa||'1';if(S.themeV!==2){S.theme='nero';S.themeV=2}
  Object.entries(S.price).forEach(([id,v])=>{const p=P.find(x=>x.id===id);if(p&&p.pr.x)p.pr.x=v})};
 init();
 /* Rules in force: the office's (sent with the menu) or this kasa's own. Old sales keep their method names; a switched-off method only leaves the pay screen. */
@@ -607,10 +607,10 @@ function custSnap(){const c=S.cust||{};const base={shop:(S.prn&&S.prn.head)||'Ca
 function custPush(){try{const j=JSON.stringify(custSnap());if(j!==custPush.j){custPush.j=j;localStorage.setItem('nero-cust',j);custBC&&custBC.postMessage(1)}}catch(e){}}
 function custPaid(sale){if(!S.cust?.on)return;custThx={st:'thanks',total:sale.total,change:sale.change||0,until:Date.now()+8000};custPush();setTimeout(custPush,8100)}
 const custT=()=>window.__TAURI__?.core?.invoke;
-async function custOpen(quiet){const inv=custT();
+async function custOpen(quiet){if(custOpen.busy)return;custOpen.busy=1;setTimeout(()=>custOpen.busy=0,15000);const inv=custT();
  if(inv){try{const r=String(await inv('customer_display_open')),n=r.split(':')[1];if(!quiet)toast(r.startsWith('single')?`Второй экран не найден (мониторов: ${n||1}): экран покупателя открыт окном на этом мониторе`:r.startsWith('already')?'Экран покупателя уже открыт':`Экран покупателя открыт на втором мониторе (мониторов: ${n})`)}catch(e){if(!quiet)toast('Не удалось открыть экран покупателя: '+(e&&e.message||e))}}
  else if(!quiet){const w=window.open('customer.html','nero-cust','popup,width=1024,height=768');if(!w)toast('Браузер заблокировал окно: разрешите всплывающие окна')}
- custPush()}
+ custPush();custOpen.busy=0}
 async function custClose(){const inv=custT();if(inv){try{await inv('customer_display_close')}catch(e){}}custPush()}
 /* Pick a picture for the idle screen: shrunk to ≤1920 px JPEG so it fits in local storage next to the kasa data. */
 function custPick(done){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const file=f.files&&f.files[0];if(!file)return;
@@ -1298,7 +1298,7 @@ function setSheet(){
  ${window.__TAURI__?`<div class="tog"><div><b>Окно программы</b><div class="note">Полный экран: без рамки, как у кассы. Окно: с рамкой и кнопками, удобно для AnyDesk и других программ. Переключается и клавишей F11.</div></div><div class="opts" style="margin:0">${[['full','Полный экран'],['window','Окно']].map(([v,n])=>`<button class="opt ${(S.win||'full')===v?'on':''}" data-win="${v}">${n}</button>`).join('')}</div></div><div class="tog"><div><b>Обновление Nero</b><div class="note">Проверить, есть ли новая версия, и установить её.</div></div><button class="btn2" id="updC">Проверить обновление</button></div>`:''}
  <div class="tog"><div><b>Масштаб экрана</b><div class="note">Если на моноблоке всё крупно и тесно, выберите меньше: на экран войдёт больше товаров.</div></div><div class="opts" style="margin:0">${[75,80,90,100,110].map(v=>`<button class="opt ${(+S.zoom||100)===v?'on':''}" data-zm="${v}">${v}%</button>`).join('')}</div></div>
  <div class="tog"><div><b>Экран входа</b><div class="note">Nero: PIN в карточке. Классика: как привычный вход: картинка слева, справа панель с ПИН-кодом, внизу «Поддержка» и «Выключить». После входа касса обычная. На экранах уже 760 px всегда вход Nero.</div></div><div class="opts" style="margin:0">${[['nero','Nero'],['classic','Классика']].map(([v,n])=>`<button class="opt ${(S.layout||'nero')===v?'on':''}" data-lay="${v}">${n}</button>`).join('')}</div></div>
- <div class="tog"><div><b>Экран покупателя</b><div class="note">Для моноблока с двумя экранами: на экране, который смотрит на гостя, видно выбранные товары, добавки и итог. Пока заказ пустой, там картинка заведения, после оплаты «Спасибо» и сдача. Касса открывает его сама при запуске.</div>
+ <div class="tog"><div><b>Экран покупателя</b><div class="note">Для моноблока с двумя экранами: на экране, который смотрит на гостя, видно выбранные товары, добавки и итог. Пока заказ пустой, там картинка заведения, после оплаты «Спасибо» и сдача. Пока проверяем: открывается только кнопкой «Открыть сейчас».</div>
   ${S.cust.on?`<div class="rf" style="margin-top:8px">Приветствие <input class="w" id="chi" value="${esc(S.cust.hi||'')}" placeholder="Добро пожаловать!" style="width:260px"></div>
   <div class="opts" style="margin:8px 0 0"><button class="opt" id="cop">Открыть сейчас</button><button class="opt" id="cimg">${localStorage.getItem('nero-cust-img')?'Сменить картинку':'Своя картинка'}</button>${localStorage.getItem('nero-cust-img')?'<button class="opt" id="cimx">Стандартная картинка</button>':''}</div>`:''}</div>
   <button class="sw ${S.cust.on?'on':''}" id="cust" role="switch" aria-checked="${S.cust.on}" aria-label="Экран покупателя"></button></div>
@@ -1732,7 +1732,6 @@ const pullRemote=()=>{pullRemoteExp();pullRemoteSup();pullRemoteAck()};
 setTimeout(pullRemote,4000);setInterval(pullRemote,15000);
 window.__nero={save,pullRemoteExp,pullRemoteSup,pullMenu};if(window.NC){NC.on(cloudPill);cloudPill();save()}
 render();
-if(S.cust?.on&&custT())setTimeout(()=>custOpen(true),600);
 }
 </script>
 <!-- Auto-update (Windows .exe only): on start, check for a new version; one tap installs it and restarts. -->
