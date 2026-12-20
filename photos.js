@@ -3,6 +3,7 @@
 window.NPHOTO=(()=>{
  const M='img/menu/',A='img/mods/';
  const PROD=[
+  [/^чай ананас/,'season-tea-pear'],[/^какао ананас/,'season-cocoa-pear'],[/^матча клубника/,'season-matcha-straw'],[/^капучино малина/,'season-capp-peach'],[/^чай малина/,'season-tea-peach'],
   [/^эспрессо тоник/,'espresso-tonic'],[/^айс американо/,'ice-americano'],[/^айс капучино/,'ice-cappuccino'],[/^айс латте/,'ice-latte'],[/^айс раф/,'ice-raf'],
   [/^айс матча/,'ice-matcha'],[/^бамбл/,'bumble'],[/^фрапетто/,'frappetto'],[/^милкшейк/,'milkshake'],[/^мохито/,'mojito'],
   [/^лимонад ягодн/,'lemonade-berry'],[/^лимонад облепих/,'lemonade-oblepiha'],[/^лимонад имбир/,'lemonade-ginger'],
