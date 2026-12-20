@@ -314,7 +314,14 @@ function menuDoc(){const br=D.branches[0]?.id;
   bon:bonOf(p),...(p.cup!=null&&p.cup!==''?{cup:+p.cup}:{}),
   groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||'',ing:modIng(m)}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
  return{v:1,at:new Date().toISOString(),prods,ings:D.ing.filter(x=>!x.del).map(x=>({n:x.n,c:catN(x.cat)})),bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{})}}
-async function publish(){const doc=menuDoc();if(!doc.prods.length)return toast('Нет блюд с ценой для кассы');
+/* Guard (2026-12-20): an Office with the built-in example menu once replaced the shop's real Caffelito menu in every kasa.
+   Example data can never be sent, and a menu much smaller than the one in the kasas asks first. */
+const DEMO_NAMES=['Lotus Biscoff','Вода 0,5','Самса домашняя','Новый сезонный напиток'];
+const isDemo=()=>DEMO_NAMES.filter(n=>D.prods.some(p=>p.n===n&&!p.del)).length>=2;
+async function publish(force){const doc=menuDoc();if(!doc.prods.length)return toast('Нет блюд с ценой для кассы');
+ if(isDemo()){$('#sheet').innerHTML=`<h2 class="h" style="font-size:22px">Это пример меню</h2><p class="sub">В этом Офисе открыт пример данных (Lotus Biscoff, Вода 0,5…), а не ваше меню. Отправка в кассы выключена, чтобы не заменить настоящее меню. Откройте Офис на компьютере, где загружено ваше меню, или загрузите меню Caffelito.</p><div class="sbar"><button class="btn" id="lcx">Понятно</button></div>`;openSheet();$('#lcx').onclick=closeSheet;return}
+ if(!force&&window.NC&&NC.place&&NC.state!=='signin'){try{const cur=await NC.menu();const n=cur&&cur.data&&cur.data.prods?cur.data.prods.length:0;
+  if(n>=10&&doc.prods.length<n*0.7){$('#sheet').innerHTML=`<h2 class="h" style="font-size:22px">Меню станет намного меньше</h2><p class="sub">Сейчас в кассах ${n} блюд, вы отправляете ${doc.prods.length}. Всё, чего нет в этом списке, пропадёт с касс. Точно отправить?</p><div class="sbar"><button class="btn2" id="lcx">Отмена</button><button class="btn" id="lgo">Да, отправить ${doc.prods.length}</button></div>`;openSheet();$('#lcx').onclick=closeSheet;$('#lgo').onclick=()=>{closeSheet();publish(true)};return}}catch(e){}}
  if(!window.NC||!NC.place)return cloudLogin();
  if(NC.state==='signin'){try{await NC.signOut()}catch(e){}return cloudLogin()}
  const b=$('#pubBtn');b.disabled=true;b.textContent='Отправка…';
@@ -322,8 +329,8 @@ async function publish(){const doc=menuDoc();if(!doc.prods.length)return toast('
 function cloudLogin(){$('#sheet').innerHTML=`<h2 class="h" style="font-size:22px">Вход в облако</h2><p class="sub">Аккаунт офиса сети (тот же, что в кассе). Нужен один раз на этом компьютере.</p>
  <div class="f"><label for="le">Почта</label><input id="le" type="email" autocomplete="username"></div><div class="f"><label for="lp">Пароль</label><input id="lp" type="password" autocomplete="current-password"></div>
  <p class="sub" id="lerr" style="color:#ff6b6b"></p><div class="sbar"><button class="btn2" id="lcx">Отмена</button><button class="btn" id="lgo">Войти и отправить</button></div>`;openSheet();
- $('#lcx').onclick=closeSheet;$('#lgo').onclick=async()=>{try{await NC.signIn($('#le').value,$('#lp').value);closeSheet();publish()}catch(e){$('#lerr').textContent=e.message==='Invalid login credentials'?'Неверная почта или пароль':e.message}}}
-$('#pubBtn').onclick=publish;
+ $('#lcx').onclick=closeSheet;$('#lgo').onclick=async()=>{try{await NC.signIn($('#le').value,$('#lp').value);closeSheet();publish(true)}catch(e){$('#lerr').textContent=e.message==='Invalid login credentials'?'Неверная почта или пароль':e.message}}}
+$('#pubBtn').onclick=()=>publish();
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;D.mode=b.dataset.mode;save();render();toast(isHQ()?'Вы в центре сети: меняете общее меню':'Вы в точке: общие позиции только для просмотра')};
 function crumb(t){$('#crumb').innerHTML=`${openGrp==='menu'||!soon?'Меню и цены':''} · <b>${esc(t)}</b>`;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===D.mode))}
 function renderSoon(t,stage){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();
