@@ -16,6 +16,13 @@
 :root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);--line:light-dark(#e5e5ea,#2c2c2e);--acc:#f28a1a;--acc2:light-dark(#fff3e6,#3a2410);--ok:#34c759;--bad:#ff3b30}
 /* Themes: Açık (white, colourful, Poster-like), Koyu (black, iiko-like), Mavi (deep blue, COYOTE-like). */
 :root[data-theme=light]{color-scheme:light}
+/* Светлая: crisp edges on the monoblock (iiko-like): slightly grey ground so white cards stand out, clear 1.5px frames, darker text. */
+:root[data-theme=light]{--bg:#e9ebee;--line:#cfd2d8;--ink:#111114;--mute:#4f5157}
+:root[data-theme=light] .prod{border:1.5px solid #c3c7ce;box-shadow:0 1px 3px rgba(0,0,0,.10)}
+:root[data-theme=light] .prod.col{border-color:rgba(0,0,0,.22)}:root[data-theme=light] .prod.ph{box-shadow:inset 0 -5px 0 var(--tc),0 1px 3px rgba(0,0,0,.10)}:root[data-theme=light] .prod.col{box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.10)}
+:root[data-theme=light] .prod.ph .im{border-radius:16px 16px 0 0;border-bottom:1px solid #e1e3e7}
+:root[data-theme=light] .prod .n{font-weight:700}:root[data-theme=light] .prod.ph .p,:root[data-theme=light] .prod .p{font-weight:700}
+:root[data-theme=light] .chip,:root[data-theme=light] .search input,:root[data-theme=light] .btn2,:root[data-theme=light] .opt{border:1.5px solid #c3c7ce}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#161618;--ink:#f5f5f7;--mute:#a1a1a6;--line:#2c2c2e;--acc2:#3a2410}
 :root[data-theme=blue]{color-scheme:dark;--bg:#0a2540;--card:#0f3157;--ink:#f2f7ff;--mute:#a9c1dd;--line:#1d4673;--acc:#ff9f1c;--acc2:#3b3220}
 :root[data-theme=blue] .cat.on,:root[data-theme=blue] .btn{color:#1a1206}
