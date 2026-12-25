@@ -1,6 +1,7 @@
 /* Nero HR (iiko «Начисления и удержания», «Типы явок», «Чемпион продаж»).
    Shared by kasa.html (edits), wallet.html and sahip.html (read). Stored in S.hr:
-   {v:2, acc:[{n,s}], ded:[{n,s}], att:[{k,n,c}], ops:[{id,k:'acc'|'ded',t,n,d,s,note,by,ts,del}]}
+   {v:2, acc:[{n,s}], ded:[{n,s}], att:[{k,n,c}], ops:[{id,k:'acc'|'ded',t,n,d,s,note,by,ts,del}], mon}
+   ops also holds money given to people (k:'pay') and what was owed before Nero (k:'bal'), mon the closed months: see plan.js.
    Attendance: the coefficient is written on the work record itself (w.att, w.k) so pay.js needs no dictionary. */
 window.NHR=(()=>{
  const DEF={
@@ -14,10 +15,10 @@ window.NHR=(()=>{
   h.ops=Array.isArray(h.ops)?h.ops:[];
   if((h.v||1)<2){let at=-1;h.ded.forEach((x,i)=>{if(/^Опоздание до (5|15|30) мин$/.test(x.n)){x.n=x.n.replace(' до ',' больше ');at=i}});
    if(at>=0&&!h.ded.some(x=>x.n==='Пропуск смены'))h.ded.splice(at+1,0,{n:'Пропуск смены',s:1000000});h.v=2}
-  return h}
+  if(!h.mon||typeof h.mon!=='object')h.mon={};return h}
  const live=(h,t0,t1)=>((h&&h.ops)||[]).filter(o=>!o.del&&o.d>=t0&&o.d<t1);
- /* Totals per person for a period: {name:{acc,ded}} */
- function totals(h,t0,t1){const r={};live(h,t0,t1).forEach(o=>{const x=r[o.n]=r[o.n]||{acc:0,ded:0};x[o.k]+=+o.s||0});return r}
+ /* Totals per person for a period: {name:{acc,ded}}; money given out is not a deduction. */
+ function totals(h,t0,t1){const r={};live(h,t0,t1).forEach(o=>{if(o.k!=='acc'&&o.k!=='ded')return;const x=r[o.n]=r[o.n]||{acc:0,ded:0};x[o.k]+=+o.s||0});return r}
  const attOf=(h,k)=>(norm(h).att.find(a=>a.k===k))||null;
  const so=n=>Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ')+' сум';
  /* ---- Чемпион продаж: ranking of today's sales in the current interval. ---- */

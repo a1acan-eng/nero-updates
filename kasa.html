@@ -190,7 +190,7 @@ button:active:enabled{outline:3px solid var(--selb);outline-offset:-3px;box-shad
 .sheet{background:var(--card);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px 0;overflow-x:hidden}
 /* Wide screens: the sheet hangs from a fixed top edge, so picking a size/milk or typing a comment (which changes its height) never makes it jump up and down. */
 @media(min-width:900px){.shade{align-items:flex-start;padding-top:calc(4vh*var(--z,1))}.sheet{border-radius:24px;max-height:calc(92vh*var(--z,1))}}
-.sheet.wide{width:min(1040px,100%)}
+.sheet.wide{width:min(1040px,100%)}.sheet.plw{width:min(1260px,99%);max-height:calc(97vh*var(--z,1));padding-top:16px}.plw .sbar{padding:10px 0 14px}.plw .sbar .btn,.plw .sbar .btn2{height:48px;min-height:48px}@media(min-width:900px){.shade:has(.plw){padding-top:calc(1.5vh*var(--z,1))}}
 @media(max-width:600px){.srow{grid-template-columns:1fr 1fr}}
 .sheet h3{margin:0 0 4px;font-size:24px;letter-spacing:-.02em}
 .grp{margin:18px 0 0}.grp h4{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:500}
@@ -429,6 +429,7 @@ html.exe .top .logo{pointer-events:none}
 <script src="rules.js"></script>
 <script src="peak.js"></script>
 <script src="report.js"></script>
+<script src="plan.js"></script>
 <script src="slip.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="store.js"></script>
@@ -689,7 +690,7 @@ const staff=()=>S.staff;
 /* People on a connected kasa who still have a PIN from the built-in example. */
 const easyPin=()=>window.NC&&NC.place?staff().filter(u=>STAFF0.some(x=>x.pin===u.pin)).map(u=>u.n):[];
 const ROLE={barista:{l:'Бариста',r:[]},senior:{l:'Старший бариста',r:['delSent','disc','cashOut']},manager:{l:'Управляющий',r:['delSent','disc','cashOut','refund','staff']}};
-const RIGHT={delSent:'удалять позиции, уже отправленные на бар',disc:'давать скидку',cashOut:'забирать деньги из кассы',refund:'делать возврат',staff:'менять сотрудников и PIN',delUnsent:'удалять до бара',reprint:'печатать чек повторно',hist:'смотреть архив чеков',xrep:'делать X-отчёт',drawer:'открывать ящик без продажи',exp:'записывать расход из кассы',shiftFix:'принимать смену и исправлять кассу',cloud:'открывать «Облако»',report:'смотреть отчёт о продажах',log:'смотреть журнал и кассовые смены',susp:'смотреть подозрительные действия',bonusAll:'смотреть бонусы всех сотрудников'};
+const RIGHT={delSent:'удалять позиции, уже отправленные на бар',disc:'давать скидку',cashOut:'забирать деньги из кассы',refund:'делать возврат',staff:'менять сотрудников и PIN',delUnsent:'удалять до бара',reprint:'печатать чек повторно',hist:'смотреть архив чеков',xrep:'делать X-отчёт',drawer:'открывать ящик без продажи',exp:'записывать расход из кассы',shiftFix:'принимать смену и исправлять кассу',cloud:'открывать «Облако»',report:'смотреть отчёт о продажах',log:'смотреть журнал и кассовые смены',susp:'смотреть подозрительные действия',bonusAll:'смотреть зарплату и бонусы всех сотрудников',plan:'составлять график смен'};
 /* Payment methods, expense categories, business day and PIN rules come from rules.js (office copy wins over the kasa's own). */
 let PAY=['Наличные','Humo','Uzcard','Visa / MC','Yagona QR','Click','Payme'],TERM=['Humo','Uzcard','Visa / MC'],QR=['Yagona QR','Click','Payme'],OTHERP=[];
 const DELR=['Ошибка кассира','Гость передумал','Долгое ожидание','Брак / пролили','Другое'];
@@ -707,7 +708,7 @@ function stkInit(){const s0=S.shift&&S.shift.stock0;Object.entries(ING).forEach(
   if(s0&&s0[k]==null)s0[k]=S.stock[k]})}
 const init=()=>{S.stkAt=S.stkAt||{};S.use=S.use||{};S.stock=S.stock||{};stkInit();S.sales=S.sales||[];S.sales.forEach(s=>s.ts=s.ts||Date.now());S.bonus=S.bonus||clone(BDEF);S.price=S.price||{};
  S.work=S.work||[];S.staff=Array.isArray(S.staff)&&S.staff.length?S.staff:clone(STAFF0);S.pay=NPAY.norm(S.pay);S.expenses=S.expenses||[];
- S.stopIng=S.stopIng&&typeof S.stopIng==='object'?S.stopIng:{};S.labels=Array.isArray(S.labels)?S.labels:[];S.rules=NR.norm(S.rules);S.hr=NHR.norm(S.hr);S.champ=NHR.cnorm(S.champ);S.quick=S.quick&&Array.isArray(S.quick.tabs)?S.quick:{tabs:[]};S.place=S.place&&typeof S.place==='object'?S.place:{};S.delr=Array.isArray(S.delr)&&S.delr.length?S.delr:clone(DELR);S.otypes=Array.isArray(S.otypes)&&S.otypes.length?S.otypes:['С собой','В зале'];S.svc=S.svc||{on:false,pct:10,types:['В зале']};S.concepts=Array.isArray(S.concepts)&&S.concepts.length?S.concepts:['Caffelito'];S.concept=S.concepts.includes(S.concept)?S.concept:S.concepts[0];S.shifts=Array.isArray(S.shifts)?S.shifts:[];S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:false,from:8,to:11,pct:20,cats:['Еда']};if(S.hh.v!==2){const c=S.hh.cats||[];if(S.hh.pct===20&&c.length===1&&c[0]==='Еда')S.hh.on=false;S.hh.cats=c;S.hh.v=2}
+ S.stopIng=S.stopIng&&typeof S.stopIng==='object'?S.stopIng:{};S.labels=Array.isArray(S.labels)?S.labels:[];S.rules=NR.norm(S.rules);S.hr=NHR.norm(S.hr);S.plan=NPLAN.norm(S.plan);S.champ=NHR.cnorm(S.champ);S.quick=S.quick&&Array.isArray(S.quick.tabs)?S.quick:{tabs:[]};S.place=S.place&&typeof S.place==='object'?S.place:{};S.delr=Array.isArray(S.delr)&&S.delr.length?S.delr:clone(DELR);S.otypes=Array.isArray(S.otypes)&&S.otypes.length?S.otypes:['С собой','В зале'];S.svc=S.svc||{on:false,pct:10,types:['В зале']};S.concepts=Array.isArray(S.concepts)&&S.concepts.length?S.concepts:['Caffelito'];S.concept=S.concepts.includes(S.concept)?S.concept:S.concepts[0];S.shifts=Array.isArray(S.shifts)?S.shifts:[];S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:false,from:8,to:11,pct:20,cats:['Еда']};if(S.hh.v!==2){const c=S.hh.cats||[];if(S.hh.pct===20&&c.length===1&&c[0]==='Еда')S.hh.on=false;S.hh.cats=c;S.hh.v=2}
  S.cust=S.cust||{on:false,hi:'Добро пожаловать!'};if(S.cust.v!==2){S.cust.on=false;S.cust.v=2};S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'СПАСИБО! ЖДЕМ ВАС СНОВА!'};if(S.prn.foot==='Спасибо! Ждём вас снова')S.prn.foot='СПАСИБО! ЖДЕМ ВАС СНОВА!';S.drw=S.drw||{p:'',cash:true};if(window.__TAURI__&&!S.prn.av)Object.assign(S.prn,{av:1,auto:true,next:true});   // 0.4.46: receipts come out by themselves
  S.prn.fisc=S.prn.fisc||'card';S.prn.kassa=S.prn.kassa||'1';if(S.themeV!==2){S.theme='nero';S.themeV=2}
  Object.entries(S.price).forEach(([id,v])=>{const p=P.find(x=>x.id===id);if(p&&p.pr.x)p.pr.x=v})};
@@ -848,7 +849,7 @@ function walletSum(){const m=new Date();m.setDate(1);m.setHours(0,0,0,0);const t
  /* Past days don't change (a refund is a new record), so they are added up once a day. */
  const sig=[d0,old.length,AB.sales,CLOUDMENU&&CLOUDMENU.version,RULES.cut].join('|');if(DAYC.sig!==sig){DAYC.sig=sig;DAYC.v=sumDays(old)}const A=DAYC.v,B=sumDays(now);
  return{v:2,at:Date.now(),device:window.NC&&NC.device,branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,staff:staff().map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l,rk:x.role,rate:+x.rate||0})),
-  work:S.work.filter(w=>w.in>=t0||!w.out).map(wEnd),hr:{att:S.hr.att,ops:S.hr.ops.filter(o=>!o.del&&o.d>=t0)},expenses:S.expenses.filter(e=>e.ts>=t0),
+  work:S.work.filter(w=>w.in>=t0||!w.out).map(wEnd),plan:NPLAN.lean(S.plan),hr:{att:S.hr.att,acc:S.hr.acc,ded:S.hr.ded,ops:S.hr.ops.filter(o=>!o.del&&o.d>=t0),mon:Object.fromEntries(Object.entries(S.hr.mon||{}).sort().slice(-3))},expenses:S.expenses.filter(e=>e.ts>=t0),
   sales:[...A.ppl,...now.map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,bInfo:x.bInfo||0,teamInfo:x.teamInfo||null,team:x.team||null,cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)}))],
   hrs:[...A.hrs,...B.hrs],days:[...A.days.filter(d=>!B.days.some(z=>z.d===d.d)),...B.days],
   rules:RULES,hang:NR.hanging(RULES,S.shift),shifts:S.shifts.filter(x=>(x.t1||0)>=t0).slice(-140),susp:S.audit.filter(a=>a.ts>=t0&&NR.suspicious(a)).slice(-80),stop:{p:P.filter(p=>S.stop[p.id]).map(p=>p.n),i:Object.keys(S.stopIng)},stk:stkKeys().filter(k=>S.stkAt[k]).map(k=>[k,ING[k][0],ING[k][3]||'',ING[k][1],ING[k][4]||1,Math.round(S.stock[k]),S.use[k]||0,S.stkAt[k]]),stkN:stkKeys().length,
@@ -974,8 +975,10 @@ function workEnd(w){if(w.out)return w.out;if(!stale(w))return Date.now();
  const lim=w.in+RULES.hang*3600000,last=(a,f)=>a.reduce((m,x)=>x.ts>m&&x.ts<=lim&&f(x)?x.ts:m,w.in);
  const t=Math.max(last(S.sales,s=>s.by===w.n||s.cashier===w.n||s.doneBy===w.n),last(S.audit,a=>a.by===w.n));return t>w.in?t:last(S.sales,()=>true)}
 const endWork=w=>{const f=stale(w);w.out=workEnd(w);if(f)w.auto=1};
-/* true = a new working day has started for this person. */
-const clockIn=n=>{const w=S.work.find(w=>w.n===n&&!w.out);if(w&&!stale(w))return false;if(w)endWork(w);S.work.push({n,in:Date.now(),out:null});return true};
+/* true = a new working day has started for this person. A shift of the plan gives its attendance type (night ×1,2), and who is late hears it at once. */
+const clockIn=n=>{const w=S.work.find(w=>w.n===n&&!w.out);if(w&&!stale(w))return false;if(w)endWork(w);
+ const t=Date.now(),p=NPLAN.signIn(S.plan,n,t),a=p&&p.k&&S.hr.att.find(x=>x.k===p.k),first=p&&!S.work.some(w=>w.n===n&&w.in<p.b&&w.out>p.a);
+ S.work.push({n,in:t,out:null,...(a?{att:a.k,k:a.c}:{})});planSoon();if(first&&p.late>5)setTimeout(()=>toast(`${n}: опоздание ${NPLAN.mins(p.late)}, смена с ${tm(p.a)}`),60);return true};
 /* The kasa stayed signed in since yesterday, or was restarted right after a Z report: the person at the kasa has no working day of today.
    The next tap asks for the PIN, so that sales, bonus and hours go to whoever works now. */
 const dayOver=()=>{if(!S.user||!S.shift||halt)return false;const w=S.work.find(w=>w.n===S.user&&!w.out);return !w||stale(w)};
@@ -1355,13 +1358,13 @@ const byM=ss=>{const o={};ss.forEach(s=>(s.parts||[{m:s.m,a:s.total}]).forEach(p
 function summ(sh){const ss=S.sales.filter(s=>s.shift===sh.id),sales=ss.filter(s=>!s.refund),rf=ss.filter(s=>s.refund);
  const ops=S.cashops.filter(c=>c.shift===sh.id),au=S.audit.filter(a=>a.shift===sh.id),sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
  const by=byM(ss),rby=byM(rf),ins=sum(ops.filter(c=>c.type==='in'),c=>c.a),outs=sum(ops.filter(c=>c.type==='out'),c=>c.a),exps=sum(S.expenses.filter(e=>e.shift===sh.id),e=>e.amount);
- const dl=au.filter(a=>a.type==='del_line'||a.type==='del_order');
+ const dl=au.filter(a=>a.type==='del_line'||a.type==='del_order'),pays=sum(ops.filter(c=>c.k==='pay'),c=>c.type==='in'?-c.a:c.a);
  const fee=Math.round(NR.fee(RULES,ss)),feeBy=NR.feeBy(RULES,ss);
- return {fee,feeBy,ss,sales,rf,by,rby,gross:sum(sales,s=>s.sub||s.total),disc:sum(sales,s=>s.disc?.a||0),rfSum:0-sum(rf,s=>s.total),net:sum(ss,s=>s.total),ins,outs,exps,
+ return {fee,feeBy,ss,sales,rf,by,rby,gross:sum(sales,s=>s.sub||s.total),disc:sum(sales,s=>s.disc?.a||0),rfSum:0-sum(rf,s=>s.total),net:sum(ss,s=>s.total),ins,outs,exps,pays,
   cashExp:sh.cash+(by['Наличные']||0)+ins-outs-exps,delU:dl.filter(a=>!a.sent),delS:dl.filter(a=>a.sent),drawer:au.filter(a=>a.type==='drawer'&&!a.cnt).length+Math.max(0,au.filter(a=>a.cnt).length-1),discN:au.filter(a=>a.type==='disc').length}}
 const sumTable=(x,sh)=>`<table class="rows"><tr><td>Чеков</td><td>${x.sales.length}</td></tr><tr><td>Продажи до скидок</td><td>${so(x.gross)}</td></tr><tr><td>Скидки</td><td class="${x.disc?'neg':''}">−${so(x.disc)}</td></tr><tr><td>Возвраты · ${x.rf.length}</td><td class="${x.rfSum?'neg':''}">−${so(x.rfSum)}</td></tr><tr><td><b>Выручка</b></td><td><b>${so(x.net)}</b></td></tr>
  ${[...new Set([...PAY,...Object.keys(x.by)])].filter(p=>x.by[p]!==undefined).map(p=>`<tr><td>${p}${x.rby[p]?` <span class="note">(возврат ${so(x.rby[p])})</span>`:''}</td><td>${so(x.by[p])}</td></tr>`).join('')}${x.fee?`<tr><td>Комиссия платёжных систем <span class="note">(${Object.entries(x.feeBy).map(([m,v])=>esc(m)+' '+so(v)).join(', ')})</span></td><td class="neg">−${so(x.fee)}</td></tr><tr><td>Выручка за вычетом комиссии</td><td>${so(x.net-x.fee)}</td></tr>`:''}</table>
- <div class="sec">Наличные в кассе</div><table class="rows"><tr><td>Начальная сумма</td><td>${so(sh.cash)}</td></tr><tr><td>+ Наличные продажи (за вычетом возвратов)</td><td>${so(x.by['Наличные']||0)}</td></tr><tr><td>+ Внесения</td><td>${so(x.ins)}</td></tr><tr><td>− Изъятия</td><td>${so(x.outs)}</td></tr><tr><td>− Расходы из кассы</td><td>${so(x.exps)}</td></tr>${S.expenses.filter(e=>e.shift===sh.id).map(e=>`<tr><td class="note">&nbsp;&nbsp;· ${esc(e.cat)}${e.note?' · '+esc(e.note):''} (${esc(e.by)}, ${e.from==='wallet'?'из Wallet':'на кассе'})</td><td class="note">${so(e.amount)}</td></tr>`).join('')}<tr><td><b>Должно быть</b></td><td><b>${so(x.cashExp)}</b></td></tr></table>
+ <div class="sec">Наличные в кассе</div><table class="rows"><tr><td>Начальная сумма</td><td>${so(sh.cash)}</td></tr><tr><td>+ Наличные продажи (за вычетом возвратов)</td><td>${so(x.by['Наличные']||0)}</td></tr><tr><td>+ Внесения</td><td>${so(x.ins)}</td></tr><tr><td>− Изъятия${x.pays?` <span class="note">(из них зарплата и авансы ${so(x.pays)})</span>`:''}</td><td>${so(x.outs)}</td></tr><tr><td>− Расходы из кассы</td><td>${so(x.exps)}</td></tr>${S.expenses.filter(e=>e.shift===sh.id).map(e=>`<tr><td class="note">&nbsp;&nbsp;· ${esc(e.cat)}${e.note?' · '+esc(e.note):''} (${esc(e.by)}, ${e.from==='wallet'?'из Wallet':'на кассе'})</td><td class="note">${so(e.amount)}</td></tr>`).join('')}<tr><td><b>Должно быть</b></td><td><b>${so(x.cashExp)}</b></td></tr></table>
  <div class="sec">Контроль</div><table class="rows"><tr><td>Удалено до бара</td><td>${x.delU.length}${x.delU.length?' · '+so(x.delU.reduce((a,e)=>a+(e.sum||0),0)):''}</td></tr><tr><td>Удалено с бара (с причиной)</td><td class="${x.delS.length?'neg':''}">${x.delS.length}${x.delS.length?' · '+so(x.delS.reduce((a,e)=>a+(e.sum||0),0)):''}</td></tr><tr><td>Ручных скидок</td><td>${x.discN}</td></tr><tr><td>Ящик открывали без продажи</td><td>${x.drawer}</td></tr><tr><td>Открытых заказов</td><td>${S.orders.filter(o=>o.lines.length).length}</td></tr></table>`;
 const bonusTable=ss=>{const b=ss.reduce(addBon,{});const e=Object.entries(b).filter(([,v])=>v);
  return `<table class="rows">${e.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="bon">+${so(v)}</td></tr>`).join('')||'<tr><td class="note">В этой смене продаж с бонусом нет</td></tr>'}</table>`};
@@ -1370,13 +1373,17 @@ function xSheet(ok){if(!S.shift)return toast('Смена закрыта');if(!ok
  <div class="sec">Бонус за продажи</div>${bonusTable(x.ss)}
  <div class="sbar">${see('log')?'<button class="btn2" id="jr">Журнал</button>':''}<button class="btn2" id="pr">Печать</button><button class="btn" id="cx">Готово</button></div>`;open();
  $('#sheet').onclick=e=>{if(e.target.id==='cx')close();if(e.target.id==='jr')need('log',null,'Журнал',()=>journal());if(e.target.id==='pr')printHtml(xSlip(x,S.shift))}}
+/* Who still has to come today by the plan; in red once their shift has begun. */
+const planToday=()=>{const now=Date.now(),k=NR.bdayKey(now,RULES.cut),W=S.work.map(wEnd),L=staff().map(u=>[u.n,NPLAN.track(S.plan,u.n,W,k,k,now,RULES.cut)[k]]).filter(([,r])=>r.st==='plan'||r.st==='wait');
+ return L.length?`<div class="sec">Ещё придут по графику</div><table class="rows">${L.map(([n,r])=>`<tr><td>${esc(n)}</td><td>${NPLAN.hours(r.v)}${r.late>5?` <span class="neg">нет уже ${NPLAN.mins(r.late)}</span>`:''}</td></tr>`).join('')}</table>`:''};
+const nextShift=n=>{const now=Date.now(),x=NPLAN.ahead(S.plan,[],n,now,14).find(x=>x.s&&x.s.a>now);return x?`. Следующая смена: ${x.k===NPLAN.plus(NPLAN.key(now),1)?'завтра':x.k===NPLAN.key(now)?'сегодня':NPLAN.dl(x.k)} с ${tm(x.s.a)}`:''};
 function shiftSheet(){
  if(!S.shift)return openShift();
  const x=summ(S.shift);reset();
  $('#sheet').innerHTML=`<h3>Смена №${S.shift.id}</h3><p class="note">${esc(S.shift.by)} · открыта ${esc(S.shift.at)}</p>
  <table class="rows"><tr><td>Чеков</td><td>${x.sales.length}</td></tr><tr><td>Выручка</td><td>${so(x.net)}</td></tr><tr><td>Средний чек</td><td>${so(x.sales.length?x.net/x.sales.length:0)}</td></tr><tr><td>Должно быть наличных</td><td>${so(x.cashExp)}</td></tr></table>
  <div class="sec">Кто на смене</div>
- <table class="rows">${S.work.filter(w=>!w.out).map(w=>`<tr><td>${esc(w.n)}${w.n===S.user?' <span class="tagx g">за кассой</span>':''}<div class="note">${stale(w)?`<b class="neg">не отметил уход</b> · с ${new Date(w.in).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})} `:'с '}${tm(w.in)} · ${hm(hrs(w))}${payOn()?' · '+so(wage(w)):''}</div></td><td>${w.n===S.user?'':`<button class="btn2" data-cash="${esc(w.n)}">За кассу</button> `}<button class="btn2" data-end="${esc(w.n)}">Закончить</button></td></tr>`).join('')||'<tr><td class="note">Никто не отметился</td></tr>'}</table>
+ <table class="rows">${S.work.filter(w=>!w.out).map(w=>`<tr><td>${esc(w.n)}${w.n===S.user?' <span class="tagx g">за кассой</span>':''}<div class="note">${stale(w)?`<b class="neg">не отметил уход</b> · с ${new Date(w.in).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})} `:'с '}${tm(w.in)} · ${hm(hrs(w))}${payOn()?' · '+so(wage(w)):''}</div></td><td>${w.n===S.user?'':`<button class="btn2" data-cash="${esc(w.n)}">За кассу</button> `}<button class="btn2" data-end="${esc(w.n)}">Закончить</button></td></tr>`).join('')||'<tr><td class="note">Никто не отметился</td></tr>'}</table>${planToday()}
  <button class="btn2" id="addP" style="margin-top:10px">+ Добавить сотрудника на смену</button>
  <p class="note">В загруженный день на смене может быть двое и больше. Каждый вводит свой PIN: его время и зарплата считаются отдельно, у каждого работает Nero Wallet (расходы и заказы). Продажа пишется на того, кто сейчас за кассой.</p>
  <div class="sec">Рабочее время за смену</div>${workTable()}
@@ -1384,7 +1391,7 @@ function shiftSheet(){
  <div class="sbar"><button class="btn2" id="cx">Закрыть</button><button class="btn2" id="xr">X-отчёт</button><button class="btn" id="z">Z-отчёт · закрыть смену</button></div>`;
  open();$('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;if(id==='cx')close();if(id==='xr')xSheet();if(id==='z')zCheck();if(id==='addP')addPerson();
   if(b.dataset.cash){S.user=b.dataset.cash;save();render();shiftSheet();toast(`За кассой: ${S.user}`)}
-  if(b.dataset.end){const n=b.dataset.end,w=S.work.find(w=>w.n===n&&!w.out);if(w)endWork(w);log('clock_out',{item:n});toast(`${n}: отработано ${hm(hrs(w||{in:Date.now()}))}`);
+  if(b.dataset.end){const n=b.dataset.end,w=S.work.find(w=>w.n===n&&!w.out);if(w)endWork(w);log('clock_out',{item:n});planSoon();toast(`${n}: отработано ${hm(hrs(w||{in:Date.now()}))}${nextShift(n)}`);
    if(n===S.user){const nx=S.work.find(w=>!w.out);S.user=nx?nx.n:null}save();render();if(S.user)shiftSheet();else close()}};
 }
 /* A second (third…) person joins the shift with their own PIN; the cashier at the till does not change. */
@@ -1402,17 +1409,24 @@ function zCheck(){S.orders=S.orders.filter(o=>o.lines.length);if(!S.orders.some(
  $('#sheet').innerHTML=`<h3>Сначала закройте заказы</h3><p class="note">Есть открытые заказы. Оплатите или удалите их, потом закройте смену.</p><table class="rows">${S.orders.map(o=>`<tr class="rowb" data-go="${o.id}"><td style="text-align:left"><b>№${o.no}</b>${o.name?' · '+esc(o.name):''} · ${o.lines.reduce((a,l)=>a+l.qty,0)} шт.</td><td>${so(total(o))}</td></tr>`).join('')}</table>
  <div class="sbar"><button class="btn" id="cx">Понятно</button></div>`;open();
  $('#sheet').onclick=e=>{const r=e.target.closest('[data-go]');if(r){S.cur=+r.dataset.go;save();close();render()}if(e.target.id==='cx')close()}}
+/* Wages people take from the drawer when the shift ends: what the shift has earned, but no more than is still to be paid this month (an advance may have been taken). */
+function payShift(){const W={},own=booksHere(),M=new Map(own?NPLAN.month(planD(),NR.bdayKey(Date.now(),RULES.cut).slice(0,7)).rows.map(r=>[r.n,Math.floor(r.end/1000)*1000]):[]);
+ shiftWork().forEach(w=>{W[w.n]=(W[w.n]||0)+wage(w)});if(!Object.keys(W).length&&S.user)W[S.user]=0;return Object.entries(W).map(([n,v])=>({n,a:String(Math.max(0,Math.min(v,M.get(n)??v))||'')}))}
+/* Lines of the shift report about the plan: who was late or did not come. */
+const planLines=sh=>{const now=Date.now(),t0=Math.max(sh.t0||now,now-2*86400000),W=S.work.map(wEnd);return staff().flatMap(u=>Object.values(NPLAN.track(S.plan,u.n,W,NR.bdayKey(t0,RULES.cut),NR.bdayKey(now,RULES.cut),now,RULES.cut)).filter(r=>r.s&&r.s.a<now&&r.s.b>t0&&r.late>5||r.st==='miss'&&r.s.b>t0)
+  .map(r=>r.hits.length?`${u.n}: опоздание ${NPLAN.mins(r.late)} (смена с ${tm(r.s.a)})`:`${u.n}: нет на смене (${NPLAN.hours(r.v)})`))};
 /* ---- Shift report (Z): replaces the paper "Сменный отчёт". Cups, payments, refunds and cash moves are filled automatically. ---- */
 let R=null;
 function reportSheet(){
  const sh=S.shift,x=summ(sh),by=x.by,s0=sh.stock0||S.stock,items=['c500','c400','c300','c200','c100','lid'].filter(k=>s0[k]!=null);
- if(!R||R.id!==sh.id)R={id:sh.id,left:{},exp:[{d:'',a:''}],counted:'',salary:String(shiftWork().reduce((a,w)=>a+wage(w),0)||''),leave:''};
+ if(!R||R.id!==sh.id)R={id:sh.id,left:{},exp:[{d:'',a:''}],counted:'',pay:S.pay.z!==false,pays:payShift(),leave:''};
  const kexp=S.expenses.filter(e=>e.shift===sh.id);
  /* R.left holds only what was typed. A cup that was never counted or received has no known balance: the start numbers were an example. */
  const known=k=>!!S.stkAt[k],typed=k=>R.left[k]!==undefined&&R.left[k]!=='',cnt=k=>typed(k)?+R.left[k]||0:known(k)?Math.round(S.stock[k]):null;
  const sum=a=>a.reduce((s,k)=>s+(by[k]||0),0),cash=Object.keys(by).filter(k=>NR.typeOf(RULES,k)==='cash').reduce((s,k)=>s+by[k],0),term=sum(TERM),qr=sum(QR),oth=Object.keys(by).filter(k=>NR.typeOf(RULES,k)==='other').reduce((s,k)=>s+by[k],0);
- const read=()=>{R.exp=R.exp.map((e,i)=>({d:$('#ed'+i)?.value??e.d,a:$('#ea'+i)?.value??e.a}));['counted','salary','leave'].forEach(k=>{const i=$('#r_'+k);if(i)R[k]=i.value})};
- const calc=()=>{const extra=R.exp.reduce((a,e)=>a+(+e.a||0),0);return{extra,should:x.cashExp-extra-(+R.salary||0)}};
+ const read=()=>{R.exp=R.exp.map((e,i)=>({d:$('#ed'+i)?.value??e.d,a:$('#ea'+i)?.value??e.a}));['counted','leave'].forEach(k=>{const i=$('#r_'+k);if(i)R[k]=i.value});R.pays.forEach((p,i)=>{const e=$('#'+payId(i));if(e)p.a=e.value.replace(/\D/g,'')})};
+ const payId=i=>i?'rp_'+i:'r_salary';
+ const calc=()=>{R.salary=R.pay?R.pays.reduce((a,p)=>a+(+p.a||0),0):0;const extra=R.exp.reduce((a,e)=>a+(+e.a||0),0);return{extra,should:x.cashExp-extra-(+R.salary||0)}};
  const draw=()=>{const{extra,should}=calc(),cnt0=R.counted===''?null:+R.counted;
   $('#sheet').innerHTML=`<h3>Сменный отчёт №${sh.id}</h3><p class="note">${esc(sh.by)} · открыта ${esc(sh.at)}. Серые поля заполнены автоматически, заполните только белые.</p>
   <div class="sec">Стаканы и крышки</div>
@@ -1428,9 +1442,9 @@ function reportSheet(){
   <tr><td>${R.exp.length<20?'<button class="btn2" id="addE">+ Добавить расход</button>':''}</td><td><b>${so(x.exps+extra)}</b></td></tr></table>
   <div class="sec">Касса</div>
   <table class="rows rf"><tr><td>Начальная сумма</td><td>${so(sh.cash)}</td></tr><tr><td>Внесения / изъятия</td><td>+${so(x.ins)} / −${so(x.outs)}</td></tr>
-  <tr><td colspan="2" style="text-align:left">${workTable()}</td></tr><tr><td>Зарплата (из кассы, по отработанному времени)</td><td><input id="r_salary" inputmode="numeric" placeholder="0" value="${esc(R.salary)}"></td></tr>
+  <tr><td colspan="2" style="text-align:left">${workTable()}</td></tr><tr><td>Выдать зарплату из кассы<div class="note">${R.pay?'по отработанному времени; запишется каждому в «Зарплату»':'не выдаётся: останется в «Зарплате» к выдаче'}</div></td><td><button class="sw ${R.pay?'on':''}" id="rpay" role="switch" aria-checked="${R.pay}" aria-label="Выдать зарплату из кассы"></button></td></tr>${R.pay?R.pays.map((p,i)=>`<tr><td>&nbsp;&nbsp;· ${esc(p.n)}</td><td><input id="${payId(i)}" inputmode="numeric" placeholder="0" value="${esc(p.a)}" aria-label="Зарплата: ${esc(p.n)}"></td></tr>`).join(''):''}
   <tr><td>Должно быть в кассе</td><td>${so(should)}</td></tr>
-  <tr><td>Посчитано наличных${custT()?' <button class="btn2" id="rdrw">Открыть ящик</button>':''}</td><td><input id="r_counted" inputmode="numeric" placeholder="посчитайте и введите" value="${esc(R.counted)}">${cnt0===null?'':`<div class="diff ${cnt0-should?'bad':'ok'}">${cnt0-should?(cnt0>should?'+':'')+so(cnt0-should)+' расхождение':'сходится'}</div>`}</td></tr>
+  <tr><td>Посчитано наличных${custT()?' <button class="btn2" id="rdrw">Открыть ящик</button>':''}</td><td><input id="r_counted" inputmode="numeric" placeholder="сумма" value="${esc(R.counted)}">${cnt0===null?'':`<div class="diff ${cnt0-should?'bad':'ok'}">${cnt0-should?(cnt0>should?'+':'')+so(cnt0-should)+' расхождение':'сходится'}</div>`}</td></tr>
   <tr><td>Оставлено в кассе<div class="note">с этой суммы начнёт следующая смена</div></td><td><input id="r_leave" inputmode="numeric" placeholder="0" value="${esc(R.leave)}"></td></tr><tr><td>К сдаче</td><td id="r_give">${so(Math.max(0,(cnt0===null?should:cnt0)-(+R.leave||0)))}</td></tr></table>
   <div class="sec">Бонус за продажи (выплата в конце месяца)</div>${bonusTable(x.ss)}
   ${x.delS.length?`<div class="warn"><b>Удалено с бара: ${x.delS.length}.</b> ${x.delS.map(a=>`${esc(a.item||'заказ №'+a.order)} (${esc(a.reason)}${a.ok&&a.ok!==a.by?', подтвердил '+esc(a.ok):''})`).join('; ')}</div>`:''}
@@ -1438,9 +1452,10 @@ function reportSheet(){
   if(R.focus){const el=$('#'+R.focus);if(el){el.focus();const v=el.value;el.value='';el.value=v}R.focus=null}
  };
  reset();draw();open();
- $('#sheet').oninput=e=>{const id=e.target.id;if(!id)return;if(id.startsWith('l_'))R.left[id.slice(2)]=e.target.value.replace(/\D/g,'');read();if(/^(l_|r_counted|r_salary|r_leave|ea)/.test(id)){R.focus=id;draw()}};
+ $('#sheet').oninput=e=>{const id=e.target.id;if(!id)return;if(id.startsWith('l_'))R.left[id.slice(2)]=e.target.value.replace(/\D/g,'');read();if(/^(l_|r_counted|r_salary|rp_|r_leave|ea)/.test(id)){R.focus=id;draw()}};
  $('#sheet').onclick=e=>{const id=e.target.id;
   if(id==='rdrw')drwHand(null,{item:'пересчёт в конце смены',cnt:1});
+  if(id==='rpay'){read();R.pay=!R.pay;draw()}
   if(id==='addE'){read();R.exp.push({d:'',a:''});R.focus='ed'+(R.exp.length-1);draw()}
   else if(id==='back'){read();shiftSheet()}
   else if(id==='fin'){read();const{extra,should}=calc();
@@ -1450,7 +1465,7 @@ function reportSheet(){
     'РАСХОДЫ',...kexp.map(e=>`${e.cat}${e.note?' · '+e.note:''} (${e.by}): ${so(e.amount)}`),...R.exp.filter(e=>+e.a).map(e=>`${e.d||'—'}: ${so(+e.a)}`),`Итого расходов: ${so(x.exps+extra)}`,'',
     'КОНТРОЛЬ',`Удалено до бара: ${x.delU.length}`,`Удалено с бара: ${x.delS.length}`,...x.delS.map(a=>`  ${a.item||'заказ №'+a.order}: ${a.reason}${a.comment?' · '+a.comment:''}${a.ok?' · подтвердил '+a.ok:''}`),`Внесения: ${so(x.ins)} · Изъятия: ${so(x.outs)} · Ящик без продажи: ${x.drawer}`,'',
     'БОНУС ЗА ПРОДАЖИ',...Object.entries(x.ss.reduce(addBon,{})).filter(([,v])=>v).map(([n,v])=>`${n}: +${so(v)}`),'',
-    'РАБОЧЕЕ ВРЕМЯ',...shiftWork().filter(w=>(w.out||Date.now())-w.in>=300000).map(w=>`${w.n}: ${tm(w.in)}–${tm(w.out||Date.now())} · ${hm(hrs(w))}${payOn()?' · '+so(wage(w)):''}`),`Зарплата: ${so(+R.salary||0)}`,`Должно быть наличных: ${so(should)}`,`Посчитано: ${R.counted===''?'—':so(+R.counted)}`,`Оставлено в кассе: ${so(+R.leave||0)}`];
+    'РАБОЧЕЕ ВРЕМЯ',...shiftWork().filter(w=>(w.out||Date.now())-w.in>=300000).map(w=>`${w.n}: ${tm(w.in)}–${tm(w.out||Date.now())} · ${hm(hrs(w))}${payOn()?' · '+so(wage(w)):''}`),...planLines(sh),`Зарплата: ${so(+R.salary||0)}`,...(R.pay&&R.pays.filter(p=>+p.a).length>1?R.pays.filter(p=>+p.a).map(p=>`  ${p.n}: ${so(+p.a)}`):[]),`Должно быть наличных: ${so(should)}`,`Посчитано: ${R.counted===''?'—':so(+R.counted)}`,`Оставлено в кассе: ${so(+R.leave||0)}`];
    const txt=L.join('\n');
    /* Telegram copy of the report: same layout as the shop's Nero bot «📋 СМЕННЫЙ ОТЧЁТ» (bold lines, ━ separators,
       «было → осталось = продано», 120.000 сум). Only non-empty sections; salary is not shown in the group. */
@@ -1499,10 +1514,12 @@ function reportSheet(){
    if(diff)log('z_diff',{sum:diff,comment:`смена №${sh.id}: должно ${so(should)}, посчитано ${so(cn)}`});
    /* Expenses typed into the report itself count like any other: Wallet and the owner's profit see them too. */
    R.exp.filter(e=>+e.a).forEach((e,i)=>S.expenses.push({ts:Date.now()+i,by:S.user,shift:sh.id,cat:'Другое',note:e.d||'из сменного отчёта',amount:+e.a,from:'z'}));
+   /* Wages given now are written to each person, so the payroll knows what is still to be paid. The switch stays as it was left. */
+   if(R.pay)R.pays.filter(p=>+p.a>0).forEach(p=>S.hr.ops.push({id:opId(),k:'pay',t:'Зарплата',n:p.n,d:dFrom(NR.bdayKey(Date.now(),RULES.cut)),s:+p.a,note:'смена №'+sh.id,by:S.user,ts:Date.now(),src:'z'}));S.pay.z=R.pay;
    /* An average shift: one that hung open for days says nothing about it. */
    if(!NR.hanging(RULES,sh))stkKeys().forEach(k=>{const u=s0[k]-S.stock[k];if(u>0)S.use[k]=S.use[k]?Math.round(S.use[k]*.7+u*.3):Math.round(u)});
    items.forEach(k=>{if(typed(k)){S.stock[k]=cnt(k);S.stkAt[k]=Date.now()}});
-   S.work.forEach(w=>{if(!w.out)endWork(w)});S.shift=null;R=null;save();reset();
+   S.work.forEach(w=>{if(!w.out)endWork(w)});S.shift=null;R=null;planSoon();save();reset();
    $('#sheet').innerHTML=`<h3>Отчёт готов</h3><p class="note">Не нужно заполнять бумагу и фотографировать. ${window.NC&&NC.place?'Отчёт сам уходит управляющему в Nero Wallet, владельцу и в Telegram-группу, если она подключена.':'Касса не подключена к облаку, поэтому отчёт остаётся только здесь. Подключить: «Ещё» → «Облако».'}</p><div class="rep">${esc(txt)}</div>
    <div class="sbar"><button class="btn2" id="cp">Копировать / поделиться</button><button class="btn2" id="zp">Печать</button><button class="btn" id="ok">Готово</button></div>`;
    $('#sheet').onclick=ev=>{if(ev.target.id==='zp')printHtml(xSlip(x,sh,true)+'<br>'+textHtml(txt));if(ev.target.id==='cp'){if(navigator.share)navigator.share({text:txt}).catch(()=>{});else navigator.clipboard?.writeText(txt).then(()=>toast('Скопировано'),()=>toast('Не удалось скопировать'))}
@@ -1806,14 +1823,15 @@ function moreSheet(){reset();$('#sheet').classList.add('wide','more');const b=(i
    b('st','box',`<span>Склад${(n=>n?`<small class="low">заканчивается: ${n}</small>`:'<small>остатки, подсчёт, приход</small>')(stkKeys().filter(k=>stkLow(k,S.use[k]||0,S.stock[k])).length)}</span>`),
    b('mt','stop',`<span>Стоп-лист<small>нет в наличии</small></span>`),
    b('lb','tag',`<span><span style="display:flex;align-items:center;gap:2px">Маркировка${lblAlerts().length?`<span class="lbB ${lblAlerts().some(l=>lblState(l)==='bad')?'bad':''}">${lblAlerts().length}</span>`:''}</span><small>этикетки, сроки хранения</small></span>`)),
-  g('Персонал',b('bm','gift',`<span>Бонус и начисления<small>кому сколько выплатить</small></span>`,'bonusAll'),
+  g('Персонал',b('pln','cal',`<span>График смен<small>кто и когда работает</small></span>`),
+   b('bm','gift',`<span>Зарплата<small>заработано, авансы, к выдаче</small></span>`,'bonusAll'),
    b('hr','wallet',`<span>Начисления и удержания<small>премии, штрафы, явки</small></span>`,'staff'),
    b('ch','trophy',`<span>Чемпион продаж<small>соревнование смены</small></span>`)),
   g('Система',b('se','gear',`<span>Настройки<small>сотрудники, печать, тема</small></span>`),
    b('cl','cloud',`<span>Облако<small>вход, отправка, новый компьютер</small></span>`,'cloud'),
    b('nw','spark',`<span>Что нового<small>что умеет касса</small></span>`))].join('')}
  <div class="sbar"><button class="btn" id="cx">Готово</button></div>`;open();
- $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='mx')expSheet();if(id==='ms')supplySheet();if(id==='mc')cashSheet();if(id==='mt')stopSheet();if(id==='lb')labelSheet();if(id==='st')stockSheet();if(id==='jr')need('log',null,'Журнал',()=>journal());if(id==='se')setSheet();if(id==='bm')need('bonusAll',null,'Бонус и начисления',()=>bonusMonth());if(id==='hr')hrSheet();if(id==='ch')champSheet();if(id==='pk')need('report',null,'Часы пик',()=>peakSheet());if(id==='rps')need('report',null,'Отчёт о продажах',()=>repSheet());if(id==='shs')need('log',null,'Кассовые смены',()=>shiftsSheet());if(id==='sus')need('susp',null,'Подозрительные действия',()=>suspSheet());if(id==='nw')newsSheet();if(id==='cl')need('cloud',null,'Облако',()=>cloudSheet())}}
+ $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='mx')expSheet();if(id==='ms')supplySheet();if(id==='mc')cashSheet();if(id==='mt')stopSheet();if(id==='lb')labelSheet();if(id==='st')stockSheet();if(id==='jr')need('log',null,'Журнал',()=>journal());if(id==='se')setSheet();if(id==='pln')planSheet();if(id==='bm')need('bonusAll',null,'Зарплата всех сотрудников',()=>wagesSheet(true));if(id==='hr')hrSheet();if(id==='ch')champSheet();if(id==='pk')need('report',null,'Часы пик',()=>peakSheet());if(id==='rps')need('report',null,'Отчёт о продажах',()=>repSheet());if(id==='shs')need('log',null,'Кассовые смены',()=>shiftsSheet());if(id==='sus')need('susp',null,'Подозрительные действия',()=>suspSheet());if(id==='nw')newsSheet();if(id==='cl')need('cloud',null,'Облако',()=>cloudSheet())}}
 /* ---- Cloud (Supabase): sign in once per kasa; staff keep using PINs. ---- */
 function cloudLabel(){if(!window.NC||!NC.ready)return['off','Облако: нет модуля'];const n=NC.pending();
  if(!NC.place)return['off','Облако: не подключено'];if(NC.state==='offline')return['wait',`Нет интернета · ждут ${n}`];
@@ -1918,7 +1936,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 function newsSheet(){reset();
  $('#sheet').innerHTML=`<h3>Что нового в кассе</h3><p class="note">Последнее сверху, ниже: что касса умеет.</p>
- <div class="src"><b>Новое</b><span>Все товары на одном экране: категории всегда справа, у каждого товара своё постоянное место, листать не нужно. Нажмите на размер: напиток сразу в заказе с обычным молоком. Нажмите на фото: молоко, сироп, добавки. Забыли сироп? Кнопка «+ Молоко, сироп…» у последней строки заказа. Переставить товары: «Настройки» → «Экран товаров» → «Расставить товары», там же можно вернуть прокрутку. Чек после оплаты печатается сам, без вопросов и без окна Windows; если бумага кончилась, касса скажет. Выключить или выбрать принтер: «Настройки» → «Чековый принтер». Журнал, отчёты, подозрительные операции, бонус и начисления теперь видят только старший и управляющий, у бариста этих кнопок нет; свою зарплату, бонус и часы он видит на телефоне в Nero Wallet. Исправили имя сотрудника: касса перенесёт на новое имя его продажи, бонус и часы. Отчёт о продажах за любые даты: «Ещё» → «Отчёт о продажах», в Офисе и у владельца. Товары, часы, стаканы, добавки, продавцы, ABC / XYZ, что не продаётся, сравнение с прошлым месяцем. В Офисе ещё чеки и журнал всех касс, всё скачивается в Excel. Часть наличными, часть картой: наберите, сколько дали наличными, и нажмите карту, остаток она возьмёт сама. Возврат такого чека идёт теми же способами. Денежный ящик открывается по-настоящему: сам при оплате наличными и кнопкой «Касса» → «Открыть ящик». Принтер и проверка: «Настройки» → «Денежный ящик». В рафе гость выбирает сироп, он уже в цене. Выбранное видно сразу: яркая рамка и галочка, у товара в заказе рамка и количество, последняя строка заказа подсвечена. Своё фото товара загружают в офисе, касса покажет его. Продажи не пропадают, даже если выключили свет. Память кассы не заканчивается: старые чеки уходят в архив и в облако. «Главная касса» и перенос данных на новый компьютер: «Ещё» → «Облако». Деньги, которые оставила прошлая смена, переходят в новую. Неверный расход можно отменить. Склад: продажа списывает всё по техкарте, есть пересчёт, приход и списание. Забытый уход исправляет управляющий: «Начисления и удержания» → «Явки».</span>
+ <div class="src"><b>Новое</b><span>График смен: «Ещё» → «График смен». Управляющий расставляет смены на неделю или на месяц, «Как на прошлой неделе» копирует их одним нажатием. При входе по PIN касса скажет, если человек опоздал, а «Табель» покажет, кто когда пришёл и ушёл. Удержание за опоздание или неявку касса ставит сама, если это включить в «Настройках» графика; суммы те же, что в «Начисления и удержания» → «Типы». Зарплата: «Ещё» → «Зарплата». Сколько каждый заработал, что уже выдано авансом и сколько осталось; выдать можно из кассы, из сейфа или на карту. Нажмите на имя, чтобы увидеть месяц по дням. Рядом видно, какую долю выручки забирает зарплата и какая норма. При закрытии смены зарплата пишется каждому отдельно. Свой график, выплаты и остаток каждый видит на телефоне в Nero Wallet. То же самое открывается в Офисе и у владельца.</span>
+ <b>Недавно</b><span>Все товары на одном экране: категории всегда справа, у каждого товара своё постоянное место, листать не нужно. Нажмите на размер: напиток сразу в заказе с обычным молоком. Нажмите на фото: молоко, сироп, добавки. Забыли сироп? Кнопка «+ Молоко, сироп…» у последней строки заказа. Переставить товары: «Настройки» → «Экран товаров» → «Расставить товары», там же можно вернуть прокрутку. Чек после оплаты печатается сам, без вопросов и без окна Windows; если бумага кончилась, касса скажет. Выключить или выбрать принтер: «Настройки» → «Чековый принтер». Журнал, отчёты, подозрительные операции, бонус и начисления теперь видят только старший и управляющий, у бариста этих кнопок нет; свою зарплату, бонус и часы он видит на телефоне в Nero Wallet. Исправили имя сотрудника: касса перенесёт на новое имя его продажи, бонус и часы. Отчёт о продажах за любые даты: «Ещё» → «Отчёт о продажах», в Офисе и у владельца. Товары, часы, стаканы, добавки, продавцы, ABC / XYZ, что не продаётся, сравнение с прошлым месяцем. В Офисе ещё чеки и журнал всех касс, всё скачивается в Excel. Часть наличными, часть картой: наберите, сколько дали наличными, и нажмите карту, остаток она возьмёт сама. Возврат такого чека идёт теми же способами. Денежный ящик открывается по-настоящему: сам при оплате наличными и кнопкой «Касса» → «Открыть ящик». Принтер и проверка: «Настройки» → «Денежный ящик». В рафе гость выбирает сироп, он уже в цене. Выбранное видно сразу: яркая рамка и галочка, у товара в заказе рамка и количество, последняя строка заказа подсвечена. Своё фото товара загружают в офисе, касса покажет его. Продажи не пропадают, даже если выключили свет. Память кассы не заканчивается: старые чеки уходят в архив и в облако. «Главная касса» и перенос данных на новый компьютер: «Ещё» → «Облако». Деньги, которые оставила прошлая смена, переходят в новую. Неверный расход можно отменить. Склад: продажа списывает всё по техкарте, есть пересчёт, приход и списание. Забытый уход исправляет управляющий: «Начисления и удержания» → «Явки».</span>
  <b>Заказы</b><span>Несколько открытых заказов, «На бар», стоп-лист по товарам и ингредиентам, комментарий к позиции, платные добавки, скидки и счастливые часы.</span>
  <b>Оплата</b><span>Смешанная оплата, быстрые купюры и цифровая клавиатура. Карта не может быть больше остатка, сдача только с наличных. Возврат прямо из чека, он виден в X- и Z-отчёте.</span>
  <b>Смена</b><span>Сменный отчёт заполняется сам: должно, посчитано, разница. Управляющий принимает смену, исправления только с причиной. Ночные продажи считаются в день, когда смена открылась.</span>
@@ -2033,11 +2052,56 @@ function bonusMonth(off=0){reset();const t0=NR.bmonth(Date.now(),RULES.cut,-off)
  const HT=NHR.totals(S.hr,t0,t1);Object.entries(HT).forEach(([n,v])=>{const r=P2[n]=P2[n]||{m:0,t:0,q:0,c:0};r.a=v.acc;r.d=v.ded});Object.values(P2).forEach(r=>{r.a=r.a||0;r.d=r.d||0;r.s=r.m+r.a-r.d});
  const rows=Object.entries(P2).filter(([,v])=>v.m||v.a||v.d).sort((a,b)=>b[1].s-a[1].s),tot=rows.reduce((a,[,v])=>a+v.s,0);
  const txt=[`БОНУС ЗА ПРОДАЖИ · ${M.toUpperCase()}`,BRANCH,'',...rows.map(([n,v])=>`${n}: ${so(v.s)} (бонус ${so(v.m)}, снеков ${v.q}, стаканов ${v.c}${v.a?', начисления +'+so(v.a):''}${v.d?', удержания −'+so(v.d):''})`),'',`ИТОГО К ВЫПЛАТЕ: ${so(tot)}`].join('\n');
- $('#sheet').classList.add('wide');$('#sheet').innerHTML=`<h3>Бонус и начисления · ${esc(M)}</h3><p class="note">Сумма к выплате каждому вместе с зарплатой: бонус за продажи + начисления − удержания. Возвраты уже вычтены. Каждый видит это в Nero Wallet.</p>
+ $('#sheet').classList.add('wide');$('#sheet').innerHTML=`<h3>Бонус и начисления · ${esc(M)}</h3><p class="note">Бонус за продажи + начисления − удержания, без оплаты часов. Возвраты уже вычтены. Каждый видит это в Nero Wallet.</p>
  <div class="tw"><table class="rows bt"><tr><th style="text-align:left">Сотрудник</th><th>Снеков</th><th>Стаканов</th>${off?'':'<th>Бонус сегодня</th>'}<th>Бонус</th><th>Начисл.</th><th>Удерж.</th><th>Итого</th></tr>${rows.map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td>${v.q}</td><td>${v.c}</td>${off?'':`<td>+${so(v.t)}</td>`}<td class="bon">+${so(v.m)}</td><td class="bon">${v.a?'+'+so(v.a):'—'}</td><td class="neg">${v.d?'−'+so(v.d):'—'}</td><td><b>${so(v.s)}</b></td></tr>`).join('')||'<tr><td class="note" colspan="8">Начислений за месяц нет</td></tr>'}
- <tr><td style="text-align:left"><b>Итого к выплате</b></td><td></td><td></td>${off?'':'<td></td>'}<td></td><td></td><td></td><td><b>${so(tot)}</b></td></tr></table></div>
- <div class="sbar"><button class="btn2" id="pm">${off?'← Ещё раньше':'← Прошлый месяц'}</button>${off?'<button class="btn2" id="nm">Следующий →</button>':''}<button class="btn2" id="pr">Печать</button><button class="btn" id="cx">Готово</button></div>`;open();
- $('#sheet').onclick=ev=>{const id=ev.target.closest('button')?.id;if(id==='cx')close();if(id==='pm')bonusMonth(off-1);if(id==='nm')bonusMonth(off+1);if(id==='pr')printText(txt)}}
+ <tr><td style="text-align:left"><b>Итого</b></td><td></td><td></td>${off?'':'<td></td>'}<td></td><td></td><td></td><td><b>${so(tot)}</b></td></tr></table></div>
+ <div class="sbar"><button class="btn2" id="wg">Зарплата</button><button class="btn2" id="pm">${off?'← Ещё раньше':'← Прошлый месяц'}</button>${off?'<button class="btn2" id="nm">Следующий →</button>':''}<button class="btn2" id="pr">Печать</button><button class="btn" id="cx">Готово</button></div>`;open();
+ $('#sheet').onclick=ev=>{const id=ev.target.closest('button')?.id;if(id==='cx')close();if(id==='wg')wagesSheet();if(id==='pm')bonusMonth(off-1);if(id==='nm')bonusMonth(off+1);if(id==='pr')printText(txt)}}
+/* ---- График смен и зарплата (plan.js). The main kasa keeps the books: hours, deductions by the plan, money given to people, closed months. A second kasa of the
+   shop shows them from the main one's summary in the cloud and sends it what is written there. The plan itself is one cloud document that every kasa and the
+   office may change; the newest change of a day wins. ---- */
+const booksHere=()=>!(window.NC&&NC.place)||S.main!==false,opId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let BOOK=null,bookAt='',planAt='',planT=null,planNew=null,planUI=null;
+async function bookGet(){const r=await NC.walletGet(bookAt||undefined);if(r&&r.data){BOOK=r.data;bookAt=r.updated_at}}
+const planD=()=>NPLAN.from(booksHere()||!BOOK?{...S,rules:RULES,work:S.work.map(wEnd)}:{...BOOK,hr:NPLAN.queue.join({acc:S.hr.acc,ded:S.hr.ded,...BOOK.hr})},S.plan);
+/* Deductions by the plan and the closed month: only where the books are, or two kasas would charge people twice. */
+function planRun(){if(halt||window.NC&&NC.place&&!MAIN)return;let ch=0;const F=NPLAN.fines({plan:S.plan,staff:S.staff,work:S.work.map(wEnd),hr:S.hr,cut:RULES.cut,now:Date.now()});
+ if(F)NPLAN.sync(S.hr,F).forEach(([s,o])=>{ch++;log('fine',{by:'Nero',sum:o.s,item:`${s==='+'?'':'снято: '}${o.n}: ${o.t}`,comment:o.note})});
+ if(arcReady&&!arcBad&&!arcGap&&NPLAN.close({...planD(),hr:S.hr}))ch++;if(ch)save()}
+const planSoon=()=>{clearTimeout(planSoon.t);planSoon.t=setTimeout(planRun,1500)};setInterval(planRun,300000);
+/* Takes what is newer in the cloud. null = no connection, else how much of ours is not there yet. */
+async function planTake(){if(!window.NC||!NC.place||halt)return null;const r=await NC.getDoc('plan',planAt||undefined);if(r===undefined)return null;if(r&&r.same)return 0;
+ if(!r||!r.data)return S.plan.set||Object.keys(S.plan.c).length;
+ const d=NPLAN.norm(r.data),N=S.names||MREC&&MREC.names;if(N){NPLAN.rename(d,N);NPLAN.rename(S.plan,N)}const m=NPLAN.merge(S.plan,d);planAt=r.updated_at;
+ if(m.got){save();planSoon();if(planUI)planUI.refresh()}return m.left}
+const pullPlan=async()=>{if(await planTake()&&!planT)pushPlan()};
+function pushPlan(ms=2000){if(!window.NC||!NC.place)return;clearTimeout(planT);planT=setTimeout(async()=>{planT=null;if(await planTake()===null)return pushPlan(60000);const at=await NC.putDoc('plan',S.plan);if(at)planAt=at;else pushPlan(60000)},ms)}
+/* One journal entry for a burst of changes. */
+function planLog(L,ok){const g=planNew=planNew||{by:S.user,ok,m:new Map(),set:0};if(!L)g.set=1;else L.forEach(([n,k,was,is])=>{const x=g.m.get(n+k);g.m.set(n+k,[n,k,x?x[2]:was,is])});clearTimeout(planLog.t);planLog.t=setTimeout(planLogEnd,30000)}
+function planLogEnd(){clearTimeout(planLog.t);const g=planNew,by={};planNew=null;if(!g)return;g.m.forEach(([n,k,was,is])=>{if(was!==is)(by[n]=by[n]||[]).push([k,is])});
+ const L=Object.entries(by).map(([n,a])=>`${n}: ${a.sort().slice(0,8).map(([k,v])=>NPLAN.dm(k)+' '+(NPLAN.hours(v)||'убрано')).join(', ')}${a.length>8?` и ещё ${a.length-8}`:''}`);if(g.set)L.push('настройки графика');
+ if(L.length){log('plan',{by:g.by,item:L.join('; '),...(g.ok&&g.ok!==g.by?{ok:g.ok}:{})});save()}}
+/* Everybody may look at the plan; it is changed by those who have the right, or with their PIN. */
+const PLS={},WGS={};
+function planSheet(ok){const by=ok||(can(me(),'plan')?S.user:''),own=booksHere();reset();$('#sheet').classList.add('wide','plw');
+ $('#sheet').innerHTML=`<div class="sbody"><div id="plv"></div></div><div class="sbar">${by?'':'<button class="btn2" id="pe">Изменить график</button>'}<button class="btn" id="cx">Готово</button></div>`;open();onCancel=planLogEnd;
+ planUI=NPLAN.sched($('#plv'),{title:'График смен',data:planD,state:PLS,edit:!!by,money:can(me(),'bonusAll'),plain:!by&&!can(me(),'bonusAll'),toast,print:printText,changed:L=>{planLog(L,by);save();pushPlan();planSoon()},...(own?{fix:(n,k,v)=>hrSheet(false,{n,k,v})}:{})});
+ pullPlan();if(!own)bookGet().then(()=>planUI&&planUI.refresh());
+ $('#sheet').onclick=e=>{const id=e.target.id;if(id==='cx'){planLogEnd();close();render()}if(id==='pe')need('plan',null,'График смен',planSheet)}}
+/* «Зарплата»: a month, person by person. fresh = opened from the menu, not after a PIN. */
+async function wagesSheet(fresh){const own=booksHere();if(fresh)Object.assign(WGS,{m:'',who:'',form:null});reset();$('#sheet').classList.add('wide','plw');
+ $('#sheet').innerHTML='<div class="sbody"><div id="wgv"><h3>Зарплата</h3><p class="note">Загрузка…</p></div></div><div class="sbar"><button class="btn" id="cx">Готово</button></div>';open();
+ $('#sheet').onclick=e=>{const id=e.target.id;if(id==='cx'){close();render()}if(id==='wgb')bonusMonth()};
+ if(!own){await bookGet();if(!$('#wgv'))return;if(!BOOK){$('#wgv').lastElementChild.textContent='Зарплату считает главная касса, а связи с облаком сейчас нет. Откройте позже.';return}}
+ NPLAN.wages($('#wgv'),{title:'Зарплата',data:planD,state:WGS,kinds:['adv','pay','bal'],src:[...(own?[['cash','Из кассы']]:[]),['safe','Из сейфа'],['card','На карту']],give:payGive,print:printText,toast,more:own?'<button class="npl-c" id="wgb">Бонус подробно</button>':''})}
+/* Money given to a person. From the drawer it is a cash-out of the open shift; from the safe or by card only the payroll knows it. */
+function payGive(x,done){const L=[].concat(x),o=L[0],what=L.length>1?'Зарплата за прошлые дни выдана':`${o.t}: ${o.n}`,cash=o.src==='cash';
+ if(cash){if(!S.shift)return toast('Смена закрыта: из кассы выдать нельзя. Откройте смену или выберите «Из сейфа»');const have=summ(S.shift).cashExp;if(o.s>have)return toast(`В кассе только ${so(Math.max(0,have))}: больше выдать нельзя`)}
+ need(cash?'cashOut':'staff',null,what,ok=>{L.forEach(o=>{const r={...o,by:S.user,...(ok!==S.user?{ok}:{})};
+  if(!booksHere())NPLAN.queue.add(r);else{S.hr.ops.push(r);
+   if(cash){S.cashops.push({ts:Date.now(),shift:S.shift.id,type:'out',a:o.s,note:what+(o.note?' · '+o.note:''),by:S.user,ok,k:'pay',op:o.id});log('cash_out',{sum:o.s,item:what,comment:['выплата сотруднику',o.note].filter(Boolean).join(' · '),ok})}
+   else log('pay',{sum:o.s,item:`${o.n}: ${NPLAN.opText(o)}`,comment:o.note,ok})}});save();if(cash)drwAuto();
+  done();wagesSheet();toast(o.k==='bal'?'Остаток записан':L.length>1?'Записано: за прошлые дни всё выдано':`${o.n}: выдано ${so(o.s)}`)})}
 /* ---- Быстрое меню (iiko): вкладки с любимыми товарами на главном экране, по дням недели. ---- */
 const QK='⚡ ';
 const quickTabs=()=>(S.quick.tabs||[]).filter(t=>t.items.length&&(!t.days||!t.days.length||t.days.includes(new Date().getDay())));
@@ -2083,8 +2147,10 @@ function refsSheet(){reset();const R={ot:clone(S.otypes),dr:clone(S.delr),svc:cl
 /* ---- Персонал (iiko «Начисления и удержания» + «Типы явок»): премии, штрафы, коэффициенты смен. Управляющий. ---- */
 const dIn=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dFrom=v=>{const [y,m,d]=String(v).split('-').map(Number);return y?new Date(y,m-1,d,12).getTime():Date.now()};
-function hrSheet(ok){if(!ok&&!can(me(),'staff'))return need('staff',null,'Начисления и удержания',()=>hrSheet(true));
- let tab='j',off=0,showDel=false,F=null,W0=null;reset();
+function hrSheet(ok,fix){if(!ok&&!can(me(),'staff'))return need('staff',null,'Начисления и удержания',()=>hrSheet(true,fix));
+ let tab='j',off=0,showDel=false,F=null,W0=null,N1=null,ask='';reset();
+ /* A new attendance: somebody worked without the PIN, or a paid sick day or vacation. fix: person, day and plan of «График смен». */
+ const add=(x={})=>{const k=x.k||NR.bdayKey(Date.now(),RULES.cut),s=NPLAN.shift(k,x.v)||NPLAN.shift(k,NPLAN.cellOf(S.plan.tpl[0]));tab='a';W0=null;N1={n:x.n||'',a:loc0(s.a),b:loc0(Math.min(s.b,Math.max(s.a,Date.now()))),att:x.v==='sick'||x.v==='vac'?x.v:s.k||'work'}},loc0=t=>dIn(t)+'T'+tm(t);if(fix)add(fix);
  const loc=t=>{const d=new Date(t);return dIn(t)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};$('#sheet').classList.add('wide');
  const H=S.hr,num=v=>Math.max(0,Math.round(+String(v).replace(/[^\d]/g,'')||0));
  const draw=()=>{const d=new Date();d.setDate(1);d.setHours(0,0,0,0);d.setMonth(d.getMonth()+off);const t0=d.getTime(),e=new Date(d);e.setMonth(e.getMonth()+1);const t1=e.getTime();
@@ -2096,34 +2162,42 @@ function hrSheet(ok){if(!ok&&!can(me(),'staff'))return need('staff',null,'Нач
     <div class="rf" style="margin-top:10px">Дата <input type="date" id="fd" value="${F.d}" style="width:170px"> Сумма <input id="fs" inputmode="numeric" value="${F.s||''}" placeholder="0" style="width:140px"> сум</div>
     <div class="rf" style="margin-top:8px"><input id="fn" class="w" value="${esc(F.note)}" placeholder="Комментарий" style="width:100%"></div></div>
     <div class="sbar"><button class="btn2" id="fx">Отмена</button><button class="btn" id="fok">Сохранить</button></div>`}
-  else if(tab==='j'){const L=H.ops.filter(o=>o.d>=t0&&o.d<t1&&(showDel||!o.del)).sort((a,b)=>b.d-a.d||b.ts-a.ts),T=NHR.totals(H,t0,t1);
+  else if(tab==='j'){const L=H.ops.filter(o=>o.d>=t0&&o.d<t1&&(showDel||!o.del)).sort((a,b)=>b.d-a.d||b.ts-a.ts),T=NHR.totals(H,t0,t1),own=o=>o.k==='acc'||o.k==='ded';
    body=`<div class="sbar wr" style="position:static;justify-content:flex-start;margin:0 0 10px"><button class="btn" id="na" style="flex:none;width:auto;padding:0 22px">+ Начисление</button><button class="btn2" id="nd">+ Удержание</button><span style="display:flex;align-items:center;gap:6px;margin-left:auto"><button class="btn2" id="pm">←</button><b style="padding:0 8px;white-space:nowrap">${esc(M)}</b><button class="btn2" id="nm">→</button></span></div>
    <table class="rows"><tr><th style="text-align:left">Дата</th><th style="text-align:left">Сотрудник</th><th style="text-align:left">Тип</th><th>Сумма</th><th></th></tr>
-   ${L.map(o=>`<tr style="${o.del?'opacity:.45':''}"><td style="text-align:left">${new Date(o.d).toLocaleDateString('ru-RU')}</td><td style="text-align:left">${esc(o.n)}</td><td style="text-align:left">${esc(o.t)}${o.note?`<div class="note">${esc(o.note)}</div>`:''}<div class="note">записал ${esc(o.by||'')}</div></td><td><b class="${o.k==='ded'?'neg':'bon'}">${o.k==='ded'?'−':'+'}${so(o.s)}</b></td><td>${o.del?`<button class="btn2" data-res="${o.id}">Вернуть</button>`:`<button class="btn2" data-cp="${o.id}">Копия</button> <button class="btn2" data-del="${o.id}">Удалить</button>`}</td></tr>`).join('')||'<tr><td class="note" colspan="5">За месяц записей нет</td></tr>'}</table>
+   ${L.map(o=>`<tr style="${o.del?'opacity:.45':''}"><td style="text-align:left">${new Date(o.d).toLocaleDateString('ru-RU')}</td><td style="text-align:left">${esc(o.n)}</td><td style="text-align:left">${esc(NPLAN.opText(o))}${o.note?`<div class="note">${esc(o.note)}</div>`:''}<div class="note">${o.by==='Nero'?'записала касса по графику':'записал '+esc(o.by||'')}</div></td><td><b class="${o.k==='ded'?'neg':o.k==='acc'?'bon':''}">${NPLAN.signed(o)} сум</b></td><td>${o.del==='auto'?'<span class="note">снято: график или время исправили</span>':o.del?`<button class="btn2" data-res="${o.id}">Вернуть</button>`:ask===o.id?`<div class="note">Деньги вернули в кассу?</div><button class="btn2" data-delin="${o.id}">Да, вернули</button> <button class="btn2" data-del="${o.id}">Нет, только убрать запись</button> <button class="btn2" data-delno="1">Отмена</button>`:`${own(o)?`<button class="btn2" data-cp="${o.id}">Копия</button> `:''}<button class="btn2" data-del="${o.id}">Удалить</button>`}</td></tr>`).join('')||'<tr><td class="note" colspan="5">За месяц записей нет</td></tr>'}</table>
    <label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="sd" ${showDel?'checked':''}> Показывать удалённые</label>
    ${Object.keys(T).length?`<div class="grp"><h4>Итого за ${esc(M)}</h4><table class="rows">${Object.entries(T).map(([n,v])=>`<tr><td style="text-align:left">${esc(n)}</td><td class="bon">${v.acc?"+"+so(v.acc):"—"}</td><td class="neg">${v.ded?"−"+so(v.ded):"—"}</td><td><b>${so(v.acc-v.ded)}</b></td></tr>`).join('')}</table></div>`:''}`}
   else if(tab==='a'){const W=S.work.filter(w=>w.in>=Date.now()-86400000*45).sort((a,b)=>b.in-a.in),odd=w=>!w.ok&&(w.auto||NPAY.long(w)||stale(w));
-   body=`<p class="note">Тип явки меняет оплату часов: ночная ×1,2, праздник ×2, больничный ×0,8, неявка 0. Коэффициенты задаются во вкладке «Типы». Если человек забыл отметить уход, касса считает до его последнего действия и ставит красную метку: проверьте время и исправьте.</p><div class="tw"><table class="rows"><tr><th style="text-align:left">Сотрудник</th><th style="text-align:left">Смена</th><th>Часы</th><th>Тип явки</th></tr>
+   body=`<p class="note">Тип явки меняет оплату часов: ночная ×1,2, праздник ×2, больничный ×0,8, неявка 0. Коэффициенты задаются во вкладке «Типы». Если человек забыл отметить уход, касса считает до его последнего действия и ставит красную метку: проверьте время и исправьте.</p>${N1?`<div class="grp" style="margin:0 0 14px"><h4>Новая явка</h4><div class="opts">${staff().map(u=>`<button class="opt ${N1.n===u.n?'on':''}" data-nw="${esc(u.n)}">${esc(u.n)}</button>`).join('')}</div>
+    <div class="rf" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px"><span>Пришёл <input type="datetime-local" id="na1" value="${N1.a}" style="width:230px"></span><span>Ушёл <input type="datetime-local" id="nb1" value="${N1.b}" style="width:230px"></span><select id="nt1" aria-label="Тип явки" style="height:44px;border-radius:12px;padding:0 10px;font:inherit">${H.att.map(a=>`<option value="${a.k}" ${N1.att===a.k?'selected':''}>${esc(a.n)} ×${a.c}</option>`).join('')}</select><button class="btn" id="nk1" style="width:auto;padding:0 20px">Записать явку</button><button class="btn2" id="nx1">Отмена</button></div></div>`:'<div style="margin:0 0 12px"><button class="btn2" id="nn1">+ Явка</button></div>'}<div class="tw"><table class="rows"><tr><th style="text-align:left">Сотрудник</th><th style="text-align:left">Смена</th><th>Часы</th><th>Тип явки</th></tr>
    ${W.map((w,i)=>`<tr><td style="text-align:left">${esc(w.n)}</td><td style="text-align:left">${new Date(w.in).toLocaleDateString('ru-RU')} · ${tm(w.in)}–${w.out||stale(w)?tm(workEnd(w)):'сейчас'} <button class="lnk" data-wt="${S.work.indexOf(w)}">исправить</button>${odd(w)?'<div class="note neg">уход не отмечен, проверьте время</div>':w.ed?`<div class="note">время исправил ${esc(w.ed.by||'')}</div>`:''}</td><td>${hm(hrs(w))}</td><td><select data-att="${S.work.indexOf(w)}" aria-label="Тип явки" style="height:40px;border-radius:10px;padding:0 8px;font:inherit">${H.att.map(a=>`<option value="${a.k}" ${(w.att||'work')===a.k?'selected':''}>${esc(a.n)} ×${a.c}</option>`).join('')}</select></td></tr>${W0===w?`<tr><td colspan="4" style="text-align:left"><div class="rf" id="wed" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;scroll-margin:120px"><span>Пришёл <input type="datetime-local" id="wi" value="${loc(w.in)}" style="width:230px"></span><span>Ушёл <input type="datetime-local" id="wo" value="${w.out||stale(w)?loc(workEnd(w)):''}" style="width:230px"></span><button class="btn" id="wk" style="width:auto;padding:0 20px">Сохранить время</button><button class="btn2" id="wx">Отмена</button></div></td></tr>`:''}`).join('')||'<tr><td class="note" colspan="4">Смен пока нет</td></tr>'}</table></div>`}
   else {const ed=(k,lbl,unit)=>`<div class="grp"><h4>${lbl}</h4>${H[k].map((x,i)=>`<div class="rf" style="margin-top:6px"><input data-tn="${k}:${i}" value="${esc(x.n)}" style="width:300px" aria-label="Название"> <input data-tv="${k}:${i}" inputmode="decimal" value="${k==='att'?x.c:x.s||''}" placeholder="0" style="width:120px" aria-label="${unit}"> ${unit} <button class="lnk" data-tx="${k}:${i}">убрать</button></div>`).join('')}<div style="margin-top:8px"><button class="btn2" data-tadd="${k}">+ Добавить</button></div></div>`;
    body=ed('acc','Типы начислений','сум по умолчанию')+ed('ded','Типы удержаний','сум по умолчанию')+ed('att','Типы явок','коэффициент')}
-  $('#sheet').innerHTML=`<h3>Начисления и удержания</h3><p class="note">Премии и штрафы сотрудникам. Сумма попадает в «Бонус и начисления за месяц» и в Nero Wallet сотрудника.</p>
+  $('#sheet').innerHTML=`<h3>Начисления и удержания</h3><p class="note">Премии и штрафы сотрудникам. Сумма попадает в «Зарплату» и в Nero Wallet сотрудника. Здесь же всё, что им выдали.</p>
   <div class="opts">${[['j','Журнал'],['a','Явки'],['t','Типы']].map(([k,n])=>`<button class="opt ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>${body}
   ${F?'':'<div class="sbar"><button class="btn" id="cx">Готово</button></div>'}`};
  draw();open();
  $('#sheet').onchange=e=>{const t=e.target;
   if(t.id==='sd'){showDel=t.checked;return draw()}
-  if(t.dataset.att!=null){const w=S.work[+t.dataset.att],a=H.att.find(x=>x.k===t.value);if(w&&a){w.att=a.k;w.k=a.c;if(a.k==='work'){delete w.att;delete w.k}log('staff',{item:`явка ${w.n}: ${a.n}`});save();toast(`${w.n}: ${a.n}`)}return}
+  if(t.dataset.att!=null){const w=S.work[+t.dataset.att],a=H.att.find(x=>x.k===t.value);if(w&&a){w.att=a.k;w.k=a.c;if(a.k==='work'){delete w.att;delete w.k}log('staff',{item:`явка ${w.n}: ${a.n}`});save();planSoon();toast(`${w.n}: ${a.n}`)}return}
   if(t.dataset.tn){const [k,i]=t.dataset.tn.split(':');H[k][+i].n=t.value.trim()||H[k][+i].n;save();return}
-  if(t.dataset.tv){const [k,i]=t.dataset.tv.split(':');if(k==='att')H[k][+i].c=Math.max(0,+String(t.value).replace(',','.')||0);else H[k][+i].s=num(t.value);save();return}
+  if(t.dataset.tv){const [k,i]=t.dataset.tv.split(':');if(k==='att')H[k][+i].c=Math.max(0,+String(t.value).replace(',','.')||0);else{H[k][+i].s=num(t.value);if(k==='ded')H[k][+i].at=NR.bdayKey(Date.now(),RULES.cut)}save();return}
+  if(N1){if(t.id==='na1')N1.a=t.value;if(t.id==='nb1')N1.b=t.value;if(t.id==='nt1')N1.att=t.value}
   if(F){if(t.id==='fd')F.d=t.value;if(t.id==='fs')F.s=num(t.value);if(t.id==='fn')F.note=t.value}};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
   if(b.id==='cx')return close();
   if(D.wt!=null){W0=S.work[+D.wt];draw();$('#wed')?.scrollIntoView({block:'center'});return}if(b.id==='wx'){W0=null;return draw()}
   if(b.id==='wk'){const w=W0,a=new Date($('#wi').value).getTime(),z=$('#wo').value?new Date($('#wo').value).getTime():null;if(!w||!a)return toast('Укажите время прихода');
    if(!z&&(w.out||stale(w)))return toast('Укажите время ухода');if(a>Date.now()||z>Date.now()+60000)return toast('Это время ещё не наступило');if(z&&z<=a)return toast('Уход раньше прихода');if(z&&z-a>86400000)return toast('Больше 24 часов подряд: проверьте дату');
-   const was=`${tm(w.in)}–${w.out?tm(w.out):'…'}`;w.in=a;if(z)w.out=z;w.ok=1;delete w.auto;w.ed={by:S.user,ts:Date.now(),was};log('staff',{item:`часы ${w.n} ${new Date(a).toLocaleDateString('ru-RU')}: было ${was}, стало ${tm(a)}–${z?tm(z):'…'}`});save();W0=null;toast('Время исправлено');return draw()}
-  if(D.tab){tab=D.tab;F=null;W0=null;return draw()}
+   const was=`${tm(w.in)}–${w.out?tm(w.out):'…'}`;w.in=a;if(z)w.out=z;w.ok=1;delete w.auto;w.ed={by:S.user,ts:Date.now(),was};log('staff',{item:`часы ${w.n} ${new Date(a).toLocaleDateString('ru-RU')}: было ${was}, стало ${tm(a)}–${z?tm(z):'…'}`});save();planSoon();W0=null;toast('Время исправлено');return draw()}
+  if(b.id==='nn1'){add();return draw()}if(b.id==='nx1'){N1=null;return draw()}if(D.nw){N1.n=D.nw;return draw()}
+  if(b.id==='nk1'){const a=new Date($('#na1').value).getTime(),z=new Date($('#nb1').value).getTime(),t=H.att.find(x=>x.k===$('#nt1').value);
+   if(!N1.n)return toast('Выберите сотрудника');if(!a||!z)return toast('Укажите время прихода и ухода');if(z>Date.now()+60000)return toast('Это время ещё не наступило');if(z<=a)return toast('Уход раньше прихода');if(z-a>86400000)return toast('Больше 24 часов подряд: проверьте дату');
+   if(S.work.some(w=>w.n===N1.n&&w.in<z&&(w.out||Date.now())>a))return toast(`${N1.n}: в это время явка уже есть, исправьте её в списке`);
+   S.work.push({n:N1.n,in:a,out:z,ok:1,...(t&&t.k!=='work'?{att:t.k,k:t.c}:{}),ed:{by:S.user,ts:Date.now(),was:'не было'}});S.work.sort((x,y)=>x.in-y.in);
+   log('staff',{item:`явка добавлена: ${N1.n} ${new Date(a).toLocaleDateString('ru-RU')} ${tm(a)}–${tm(z)}${t&&t.k!=='work'?', '+t.n:''}`});save();planSoon();toast('Явка записана');N1=null;return draw()}
+  if(D.tab){tab=D.tab;F=null;W0=null;N1=null;return draw()}
   if(b.id==='pm'){off--;return draw()}if(b.id==='nm'){off++;return draw()}
   if(b.id==='na'||b.id==='nd'){const k=b.id==='na'?'acc':'ded',x=H[k][0];F={k,t:x.n,s:x.s,who:[],d:dIn(Date.now()),note:''};return draw()}
   if(D.ft!=null){const x=(F.k==='acc'?H.acc:H.ded)[+D.ft];F.t=x.n;F.s=x.s;return draw()}
@@ -2134,7 +2208,11 @@ function hrSheet(ok){if(!ok&&!can(me(),'staff'))return need('staff',null,'Нач
    if(!F.who.length)return toast('Выберите сотрудника');if(!F.s)return toast('Введите сумму');
    const d=dFrom(F.d);F.who.forEach(n=>H.ops.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:F.k,t:F.t,n,d,s:F.s,note:F.note,by:S.user,ts:Date.now()}));
    log('staff',{item:`${F.k==='acc'?'начисление':'удержание'} «${F.t}» ${so(F.s)}: ${F.who.join(', ')}`});save();toast(F.k==='acc'?'Начисление сохранено':'Удержание сохранено');F=null;return draw()}
-  if(D.del||D.res){const o=H.ops.find(x=>x.id===(D.del||D.res));if(o){o.del=!!D.del;log('staff',{item:`${D.del?'удалено':'возвращено'}: ${o.t} · ${o.n}`});save()}return draw()}
+  if(D.delno){ask='';return draw()}
+  /* Money from the drawer: either it came back (then it is a cash-in of this shift) or only the record was wrong. */
+  if(D.del||D.res||D.delin){const id=D.del||D.res||D.delin,o=H.ops.find(x=>x.id===id);if(!o)return draw();if(D.del&&o.src==='cash'&&ask!==id){ask=id;return draw()}
+   if(D.delin){if(!S.shift)return toast('Смена закрыта: сначала откройте смену');S.cashops.push({ts:Date.now(),shift:S.shift.id,type:'in',a:o.s,note:`возврат: ${o.t}: ${o.n}`,by:S.user,ok:S.user,k:'pay',op:o.id});log('cash_in',{sum:o.s,item:`возврат: ${o.t}: ${o.n}`,comment:'сотрудник вернул выплату',ok:S.user});drwAuto()}
+   ask='';o.del=!D.res;log('staff',{item:`${D.res?'возвращено':'удалено'}: ${o.t} ${so(o.s)} · ${o.n}`});save();return draw()}
   if(D.cp){const o=H.ops.find(x=>x.id===D.cp);if(o){F={k:o.k,t:o.t,s:o.s,who:[o.n],d:dIn(Date.now()),note:o.note||''}}return draw()}
   if(D.tadd){const k=D.tadd;H[k].push(k==='att'?{k:'a'+Date.now().toString(36),n:'Новый тип',c:1}:{n:'Новый тип',s:0});save();return draw()}
   if(D.tx){const [k,i]=D.tx.split(':');if(H[k].length>1){if(k==='att'&&H[k][+i].k==='work')return toast('«Явка» нужна всегда');H[k].splice(+i,1);save()}return draw()}}}
@@ -2167,7 +2245,7 @@ function champSet(){reset();$('#sheet').classList.add('wide');const c=clone(S.ch
   if(b.id==='bk')champSheet();if(b.id==='ok'){c.tip=$('#ct').value;S.champ=NHR.cnorm(c);log('staff',{item:'чемпион продаж: настройки'});save();toast('Сохранено');champSheet()}}}
 /* Pay by position, Poster-style form: за час + за смену + за месяц + % of personal sales (all categories or per category).
    The office's product bonus (snacks 5%) is separate and always added on top. */
-function posPaySheet(){reset();const L=clone(S.pay.pos);let k='barista';
+function posPaySheet(){reset();const L=clone(S.pay.pos);let k='barista',z=S.pay.z!==false;
  const cats=[...new Set(P.map(p=>p.c))];
  const num=v=>Math.max(0,+String(v).replace(/[^\d.,]/g,'').replace(',','.')||0);
  const draw=()=>{const x=L[k],used=Object.keys(x.cats),free=cats.filter(c=>!used.includes(c));
@@ -2184,6 +2262,7 @@ function posPaySheet(){reset();const L=clone(S.pay.pos);let k='barista';
    ${free.length?`<div class="rf" style="margin-top:8px"><select id="pcat" aria-label="Добавить категорию" style="height:44px;border-radius:12px;padding:0 10px;font:inherit"><option value="">+ Добавить категорию</option>${free.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>`:''}
    <div class="note" style="margin-top:8px">Процент категории заменяет «Все категории» для этой категории. Бонус офиса за снеки (${OFFICEBON?'задаёт офис':'по умолчанию 5%'}) начисляется отдельно, сверху.</div></div>
   <div class="note">Пример для «${ROLE[k].l}»: смена 8 ч = <b>${so(ex8)}</b>${x.mo?` + ${so(x.mo)} в месяц`:''}${x.all||used.length?' + процент с продаж':''}.</div>
+  <div class="tog"><div><b>Выдавать зарплату из кассы при закрытии смены</b><div class="note">Включено: сменный отчёт предлагает каждому заработанное за смену. Выключено: зарплата копится, её выдают в «Ещё» → «Зарплата».</div></div><button class="sw ${z?'on':''}" id="pz" role="switch" aria-checked="${z}" aria-label="Выдавать зарплату из кассы при закрытии смены"></button></div>
   <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn" id="ok">Сохранить</button></div>`};
  draw();open();
  $('#sheet').onchange=e=>{const t=e.target,x=L[k];
@@ -2191,9 +2270,9 @@ function posPaySheet(){reset();const L=clone(S.pay.pos);let k='barista';
   else if(t.id==='pa')x.all=Math.min(100,num(t.value));else if(t.dataset.pc)x.cats[t.dataset.pc]=Math.min(100,num(t.value));
   else if(t.id==='pcat'&&t.value)x.cats[t.value]=x.all||5;else return;draw()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.r){k=b.dataset.r;draw()}else if(b.dataset.rc){delete L[k].cats[b.dataset.rc];draw()}
+  if(b.dataset.r){k=b.dataset.r;draw()}else if(b.dataset.rc){delete L[k].cats[b.dataset.rc];draw()}else if(b.id==='pz'){z=!z;draw()}
   else if(b.id==='bk')setSheet();
-  else if(b.id==='ok'){S.pay.pos=L;NPAY.legacy(S.pay);log('staff',{item:'оплата по должностям'});save();toast('Оплата сохранена');setSheet()}}}
+  else if(b.id==='ok'){S.pay.pos=L;S.pay.z=z;NPAY.legacy(S.pay);log('staff',{item:'оплата по должностям'});save();toast('Оплата сохранена');setSheet()}}}
 /* Peak hours (Poster «По времени» + «По дням недели», as one heat map). */
 function peakSheet(){reset();$('#sheet').classList.add('wide');
  $('#sheet').innerHTML=`<h3>Часы пик</h3><p class="note">Продажи этой кассы. Нажмите на карточку сверху, чтобы сменить показатель, и на клетку, чтобы увидеть цифру.</p><div id="pkv"></div>
@@ -2205,7 +2284,7 @@ function peakSheet(){reset();$('#sheet').classList.add('wide');
    The cloud's log of events stays as it was written; the office reads the old names from the record of the main kasa (names). */
 function renIn(x,M){let n=0;const go=o=>{const moved=[];for(const k of Object.keys(o)){const v=o[k];if(typeof v==='string'){if(M.has(v)&&!['name','note','comment','item','reason'].includes(k)){o[k]=M.get(v);n++}}else if(v&&typeof v==='object')go(v);
    if(M.has(k)){moved.push([M.get(k),o[k]]);delete o[k]}}moved.forEach(([k,v])=>{o[k]=typeof v==='number'?(o[k]||0)+v:v;n++})};go(x);return n>0}
-async function renameStaff(L){const M=new Map(L),{staff:st,names={}}=S;delete S.names;S.staff=[];renIn(S,M);S.staff=st;
+async function renameStaff(L){const M=new Map(L),{staff:st,plan,names={}}=S,mon=S.hr.mon;delete S.names;delete S.plan;delete S.hr.mon;S.staff=[];renIn(S,M);S.staff=st;S.plan=plan;if(mon)S.hr.mon=mon;NPLAN.rename(plan,M,S.hr);pushPlan();
  for(const a in names)if(M.has(names[a]))names[a]=M.get(names[a]);M.forEach((b,a)=>{names[a]=b});st.forEach(u=>delete names[u.n]);S.names=names;M.forEach((b,a)=>log('rename',{item:a+' → '+b}));save();mirror(true);
  if(window.NST){for(const k of AK)await NST.each(S.sid,k,x=>renIn(x,M));
   await repMake().catch(()=>{});const key='ps:'+S.sid,d=new Date();d.setDate(1);                                     // the months of the sales report
@@ -2283,6 +2362,7 @@ const IC={
  peak:'<path d="M4 20V14M9 20V9M14 20V12M19 20V5"/>',report:'<path d="M6 3h9l4 4v14H6zM15 3v4h4M9.5 17v-3M12.5 17v-6M15.5 17v-4"/>',truck:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
  box:'<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',stop:'<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
  gift:'<rect x="3" y="9" width="18" height="4"/><path d="M5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 1 6-1.5S14 5 12 9"/>',
+ cal:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17.5h7"/>',
  wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/>',
  cloud:'<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18z"/>',spark:'<path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/>',
  note:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',power:'<path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>',bar:'<path d="M5 8h12v6a6 6 0 0 1-12 0z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2M14 3v2"/>'};
@@ -2424,6 +2504,9 @@ async function pullRemoteAck(){if(!MAIN||!window.NC||!NC.place)return;const rows
  rows.forEach(r=>{const a=r.payload;S.remoteAckAt=r.received_at;if(!a||a.id==null)return;const x=S.shifts.find(z=>String(z.id)===String(a.id));if(!x)return;
   if(a.fix&&+a.fix.a&&!x.fix.some(f=>f.ts===a.fix.ts)){x.fix.push({a:+a.fix.a,why:String(a.fix.why||'').slice(0,200),by:String(a.by||'Wallet'),ts:+a.fix.ts||Date.now()});log('shift_fix',{sum:+a.fix.a,comment:`смена №${x.id}: ${a.fix.why||''}`,ok:String(a.by||'')});n++}
   if(a.acc&&!x.acc){x.acc={by:String(a.by||'Wallet'),ts:+a.ts||Date.now()};n++}});save();if(n)toast('Смены: изменения с телефона/офиса')}
+/* Money given out, a bonus or a deduction written in the office or on the owner's phone: into this kasa's books, each once. */
+async function pullRemoteHr(){if(!MAIN||!window.NC||!NC.place)return;const rows=await NC.remoteEvents('hr_op',S.remoteHrAt);if(!rows.length)return;let n=0;
+ rows.forEach(r=>{S.remoteHrAt=r.received_at;const o=r.payload,N=S.names;if(o&&N&&N[o.n])o.n=N[o.n];if(NPLAN.take(S.hr,o)){n++;log(o.k==='pay'?'pay':'staff',{by:String(o.by||'Офис'),sum:Math.abs(+o.s)||0,item:`${o.n}: ${NPLAN.opText(o)}`,comment:o.note||''})}});save();if(n)toast('Зарплата: новые записи из офиса')}
 /* Orders to the office warehouse and their status, through the cloud (sklad.html on any computer). supOut: what the office has not got yet. */
 function supOut(){if(!window.NC||!NC.place||!window.NS)return;const L=NS.load().orders.filter(o=>o.br===BRANCH&&(o.status==='new'||o.status==='got')&&o.cl!==o.status);if(!L.length)return;
  if(NC.queueAll(L.map(o=>['supply_order',NS.pack(o),Date.now(),o.id+':'+o.status]))){L.forEach(o=>o.cl=o.status);NS.save()}}
@@ -2442,7 +2525,7 @@ async function pullStop(){if(!window.NC||!NC.place||halt)return;const r=await NC
  if(on.length)log('stop_on',{item:on.join(', '),by:'Офис'});if(off.length)log('stop_off',{item:off.join(', '),by:'Офис'});save();render();
  toast([on.length?'Офис поставил на стоп: '+on.join(', '):'',off.length?'Офис вернул в продажу: '+off.join(', '):''].filter(Boolean).join('. '))}
 async function checkMain(claim){if(!window.NC||!NC.place||halt)return;const pid=NC.place.branch_id||NC.place.tenant_id;
- if(S.placeId!==pid){if(S.placeId)['remoteExpAt','remoteOwnAt','remoteSupAt','remoteAckAt','supStAt','ostop'].forEach(k=>delete S[k]);S.placeId=pid;mAt=supAt=osAt='';evAt=null;setBranch()}
+ if(S.placeId!==pid){if(S.placeId)['remoteExpAt','remoteOwnAt','remoteSupAt','remoteAckAt','remoteHrAt','supStAt','ostop'].forEach(k=>delete S[k]);S.placeId=pid;mAt=supAt=osAt=planAt=bookAt='';BOOK=null;evAt=null;setBranch()}
  const r=await NC.getDoc('main',claim?undefined:mAt||undefined);if(r===undefined)return;if(!(r&&r.same)){MREC=r&&r.data||null;mAt=r?r.updated_at:''}
  const now=Date.now(),mine=!!MREC&&MREC.device===NC.device,last=S.sales.at(-1);
  const gone=MREC&&!mine&&now-MREC.at>(MREC.pick?14*86400000:36*3600000)&&S.shift&&last&&last.ts>now-86400000;
@@ -2451,13 +2534,14 @@ async function checkMain(claim){if(!window.NC||!NC.place||halt)return;const pid=
  return setMain(false)}
 async function setMain(on){if(on)for(const [k,f] of [['expense','remoteExpAt'],['supply','remoteSupAt'],['shift_ack','remoteAckAt']])
   if(S[f]===undefined||S.main===false){const t=await NC.newest(k);if(t===undefined)return;S[f]=t}      // take phone events from now on, not the whole past
+ if(on&&!S.remoteHrAt)S.remoteHrAt=new Date(Date.now()-40*86400000).toISOString();                    // these are taken once each, so nothing written before the update is lost
  const ch=MAIN!==on||S.main!==on;MAIN=on;S.main=on;if(ch){save();cloudPill();if(on){pullRemote();repSoon()}}}
 /* Every 15 s only the time of the newest phone event is asked for; the lists are read when it changed, and every 3 minutes in any case. */
 let evAt=null,evFull=0;
-async function pullRemote(){if(!MAIN||!window.NC||!NC.place)return;const t=await NC.lastEvent(['expense','expense_own','supply','shift_ack']);if(t===undefined||t===evAt&&Date.now()-evFull<180000)return;
- evAt=t;evFull=Date.now();await pullRemoteExp();await pullRemoteSup();await pullRemoteAck()}
-const mainTick=()=>checkMain(S.claimMain).then(()=>{if(MAIN&&S.claimMain){delete S.claimMain;save()}});setTimeout(()=>mainTick().then(pullSupply).then(pullStop),2500);setInterval(mainTick,60000);setInterval(pullRemote,15000);setInterval(()=>pullSupply().then(pullStop),60000);setInterval(()=>repSoon(0),REP.GAP);
-window.__nero={P,GR,recipe,stkKeys,save,mirror,pullRemoteExp,pullRemoteSup,pullRemoteAck,pullMenu,pullSupply,pullStop,checkMain,arcRun,repRun,REP,fitGrid,cellsOf,askG,get S(){return S},get MAIN(){return MAIN},get AB(){return AB}};
+async function pullRemote(){if(!MAIN||!window.NC||!NC.place)return;const t=await NC.lastEvent(['expense','expense_own','supply','shift_ack','hr_op']);if(t===undefined||t===evAt&&Date.now()-evFull<180000)return;
+ evAt=t;evFull=Date.now();await pullRemoteExp();await pullRemoteSup();await pullRemoteAck();await pullRemoteHr()}
+const mainTick=()=>checkMain(S.claimMain).then(()=>{if(MAIN&&S.claimMain){delete S.claimMain;save()}});setTimeout(()=>mainTick().then(pullSupply).then(pullStop).then(pullPlan).then(planRun),2500);setInterval(mainTick,60000);setInterval(pullPlan,180000);setInterval(pullRemote,15000);setInterval(()=>pullSupply().then(pullStop),60000);setInterval(()=>repSoon(0),REP.GAP);
+window.__nero={P,GR,recipe,stkKeys,save,mirror,planD,planRun,pullPlan,planLogEnd,pullRemoteExp,pullRemoteSup,pullRemoteAck,pullRemoteHr,pullMenu,pullSupply,pullStop,checkMain,arcRun,repRun,REP,fitGrid,cellsOf,askG,get S(){return S},get MAIN(){return MAIN},get AB(){return AB}};
 if(window.NC){let hadPlace=!!NC.place;NC.on(cloudPill);NC.on(()=>{if(!!NC.place!==hadPlace){hadPlace=!!NC.place;MAIN=false;setBranch();if(hadPlace)setTimeout(()=>{checkMain();pullMenu()},300)}if(backlog&&NC.pending()<300){backlog=false;setTimeout(save,50)}});cloudPill()}
 render();
 

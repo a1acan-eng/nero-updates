@@ -387,7 +387,7 @@ window.NREP=(()=>{
    ${rows.length>st.lim?`<div class="nrp-row" style="margin-top:12px"><button class="nrp-c" data-more="1">Показать ещё (${num(rows.length-st.lim)})</button></div>`:''}`}})}
 
  /* «Журнал действий»: everything the kasa writes down, by subject. */
- const SUBJ={del:['Удаления',['del_line','del_order']],money:['Деньги и чеки',['refund','disc','disc_off','cash_in','cash_out','drawer','reprint','exp_off','z_diff','shift_fix','open_diff']],people:['Смены и люди',['shift_open','x','z','shift_cnt','shift_acc','clock_in','clock_out','staff','rename']],stock:['Склад и стоп-лист',['label','label_used','label_waste','stock','stock_waste','supply','supply_got','stop_on','stop_off']]};
+ const SUBJ={del:['Удаления',['del_line','del_order']],money:['Деньги и чеки',['refund','disc','disc_off','cash_in','cash_out','drawer','reprint','exp_off','z_diff','shift_fix','open_diff']],people:['Смены и люди',['shift_open','x','z','shift_cnt','shift_acc','clock_in','clock_out','plan','fine','pay','staff','rename']],stock:['Склад и стоп-лист',['label','label_used','label_waste','stock','stock_waste','supply','supply_got','stop_on','stop_off']]};
  function journal(el,opt={}){return pane(el,opt,{sub:'',red:false,who:''},{kinds:'log:%',list:'audit',none:'За эти дни записей нет.',click:(d,st)=>d.sub!==undefined?(st.sub=d.sub,true):d.red?(st.red=!st.red,true):false,body(L,st){
   const q=st.q.trim().toLowerCase(),text=a=>[a.order?'№'+a.order:'',a.item?a.item+(a.q>1?' × '+a.q:''):'',a.desc||'',a.items&&a.items.join?a.items.join(', '):'',a.n?a.n+(a.pct?' −'+a.pct+'%':''):'',/^del/.test(a.type)?(a.sent?'уже ушло на бар':'до бара'):'',a.reason?'«'+a.reason+(a.comment?': '+a.comment:'')+'»':a.comment||''].filter(Boolean).join(' · ');
   const of=st.sub?L.filter(a=>SUBJ[st.sub][1].includes(a.type)):L,rows=of.filter(a=>(!st.red||NR.EVR.includes(a.type))&&(!st.who||(a.by||'—')===st.who)&&(!q||(NR.EV[a.type]+' '+text(a)+' '+(a.by||'')).toLowerCase().includes(q))),del=L.filter(a=>/^del/.test(a.type)),bar=del.filter(a=>a.sent),pre=del.filter(a=>!a.sent),s=l=>l.reduce((x,a)=>x+(+a.sum||0),0);
@@ -398,5 +398,5 @@ window.NREP=(()=>{
    ${st.sub==='del'?`<div class="nrp-k"><div><small>Удалено с бара</small><b>${so(s(bar))}</b><span>${num(bar.length)} раз: это уже готовили</span></div><div><small>Удалено до бара</small><b>${so(s(pre))}</b><span>${num(pre.length)} раз: заказ меняли</span></div></div>`:''}
    <div class="nrp-row"><input type="search" data-f="q" placeholder="Поиск" aria-label="Поиск" value="${esc(st.q)}">${pickList(st,'who','Все сотрудники',L.map(a=>a.by||'—'))}<button class="nrp-c ${st.red?'on':''}" data-red="1" aria-pressed="${st.red}">Только важное</button><button class="nrp-c" data-xls="1">Скачать Excel</button></div>${body}
    ${rows.length>st.lim?`<div class="nrp-row" style="margin-top:12px"><button class="nrp-c" data-more="1">Показать ещё (${num(rows.length-st.lim)})</button></div>`:''}`}})}
- return{day,put,blank,ym,fromSales,load,uniq,sum,cube,mount,checks,journal,abc,steps,vary}
+ return{day,put,blank,ym,fromSales,load,uniq,sum,cube,mount,checks,journal,abc,steps,vary,xls}
 })();

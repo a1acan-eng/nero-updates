@@ -29,7 +29,8 @@ window.NR=(()=>{
   ['report','Отчёт о продажах и часы пик','senior'],
   ['log','Журнал и кассовые смены','senior'],
   ['susp','Подозрительные действия','senior'],
-  ['bonusAll','Бонус и начисления всех сотрудников','senior']];
+  ['bonusAll','Зарплата и бонус всех сотрудников','senior'],
+  ['plan','Составлять график смен','manager']];
  const PAYDEF=[['Наличные','cash'],['Humo','card'],['Uzcard','card'],['Visa / MC','card'],['Yagona QR','qr'],['Click','qr'],['Payme','qr'],['Uzum','qr',0]];
  const EXPDEF=[['Молоко',1,0],['Уборка',1,0],['Вода',1,0],['Доставка / такси',1,0],['Ремонт',1,0],['Другое',1,1],['Аренда',0,0],['Электричество / вода',0,0],['Зарплата',0,0]];
  const TYPE={cash:'Наличный',card:'Карта (терминал)',qr:'QR / онлайн',other:'Другой'};
@@ -65,7 +66,7 @@ window.NR=(()=>{
  const RISK={cut:'Убрали с бара перед оплатой',disc:'Ручная скидка',reprint:'Чек печатали повторно',refund:'Был возврат',late:'Продажа в смене, которая висит'};
  const risks=s=>{const r=[...(s.risk||[])];if((s.prints||0)>1&&!r.includes('reprint'))r.push('reprint');if(s.ref&&!r.includes('refund'))r.push('refund');return r};
  /* Journal: names of all actions a kasa writes down, and those a manager should look at first. */
- const EV={label:'Этикетка',label_used:'Этикетка: использовано',label_waste:'Списано по сроку',stock_waste:'Списано со склада',shift_cnt:'Подсчёт смены',del_line:'Удалена позиция',del_order:'Удалён заказ',disc:'Скидка',disc_off:'Скидка снята',refund:'Возврат',cash_in:'Внесение',cash_out:'Изъятие',drawer:'Открыт ящик',stop_on:'В стоп-лист',stop_off:'Из стоп-листа',x:'X-отчёт',shift_open:'Смена открыта',z:'Смена закрыта (Z)',supply:'Заказ на склад',supply_got:'Приёмка товара',clock_in:'Начал работу',clock_out:'Закончил работу',staff:'Изменены сотрудники',rename:'Сотрудник под новым именем',reprint:'Повторная печать чека',z_diff:'Расхождение в кассе',shift_fix:'Исправлена касса смены',shift_acc:'Смена принята',stock:'Склад',exp_off:'Расход отменён',open_diff:'Деньги между сменами не сошлись'};
+ const EV={label:'Этикетка',label_used:'Этикетка: использовано',label_waste:'Списано по сроку',stock_waste:'Списано со склада',shift_cnt:'Подсчёт смены',del_line:'Удалена позиция',del_order:'Удалён заказ',disc:'Скидка',disc_off:'Скидка снята',refund:'Возврат',cash_in:'Внесение',cash_out:'Изъятие',drawer:'Открыт ящик',stop_on:'В стоп-лист',stop_off:'Из стоп-листа',x:'X-отчёт',shift_open:'Смена открыта',z:'Смена закрыта (Z)',supply:'Заказ на склад',supply_got:'Приёмка товара',clock_in:'Начал работу',clock_out:'Закончил работу',staff:'Изменены сотрудники',rename:'Сотрудник под новым именем',reprint:'Повторная печать чека',z_diff:'Расхождение в кассе',shift_fix:'Исправлена касса смены',shift_acc:'Смена принята',stock:'Склад',exp_off:'Расход отменён',open_diff:'Деньги между сменами не сошлись',plan:'График смен',fine:'Удержание по графику',pay:'Выдана зарплата'};
  const EVR=['label_waste','stock_waste','del_line','del_order','refund','cash_out','drawer','disc','reprint','z_diff','shift_fix','open_diff','exp_off'];
  /* Suspicious actions from the journal (shown to the owner and the manager in Wallet / Офис). */
  const SUSP={del_line:'Удалена позиция',del_order:'Удалён заказ',refund:'Возврат',disc:'Ручная скидка',drawer:'Ящик без продажи',cash_out:'Изъятие',reprint:'Повторная печать чека',shift_fix:'Исправлена касса смены',z_diff:'Расхождение в кассе',open_diff:'Деньги между сменами не сошлись',stock_waste:'Списано со склада'};

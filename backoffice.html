@@ -142,6 +142,9 @@ label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="rules.js"></script>
+<script src="pay.js"></script>
+<script src="hr.js"></script>
+<script src="plan.js"></script>
 <script src="photos.js"></script>
 <script>window.NERO_DEVICE_KIND='office'</script>
 <script src="vendor/supabase.js"></script>
@@ -401,11 +404,10 @@ const WHERE={'Смены':['Смены с расхождениями и приё
  'Кассы и инкассации':['Внесение, изъятие, X-отчёт, сколько должно быть в кассе',...KAS('«Ещё» → «Касса»')],'Задолженность':['Долги поставщикам',...SKL],'Регистр операционных расходов':['Расходы за месяц по статьям',...OWN],'Прибыль и убытки':['Выручка, себестоимость, зарплаты, расходы, чистая прибыль',...OWN],
  'Специальные предложения':['«Счастливые часы»: скидка сама включается в выбранные часы и категории',...KAS('«Ещё» → «Настройки»')],'Скидки':['Скидка на заказ, по праву или с PIN старшего',...KAS('кнопка «Скидка» в заказе')],
  'Сотрудники':['Имена, должности, ставки и PIN',...KAS('«Ещё» → «Настройки» → «Сотрудники и PIN»')],'Должности и права':['Что можно без PIN старшего','«Правила касс»','#Правила касс'],
- 'Расписание и табель':['Отработанные часы каждого. Расписания смен пока нет',...OWN],'Зарплата':['Зарплата и бонус каждого за месяц; премии и штрафы ставятся на кассе',...OWN],
  'Точки и реквизиты':['Реквизиты точки для чека',...KAS('«Ещё» → «Настройки»')],'Печатные формы':['Шапка, низ и вид чека, ширина бумаги',...KAS('«Ещё» → «Настройки»')],'Интеграции':['Отчёты кассы в Telegram-группу',...OWN]};
 /* Sales report (report.js): the page and the part it opens with. */
 const REPV={'Сводка':'days','Отчёт о продажах':'items','Свой отчёт':'own','ABC / XYZ анализ':'abc','Что не продаётся':'none'};
-const READY=[...Object.keys(REPV),'Чеки','Журнал действий','Остатки','Бонус за продажи','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия'];
+const READY=[...Object.keys(REPV),'Чеки','Журнал действий','Остатки','Расписание и табель','Зарплата','Бонус за продажи','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия'];
 let view='dishes',openGrp='menu',soon=null;
 let F={q:'',cat:'',wo:'',del:false,open:{}};
 function side(){
@@ -480,7 +482,7 @@ $('#pubBtn').onclick=()=>publish();
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;D.mode=b.dataset.mode;save();render();toast(isHQ()?'Вы в центре сети: меняете общее меню':'Вы в точке: общие позиции только для просмотра')};
 function crumb(t){$('#crumb').innerHTML=`${esc((soon&&GROUPS.find(g=>(g[3]||[]).includes(soon))||GROUPS.find(g=>g[0]==='menu'))[1])} · <b>${esc(t)}</b>`;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===D.mode))}
 function renderSoon(t){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();
- if(t==='Правила касс'||t==='Способы оплаты'||t==='Типы расходов')return rulesView(t);if(t==='Кассовые смены'||t==='Подозрительные действия')return ctrlView(t);if(t==='Остатки')return restView();
+ if(t==='Правила касс'||t==='Способы оплаты'||t==='Типы расходов')return rulesView(t);if(t==='Кассовые смены'||t==='Подозрительные действия')return ctrlView(t);if(t==='Остатки')return restView();if(t==='Расписание и табель'||t==='Зарплата')return staffView(t);
  if(REPV[t]||t==='Чеки'||t==='Журнал действий')return repView(t);
  const w=WHERE[t],stage=GROUPS.find(g=>(g[3]||[]).includes(t))?.[2];
  $('#main').innerHTML=`<h1 class="h">${esc(t)}</h1>${w?`<p class="sub">Отдельной страницы в офисе пока нет, но это уже работает.</p>
@@ -640,6 +642,28 @@ async function restView(){const t='Остатки',head='<h1 class="h">Оста�
  $('#main').innerHTML=head+`<p class="sub">${src}. Посчитано ${L.length} из ${d.stkN||L.length} товаров${nl?`, <span class="warn">заканчивается: ${nl}</span>`:''}. На сумму около <b>${so(L.reduce((a,l)=>a+l.sum,0))} сум</b> по закупочным ценам.</p>
  <div class="card scroll"><table><thead><tr><th>Товар</th><th class="num">Остаток</th><th class="num">Уходит за смену</th><th class="num">Хватит</th><th class="num">Сумма</th><th>Считали</th></tr></thead><tbody>
  ${gs.map(g=>`<tr><td colspan="6"><b>${esc(g||'Другое')}</b></td></tr>`+L.filter(l=>l.x[2]===g).map(({x,low,sum})=>`<tr><td>${esc(x[1])}${low?` <span class="tag bad">${x[5]<=0?'закончился':'заканчивается'}</span>`:''}</td><td class="num">${f1(x[5],x[4])} ${esc(x[3])}</td><td class="num">${x[6]?f1(x[6],x[4])+' '+esc(x[3]):'—'}</td><td class="num">${x[6]&&x[5]>0?'≈ '+(x[5]/x[6]<10?Math.floor(x[5]/x[6]*10)/10:Math.floor(x[5]/x[6])).toLocaleString('ru-RU')+' смен':'—'}</td><td class="num">${sum?so(sum)+' сум':'—'}</td><td>${new Date(x[7]).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}</td></tr>`).join('')).join('')}</tbody></table></div>`+ctr}
+
+/* ---------- Персонал → Расписание и табель, Зарплата (plan.js) ----------
+   Hours, pay and sales come with the main kasa's summary; the plan is a document of its own, which the office and the kasas change together.
+   Money written here goes to the main kasa (event 'hr_op') and comes back with its summary. */
+const HRV={d:null,at:'',ui:null,plan:{},pay:{}};
+const hrvData=()=>NPLAN.from({...HRV.d,hr:NPLAN.queue.join(HRV.d.hr||{})},NPLAN.cloud.plan);
+async function hrvLoad(){const r=await NC.walletGet(HRV.at||undefined);if(!r||!r.data)return false;HRV.d=r.data;HRV.at=r.updated_at;return true}
+async function staffView(t){const C=NPLAN.cloud,head=`<h1 class="h">${esc(t)}</h1>`;HRV.ui=null;Object.assign(HRV.pay,{who:'',form:null});Object.assign(HRV.plan,{pick:null,fill:null,set:false});$('#main').innerHTML=head+'<p class="sub">Загрузка…</p>';
+ const no=(m,b)=>{$('#main').innerHTML=head+`<div class="soon" style="margin-top:18px">${m}<p style="margin:12px 0 0"><button class="btn" id="hrb">${b}</button></p></div>`};
+ $('#main').onclick=e=>{if(e.target.id==='hrb')cloudIn()?staffView(t):cloudLogin(()=>soon===t&&staffView(t))};
+ if(!cloudIn())return no('Часы, зарплата и график приходят с кассы через облако.','Войти в облако');
+ await hrvLoad();await C.take();if(soon!==t)return;const d=HRV.d;if(!d)return no('Нет связи с облаком, или касса ещё не присылала данные.','Обновить');
+ const old=!d.plan,at=new Date(HRV.at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ $('#main').innerHTML=head+`<p class="sub">${d.branch?esc(d.branch)+' · ':''}данные кассы на ${at}<span id="hrs"></span></p>${old?`<div class="banner">${t==='Зарплата'?'Чтобы выдавать авансы и зарплату отсюда, обновите Nero на главной кассе. Пока можно только смотреть.':'На кассе и в телефонах сотрудников график появится, когда обновите Nero на главной кассе.'}</div>`:''}<div id="hrv"></div>`;
+ C.on=()=>HRV.ui&&HRV.ui.refresh();C.say=(x,bad)=>{const e=$('#hrs');if(e){e.textContent=' · '+x;e.className=bad?'warn':''}};
+ const o={data:hrvData,toast,xls:NREP.xls};
+ HRV.ui=t==='Зарплата'?NPLAN.wages($('#hrv'),{...o,state:HRV.pay,kinds:['adv','pay','acc','ded','bal'],src:[['safe','Из сейфа'],['card','На карту']],
+   ...(old?{}:{give:(x,done)=>{[].concat(x).forEach(op=>NPLAN.queue.add({...op,by:'Офис'}));done();toast('Записано. Касса получит сама')}})})
+  :NPLAN.sched($('#hrv'),{...o,state:HRV.plan,edit:true,money:true,changed:()=>C.push()})}
+/* While one of the two pages is open: news of the kasa once a minute. */
+setInterval(async()=>{if(document.hidden||!HRV.ui||!['Расписание и табель','Зарплата'].includes(soon)||!cloudIn())return;await NPLAN.cloud.take();if(await hrvLoad()&&HRV.ui)HRV.ui.refresh()},60000);
+addEventListener('beforeunload',e=>{if(NPLAN.cloud.dirty)e.preventDefault()});
 
 /* ---------- Отчёты, Чеки, Журнал действий (report.js): the pages of the sales report share their dates and what was already loaded. ---------- */
 const REPS={rep:{},checks:{},log:{}};
