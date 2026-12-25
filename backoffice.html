@@ -237,6 +237,40 @@ let D=load();const loaded=!!D;if(!D){try{const x=localStorage.getItem(KEY);if(x)
  const lines=[[puree,.05],['Нарезка лимона',.02,1],['Мята (заготовка)',.01,1],['Сахарный сироп',.04,1],['Вода с газом',.2],['Лёд',.15],['Стакан купол 400',1],['Крышка купол 300/400',1],['Трубочка 7 мм',1]].map(([nm,q,semi])=>{
   const x=((semi?D.semis:D.ing)||[]).find(y=>y.n===nm&&!y.del);return x&&{k:semi?'semi':'ingredient',id:x.id,q:x.u==='g'||x.u==='ml'?q*1000:q}});
  if(lines.every(Boolean)){p.tks=[{id:uid('t'),n:'',size:p.sizes.length===1?p.sizes[0].id:'',from:'2026-10-05',to:'',lines}];p.filled=1}});
+/* Norms and goods of the shop's working system, read 2026-12-25 and checked against its December write-offs. One shot is 11 g of coffee (two 18,
+   three 29); sugar the guests take themselves is 10 g per hot drink and 20 g per iced one; Раф is made with the syrup the guest chooses; on the menu
+   board +15 000 is for plant milk only, lactose-free is +8 000; some add-ons weigh differently; a few goods and add-ons were missing.
+   Runs once per menu (D.nrm). A value changes only while it is still the one from the menu file: what the office has typed itself stays.
+   The new things have fixed ids, so that the kasas know them after every send. caffelito-menu.js already has all this. */
+(()=>{if(D.nrm||!Array.isArray(D.prods)||!Array.isArray(D.mods))return;
+ const by=(a,n)=>(a||[]).find(x=>x.n===n&&!x.del),ing=n=>by(D.ing,n),dish=n=>by(D.prods,n),cat=(n,k)=>((D.cats||[]).find(c=>c.n===n&&c.kind===k)||{}).id,eq=(a,b)=>Math.abs(a-b)<1e-9;
+ const cof=ing('Кофе эспрессо смесь'),sug=ing('Сахар'),van=ing('Сироп ванильный'),syr=by(D.semis,'Сахарный сироп'),add=cat('Добавить','modifier'),sir=cat('Сироп','modifier'),fla=cat('Вкус (сироп в составе)','modifier');
+ if(!cof||!sug||!van||!syr||!add||!sir||!fla)return;
+ const q=(x,v)=>x.u==='g'||x.u==='ml'?v*1000:v,put=(o,k,x,from,to)=>{if(eq(o[k],q(x,from)))o[k]=q(x,to)},lines=(p,x)=>(p.tks||[]).flatMap(t=>t.lines).filter(l=>l.id===x.id);
+ const groups=(c,f)=>D.prods.forEach(p=>(p.groups||[]).forEach(g=>{if(g.cat===c&&!g.set)f(g,p.sizes.length?p.sizes.map(z=>z.id):[''])}));
+ D.prods.forEach(p=>lines(p,cof).forEach(l=>{put(l,'q',cof,.009,.011);put(l,'q',cof,.027,.029)}));
+ [['Матча клубника-йогурт','Чай матча',.003,.002],['Мохито б/а','Лайм',.03,.028]].forEach(([n,i,a,b])=>{const p=dish(n),x=ing(i);if(p&&x)lines(p,x).forEach(l=>put(l,'q',x,a,b))});
+ /* own: the guest adds it, so a shop without sugar still sells coffee (ingNames). */
+ [[.01,['Эспрессо','Американо','Капучино','Латте','Флэт уайт','Caffelito кофе','Какао','Батч брю','Дрип кофе','Дрип лимитированный','Чай чёрный','Чай зелёный','Чай жасминовый','Чай Саган-Дайля']],
+  [.02,['Айс американо','Айс капучино','Айс латте','Бамбл','Фрапетто','Милкшейк','Эспрессо тоник','Айс дрип кофе','Айс дрип лимитированный','Айс батч брю']]].forEach(([v,N])=>N.forEach(n=>((dish(n)||{}).tks||[]).forEach(t=>{
+  if(!t.lines.some(l=>l.id===sug.id||l.id===syr.id))t.lines.push({k:'ingredient',id:sug.id,q:q(sug,v),own:1})})));
+ [['Раф',.02],['Айс раф',.05]].forEach(([n,v])=>{const p=dish(n),M=D.mods.filter(m=>m.cat===fla),d=M.find(m=>m.n==='Ваниль');
+  if(!p||!d||!p.tks.length||p.groups.some(g=>g.cat===fla)||!p.tks.every(t=>t.lines.some(l=>l.id===van.id&&eq(l.q,q(van,v)))))return;
+  p.tks.forEach(t=>{t.lines=t.lines.filter(l=>l.id!==van.id)});
+  p.groups.unshift({cat:fla,min:1,max:1,items:M.map(m=>({mod:m.id,def:m===d?1:0,fromTk:false,cons:Object.fromEntries((p.sizes.length?p.sizes.map(z=>z.id):['']).map(z=>[z,m.u==='ml'?v*1000:v]))}))})});
+ const lf=D.mods.find(m=>m.cat===cat('Молоко','modifier')&&m.n==='Безлактозное');if(lf&&lf.price===15000)lf.price=8000;
+ [['Эспрессо',.018,.011],['Мёд',.02,.03],['Мята',.005,.002],['Пюре ягоды',.03,.01],['Пюре имбирь',.03,.01],['Пюре облепиха',.03,.01]].forEach(([n,a,b])=>{const m=D.mods.find(x=>x.cat===add&&x.n===n);
+  if(m)groups(add,g=>g.items.forEach(i=>{if(i.mod===m.id)Object.keys(i.cons||{}).forEach(z=>put(i.cons,z,m,a,b))}))});
+ [['mcf-lime','Лайм',add,8000,'Лайм',.02,'Лимон'],['mcf-matcha','Матча',add,8000,'Чай матча',.001,'Лайм'],['mcf-sugar','Сахарный сироп',sir,0]].forEach(([id,n,c,price,i,v,after])=>{const x=i&&ing(i);if(i&&!x||D.mods.some(m=>m.cat===c&&m.n===n))return;
+  D.mods.push({id,n,cat:c,u:x?x.u:'l',price,wo:x?'product':'techcard',ing:x?x.id:'',tk:x?[]:[{k:'semi',id:syr.id,q:q(syr,.02)}],net:true});
+  groups(c,(g,Z)=>{const k=after?g.items.findIndex(o=>(D.mods.find(m=>m.id===o.mod)||{}).n===after):-1;g.items.splice(k<0?g.items.length:k+1,0,{mod:id,def:0,fromTk:!x,cons:x?Object.fromEntries(Z.map(z=>[z,q(x,v)])):{}})})});
+ const bar=cat('Холодные напитки','dish');
+ [['pcf-water','Вода с газом 0,5',5000,'Вода с газом',.5],['pcf-tonic','Швеппс тоник 0,25',15000,'Швеппс Индиан Тоник',.25]].forEach(([id,n,price,i,v])=>{const x=ing(i);if(!x||!bar||D.prods.some(p=>p.n===n))return;
+  D.prods.splice(D.prods.reduce((k,p,j)=>p.cat===bar?j:k,D.prods.length-1)+1,0,{id,n,cat:bar,price,u:'pcs',wo:'techcard',sizes:[],groups:[],tks:[{id:'t'+id,n:'',size:'',from:'2026-10-05',to:'',lines:[{k:'ingredient',id:x.id,q:q(x,v)}]}],net:true,del:false,photo:'',cost:0,
+   prices:(D.branches||[]).map(b=>({br:b.id,size:'',ch:'pos',price,prep:'Касса'})),bon:{on:false,pct:5}})});
+ [['pcf-wafers125','Wafers 125 г','Wafers 125 г фундук и какао'],['pcf-wafer30','Wafer 30 г','Wafer 30 г фундук и какао']].forEach(([id,from,n])=>{const i=D.prods.findIndex(p=>p.n===from&&!p.del);if(i<0||D.prods.some(p=>p.n===n))return;
+  D.prods.splice(i+1,0,{...JSON.parse(JSON.stringify(D.prods[i])),id,n})});
+ D.nrm=1})();
 /* Rules for the kasas (business day, payment methods, expense categories, PIN list) and shared modifier sets (Poster «наборы»). */
 D.rules=NR.norm(D.rules);D.sets=Array.isArray(D.sets)?D.sets:[];
 /* Saving must never fail silently. The browser gives this page about 5 MB: when it is full, old menu copies move to the big storage (store.js) and we try again. */
@@ -386,8 +420,9 @@ $('#side').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.soon){soon=b.dataset.soon;$('#side').classList.remove('open');renderSoon(soon)}};
 $('#menuBtn').onclick=()=>$('#side').classList.toggle('open');
 /* ---- Publish to the kasas (Supabase menu_docs). One document: dishes in sale with POS price per size, modifier groups, photos. ---- */
-/* Ingredient names a dish uses (semis opened up), per size: the kasa's ingredient stop-list turns off every dish/size/option that needs a missing one. */
-function ingNames(lines,seen){const out=new Set();(lines||[]).forEach(l=>{if(l.k==='ingredient'){const n=ingBy(l.id)?.n;if(n)out.add(n)}else if(l.k==='semi'){const sm=semiBy(l.id);if(sm&&!(seen||[]).includes(sm.id))ingNames(sm.tk,[...(seen||[]),sm.id]).forEach(n=>out.add(n))}});return [...out]}
+/* Ingredient names a dish uses (semis opened up), per size: the kasa's ingredient stop-list turns off every dish/size/option that needs a missing one.
+   Lines with own (the guest takes it: sugar) are written off, but never stop a dish. */
+function ingNames(lines,seen){const out=new Set();(lines||[]).forEach(l=>{if(l.own)return;if(l.k==='ingredient'){const n=ingBy(l.id)?.n;if(n)out.add(n)}else if(l.k==='semi'){const sm=semiBy(l.id);if(sm&&!(seen||[]).includes(sm.id))ingNames(sm.tk,[...(seen||[]),sm.id]).forEach(n=>out.add(n))}});return [...out]}
 /* Planned cost price, for the owner's profit page (the kasa never shows it): a portion with default options, and each option on a middle size. */
 const costFor=(p,size)=>{const c=costOf(p,size);return c.complete&&c.known>0?{cost:c.known}:{}};
 const optCost=(p,i,m)=>{const z=p.sizes[Math.floor((p.sizes.length-1)/2)]?.id||'',L=i.fromTk||m.wo==='techcard'?m.tk||[]:m.ing?[{k:'ingredient',id:m.ing,q:i.cons?.[z]??Object.values(i.cons||{})[0]??0}]:[];
@@ -643,7 +678,7 @@ function dishes(){
 function compBlock(p){
  const sizes=p.sizes.length?p.sizes:[{id:'',code:''}];
  return sizes.map(s=>{const t=tkOn(p.tks,s.id,today());const c=costOf(p,s.id);
-  return `<div class="comp"><b>${s.code?esc(s.code+' '+(s.vol??'')):'Порция'}</b> · техкарта: ${t?t.lines.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}`).join(', '):p.wo==='product'?'списывается как товар':'<span class="warn">нет</span>'}
+  return `<div class="comp"><b>${s.code?esc(s.code+' '+(s.vol??'')):'Порция'}</b> · техкарта: ${t?t.lines.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}${l.own?' (кладёт гость)':''}`).join(', '):p.wo==='product'?'списывается как товар':'<span class="warn">нет</span>'}
   ${p.groups.length?`<br>модификаторы по умолчанию: ${p.groups.flatMap(g=>g.items.filter(i=>i.def>0).map(i=>{const m=modBy(i.mod);return m?`${esc(m.n)} ${i.fromTk?'(из техкарты)':dec(i.cons[s.id]??0)+' '+uS(m.u)}`:''})).join(', ')||'—'}`:''}
   <br>плановая себестоимость: <b>${so(c.known)} сум</b>${c.complete?'':' <span class="warn">(известная часть)</span>'}</div>`}).join('');
 }
@@ -717,7 +752,7 @@ function editDish(orig){
       <div><label>Действует с</label><input type="date" data-t="${ti}" data-f="from" value="${t.from}" ${dis}></div>
       <div><label>по</label><input type="date" data-t="${ti}" data-f="to" value="${t.to}" ${dis}></div>
       <button class="x" data-act="tDel" data-t="${ti}" ${dis} aria-label="Удалить техкарту">×</button></div>
-      ${t.lines.map((l,li)=>`<div class="r" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) 40px"><div><label>Название товара</label><select data-t="${ti}" data-l="${li}" data-f="ref" ${dis}>${refOpts(l.k+':'+l.id)}</select></div>
+      ${t.lines.map((l,li)=>`<div class="r" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) 40px"><div>${l.own||/^сахар/i.test(refName(l))?`<div style="display:flex;gap:10px;justify-content:space-between"><label>Название товара</label><label style="display:flex;gap:6px;align-items:center" title="Со склада списывается, но если закончится, напиток не встанет на стоп"><input type="checkbox" data-t="${ti}" data-l="${li}" data-f="own" ${l.own?'checked':''} ${dis}>кладёт гость</label></div>`:'<label>Название товара</label>'}<select data-t="${ti}" data-l="${li}" data-f="ref" ${dis}>${refOpts(l.k+':'+l.id)}</select></div>
        <div><label>Списание, ${refUnit(l)}</label><input type="number" step="any" data-t="${ti}" data-l="${li}" data-f="q" value="${l.q}" ${dis}></div>
        <button class="x" data-act="lDel" data-t="${ti}" data-l="${li}" ${dis} aria-label="Убрать">×</button></div>`).join('')}
       <button class="lnk" data-act="lAdd" data-t="${ti}" ${dis}>+ Добавить товар</button>${overlap(p.tks,t)?' <span class="tag bad">пересекается с другой версией</span>':''}</div>`).join('')}
@@ -745,7 +780,7 @@ function editDish(orig){
   $$('#sheet [data-g]').forEach(e=>{const g=p.groups[e.dataset.g];if(e.dataset.i===undefined){if(e.dataset.f==='cat'){if(g.cat!==e.value){g.cat=e.value;g.items=[];delete g.set}}else if(e.dataset.f==='set'){if(e.value!==(g.set||'')){if(e.value){const st=setBy(e.value);if(st)setToGroup(st,g,p.sizes)}else delete g.set}}else if(e.dataset.f&&!g.set)g[e.dataset.f]=+e.value||0;return}
    if(g.set)return;
    const it=g.items[e.dataset.i];if(!it)return;if(e.dataset.cons!==undefined){if(e.value==='')delete it.cons[e.dataset.cons];else it.cons[e.dataset.cons]=+e.value}else if(e.dataset.f==='mod')it.mod=e.value;else if(e.dataset.f==='def')it.def=+e.value||0;else if(e.dataset.f==='fromTk')it.fromTk=e.checked});
-  $$('#sheet [data-t]').forEach(e=>{const t=p.tks[e.dataset.t];if(e.dataset.l!==undefined){const l=t.lines[e.dataset.l];if(e.dataset.f==='ref'){const[k,id]=e.value.split(':');l.k=k;l.id=id}else l.q=+e.value||0}else if(e.dataset.f)t[e.dataset.f]=e.value});
+  $$('#sheet [data-t]').forEach(e=>{const t=p.tks[e.dataset.t];if(e.dataset.l!==undefined){const l=t.lines[e.dataset.l];if(e.dataset.f==='ref'){const[k,id]=e.value.split(':');l.k=k;l.id=id}else if(e.dataset.f==='own'){if(e.checked)l.own=1;else delete l.own}else l.q=+e.value||0}else if(e.dataset.f)t[e.dataset.f]=e.value});
   $$('#sheet [data-pr]').forEach(e=>{const r=p.prices[e.dataset.pr];r[e.dataset.f]=e.dataset.f==='price'?(e.value===''?null:+e.value):e.value});
  };
  const valid=()=>{if(!p.n.trim()){tab='main';return 'Нужно название'}const bad=p.groups.find(g=>g.max<g.min);if(bad){tab='mods';return 'Максимум меньше минимума'}if(p.tks.some(t=>overlap(p.tks,t))){tab='tk';return 'Версии техкарты пересекаются по датам'}return ''};

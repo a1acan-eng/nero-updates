@@ -5,12 +5,12 @@ window.NPHOTO=(()=>{
  const PROD=[
   [/^чай ананас/,'season-tea-pear'],[/^какао ананас/,'season-cocoa-pear'],[/^матча клубника/,'season-matcha-straw'],[/^капучино малина/,'season-capp-peach'],[/^чай малина/,'season-tea-peach'],
   [/^эспрессо тоник/,'espresso-tonic'],[/^айс американо/,'ice-americano'],[/^айс капучино/,'ice-cappuccino'],[/^айс латте/,'ice-latte'],[/^айс раф/,'ice-raf'],
-  [/^айс матча/,'ice-matcha'],[/^бамбл/,'bumble'],[/^фрапетто/,'frappetto'],[/^милкшейк/,'milkshake'],[/^мохито/,'mojito'],
+  [/^айс (дрип|батч)/,'ice-americano'],[/^айс матча/,'ice-matcha'],[/^бамбл/,'bumble'],[/^фрапетто/,'frappetto'],[/^милкшейк/,'milkshake'],[/^мохито/,'mojito'],
   [/^лимонад ягодн/,'lemonade-berry'],[/^лимонад облепих/,'lemonade-oblepiha'],[/^лимонад имбир/,'lemonade-ginger'],
   [/^американо/,'americano'],[/^батч брю/,'americano'],[/^капучино$/,'cappuccino'],[/^латте$/,'latte'],[/^раф$/,'raf'],
   [/^горячий шоколад/,'hot-chocolate'],[/^матча латте/,'matcha-latte'],[/^не чай облепих/,'nechai-oblepiha'],[/^не чай ягод/,'nechai-berry'],[/^не чай имбир/,'nechai-ginger'],
   [/^чай зел/,'tea-green'],[/^чай ч[её]рн/,'tea-black'],[/^чай жасмин/,'tea-jasmine'],[/^чай саган/,'tea-sagan'],[/^дрип.*\(1 шт/,'drip-single'],[/^дрип/,'drip'],[/^кофе в з[её]рнах крема/,'beans-crema'],[/^кофе в з[её]рнах бразил/,'beans-brazil'],[/^кофе в з[её]рнах колумб/,'beans-colombia'],[/^кофе в з[её]рнах эфиоп/,'beans-ethiopia'],[/^mini pops/,'mini-pops'],[/^мороженое/,'ice-cream'],
-  [/^chocoberry/,'chocoberry'],[/^чиабатта курица/,'ciabatta-chef'],[/^сэндвич (ветчина|сырный)/,'sandwich-ham'],[/^chocolate balls/,'chocolate-balls'],[/^дубайский шоколад/,'dubai-chocolate'],[/^wafer 30/,'wafer-30'],[/^wafers 125/,'wafers-125'],[/^cookies/,'cookies'],
+  [/^вода с газом/,'water-soda'],[/^швеппс/,'schweppes'],[/^chocoberry/,'chocoberry'],[/^чиабатта курица/,'ciabatta-chef'],[/^сэндвич (ветчина|сырный)/,'sandwich-ham'],[/^chocolate balls/,'chocolate-balls'],[/^дубайский шоколад/,'dubai-chocolate'],[/^wafer 30/,'wafer-30'],[/^wafers 125/,'wafers-125'],[/^cookies/,'cookies'],
   [/^чизкейк/,'cheesecake'],[/^круассан классич/,'croissant'],[/^круассан с пастой фисташ/,'croissant-pistachio'],[/^круассан с пастой фундук/,'croissant-hazelnut'],[/^круассан с пастой ягод/,'croissant-berry']];
  const MOD=[
   [/сырн.*крем/,'cheese-cream'],[/взбит/,'whipped'],[/сливк/,'cream'],[/мёд|мед$/,'honey'],[/мят/,'mint'],[/лимон/,'lemon'],[/мороже/,'ice-cream-scoop'],[/пюре ягод|ягодн/,'berry'],[/пюре имбир|имбирн/,'puree-ginger'],[/пюре облепих|облепих/,'puree-oblepiha'],
