@@ -3,7 +3,8 @@
    Nero adds: one weekday × hour heat map, «в среднем за день» next to «сумма за период», a category filter
    (e.g. only snacks) where receipts have lines, and a staffing hint for the busiest hours.
    Shared by kasa.html, wallet.html and sahip.html. Uses the host page's colours (--card, --card2, --line, --acc, --mute, --ink).
-   NPEAK.mount(el, getSales, {catOf}) draws into el; getSales() returns [{ts,total,refund,lines:[{pid,q,p}]?,n?}]. */
+   NPEAK.mount(el, getSales, {catOf}) draws into el; getSales() returns [{ts,total,refund,lines:[{pid,q,p}]?,n?}],
+   or sums per hour [{ts,total,k:receipts,n:items}] (kasa summary in the cloud). */
 window.NPEAK=(()=>{
  const DAY=86400000,WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,7 +50,7 @@ window.NPEAK=(()=>{
  /* How many of each weekday the period holds (for «в среднем за день»). */
  function wdCount(a,b){const n=[0,0,0,0,0,0,0];for(let t=day0(a);t<b;t+=DAY){n[wd(t+3600000)]++}return n}
  /* Sum one receipt into a bucket. With a category picked, only that category's lines count. */
- function add(B,s,cat,catOf){let rev=s.total||0,q=s.n||0,hit=true;
+ function add(B,s,cat,catOf){if(s.k!=null){B.rev+=s.total;B.chk+=s.k;B.qty+=s.n;return}let rev=s.total||0,q=s.n||0,hit=true;
   if(cat){const ls=(s.lines||[]).filter(l=>catOf(l.pid)===cat);hit=ls.length>0;rev=ls.reduce((a,l)=>a+(l.p||0)*(l.q||0)*(s.refund?-1:1),0);q=ls.reduce((a,l)=>a+(l.q||0),0)}
   else if(s.lines&&!s.n)q=s.lines.reduce((a,l)=>a+(l.q||0),0);
   if(!hit)return;B.rev+=rev;if(!s.refund){B.chk++;B.qty+=q}else B.qty-=q}

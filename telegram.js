@@ -8,7 +8,7 @@ window.NTG=(()=>{
  const G={chats:null,bot:null,err:'',adding:null,busy:{},note:{},poll:null,until:0};
  let el=null;
  const cloud=()=>window.NC&&NC.ready&&NC.place;
- async function load(){if(!cloud())return draw();
+ async function load(){if(!cloud()){G.loading=false;return draw()}
   try{const [bot,chats]=await Promise.all([NC.db(sb=>sb.rpc('tg_bot_name')),NC.db(sb=>sb.from('tg_chats').select('id,name,code,chat_id,chat_title,events,linked_at').order('created_at'))]);
    G.bot=bot||null;G.chats=chats||[];G.err=''}catch(e){G.err=String(e&&e.message||e)}
   draw();if(G.chats&&G.chats.some(c=>!c.chat_id))watch(60000)}
@@ -27,7 +27,7 @@ window.NTG=(()=>{
    ${G.note[c.id]?`<p class="lbl">${esc(G.note[c.id])}</p>`:''}
    <div class="evs">${EV.map(([k,n])=>`<button class="ev ${on.has(k)?'on':''}" data-ge="${c.id}" data-k="${k}" aria-pressed="${on.has(k)}">${n}</button>`).join('')}</div></div>`}
  function draw(){if(!el||!el.isConnected)return;
-  if(!cloud()){el.innerHTML=`<h2 class="cd">Telegram</h2><p class="lbl">Чтобы касса присылала отчёты в Telegram, войдите в облако на кассе (кнопка «Облако»), затем откройте эту страницу снова.</p>`;return}
+  if(!cloud()){el.innerHTML=`<h2 class="cd">Telegram</h2><p class="lbl">Чтобы касса присылала отчёты в Telegram, войдите в аккаунт заведения вверху этой страницы.</p>`;return}
   const ad=G.adding;
   el.innerHTML=`<h2 class="cd">Telegram</h2><p class="lbl" style="margin:-4px 0 14px">Подключите группу смены и свой личный чат: облако Nero само присылает туда события кассы, даже если касса была без интернета (придут, когда она снова в сети). Каждый чат получает только выбранные события.</p>
    ${G.err?`<p class="note" style="color:var(--out)">${esc(G.err)}</p>`:''}

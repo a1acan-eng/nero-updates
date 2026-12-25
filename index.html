@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nero</title>
-<meta name="claude:search" content="Nero: стартовая страница прототипов кассовой системы для кофеен, кошелька сотрудника, экрана владельца и платёжного центра. Отсюда открываются четыре приложения; ниже описано, как выпустить их для Windows, Android, iPad и телефонов, какие аккаунты открыть и план работ. Чёрный фон, неоново-зелёный акцент, крупные заголовки. Пятая карточка: Caffelito Офис, центр франшизы с товарами, ценами и техкартами.">
+<meta name="claude:search" content="Nero: стартовая страница кассовой системы для кофейни. Отсюда открываются касса, кошелёк сотрудника, экран владельца, офис с меню и ценами, склад центра и учёт оплат за Nero; ниже коротко, как начать работу. Чёрный фон, неоново-зелёный акцент, крупные заголовки.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +12,7 @@
    IDEA: a dark product launcher with three glowing doors.
    PICTURE: three device cards (kasa screen, phone wallet, owner panel) drawn in SVG.
    COLOUR and TYPE: near-black, neon lime; Inter, sentence case.
-   LAYOUT: title, three door cards, then the build plan as ruled rows; stacks under 760px. */
+   LAYOUT: title, six door cards, then the first steps as ruled rows; stacks under 860px. */
 :root{color-scheme:dark;--bg:#0b0b0c;--card:#161719;--card2:#1e1f22;--ink:#f4f4f1;--mute:#9b9c97;--line:#27282b;--acc:#d4ff3a}
 :root[data-theme=light]{color-scheme:light;--bg:#f3f3ef;--card:#fff;--card2:#ecece6;--ink:#111;--mute:#62635e;--line:#e2e2dc;--acc:#4f6b00}
 *{box-sizing:border-box;min-width:0}
@@ -43,41 +43,29 @@ a{color:var(--acc)}
 <body>
 <main class="wrap">
  <h1 class="cd">Nero <b>System</b></h1>
- <p class="lead">В филиале касса, у сотрудника в телефоне Wallet, у владельца франшизы экран «Владелец», у тебя платёжный центр. Товары, цены и бонусную программу настраивает «Caffelito Офис» и рассылает во все филиалы. Все работают с одними данными.</p>
+ <p class="lead">Касса, зарплаты, склад и прибыль кофейни в одной системе. Меню и цены делает офис, касса продаёт, сотрудник видит свой заработок, владелец видит прибыль. Данные у всех одни.</p>
  <div class="doors">
   <a class="door" href="kasa.html"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="34" y="26" width="252" height="128" rx="12" fill="#0b0b0c" stroke="#3a3b3e" stroke-width="3"/><rect x="46" y="38" width="40" height="104" rx="6" fill="#1e1f22"/><rect x="50" y="44" width="32" height="12" rx="4" fill="#d4ff3a"/><g fill="#2a2b2e"><rect x="94" y="38" width="44" height="36" rx="6"/><rect x="144" y="38" width="44" height="36" rx="6"/><rect x="94" y="80" width="44" height="36" rx="6"/><rect x="144" y="80" width="44" height="36" rx="6"/></g><rect x="196" y="38" width="78" height="104" rx="6" fill="#1e1f22"/><rect x="202" y="122" width="66" height="14" rx="5" fill="#d4ff3a"/><rect x="140" y="154" width="40" height="14" fill="#2a2b2e"/></svg>
-   <h2 class="cd">Nero Касса</h2><p>Компьютер Windows, ноутбук, Android-планшет и iPad. Продажи, смены, вход по PIN, бонусы.</p><span class="go">Открыть кассу →</span></a>
+   <h2 class="cd">Nero Касса</h2><p>Продажи, смены, бонусы, чеки. Работает и без интернета. На рабочем компьютере удобнее установить программу: ссылка ниже.</p><span class="go">Открыть кассу →</span></a>
   <a class="door" href="wallet.html"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="118" y="12" width="84" height="160" rx="16" fill="#0b0b0c" stroke="#3a3b3e" stroke-width="3"/><rect x="128" y="30" width="64" height="44" rx="8" fill="#1e1f22"/><rect x="134" y="40" width="40" height="8" rx="3" fill="#9b9c97"/><rect x="134" y="54" width="50" height="12" rx="3" fill="#d4ff3a"/><rect x="128" y="82" width="30" height="30" rx="6" fill="#1e1f22"/><rect x="162" y="82" width="30" height="30" rx="6" fill="#1e1f22"/><rect x="128" y="120" width="64" height="6" rx="3" fill="#2a2b2e"/><rect x="128" y="132" width="64" height="6" rx="3" fill="#2a2b2e"/><rect x="132" y="152" width="56" height="10" rx="5" fill="#d4ff3a"/></svg>
-   <h2 class="cd">Nero Wallet</h2><p>В телефоне каждого сотрудника: зарплата за месяц, бонус за продажи, часы, приход и уход.</p><span class="go">Открыть Wallet →</span></a>
-  <a class="door" href="panel.html"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="24" y="22" width="272" height="140" rx="12" fill="#0b0b0c" stroke="#3a3b3e" stroke-width="3"/><rect x="38" y="36" width="104" height="52" rx="8" fill="#1e1f22"/><rect x="46" y="48" width="70" height="14" rx="3" fill="#d4ff3a"/><rect x="46" y="72" width="60" height="6" rx="3" fill="#d4ff3a"/><rect x="106" y="72" width="22" height="6" rx="3" fill="#ff5a4f"/><g fill="#1e1f22"><rect x="150" y="36" width="40" height="52" rx="8"/><rect x="196" y="36" width="40" height="52" rx="8"/><rect x="242" y="36" width="40" height="52" rx="8"/></g><g fill="#2a2b2e"><rect x="38" y="100" width="244" height="8" rx="3"/><rect x="38" y="116" width="244" height="8" rx="3"/><rect x="38" y="132" width="244" height="8" rx="3"/></g></svg>
-   <h2 class="cd">Nero Центр</h2><p>Только для тебя: платёжный центр. Кто сколько тебе платит, кто просрочил.</p><span class="go">Открыть центр →</span></a>
+   <h2 class="cd">Nero Wallet</h2><p>В телефоне каждого сотрудника: зарплата за месяц, бонус за продажи, часы, расход и заказ на склад.</p><span class="go">Открыть Wallet →</span></a>
   <a class="door" href="sahip.html"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="40" y="22" width="240" height="140" rx="12" fill="#0b0b0c" stroke="#3a3b3e" stroke-width="3"/><rect x="56" y="38" width="80" height="16" rx="4" fill="#d4ff3a"/><g><rect x="56" y="70" width="200" height="12" rx="4" fill="#8a8b86"/><rect x="190" y="88" width="66" height="12" rx="4" fill="#ff7a6b"/><rect x="56" y="106" width="134" height="12" rx="4" fill="#d4ff3a" opacity=".55"/><rect x="150" y="124" width="40" height="12" rx="4" fill="#ff7a6b"/><rect x="56" y="142" width="94" height="12" rx="4" fill="#d4ff3a"/></g></svg>
-   <h2 class="cd">Nero Владелец</h2><p>Для владельца франшизы: выручка, себестоимость, зарплаты, расходы, чистая прибыль, отчёт за месяц и свои Telegram-чаты.</p><span class="go">Открыть экран владельца →</span></a>
+   <h2 class="cd">Nero Владелец</h2><p>Выручка, себестоимость, зарплаты, расходы и чистая прибыль за месяц, контроль кассы и Telegram-чаты.</p><span class="go">Открыть экран владельца →</span></a>
   <a class="door" href="backoffice.html"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="24" y="22" width="272" height="140" rx="12" fill="#0b0b0c" stroke="#3a3b3e" stroke-width="3"/><rect x="38" y="36" width="60" height="112" rx="6" fill="#1e1f22"/><rect x="44" y="44" width="48" height="10" rx="3" fill="#d4ff3a"/><g fill="#2a2b2e"><rect x="44" y="62" width="48" height="8" rx="3"/><rect x="44" y="76" width="48" height="8" rx="3"/><rect x="44" y="90" width="48" height="8" rx="3"/></g><g fill="#1e1f22"><rect x="108" y="36" width="174" height="22" rx="5"/><rect x="108" y="64" width="174" height="22" rx="5"/><rect x="108" y="92" width="174" height="22" rx="5"/><rect x="108" y="120" width="174" height="22" rx="5"/></g><g fill="#d4ff3a"><rect x="240" y="43" width="34" height="8" rx="3"/><rect x="240" y="71" width="34" height="8" rx="3"/><rect x="240" y="99" width="34" height="8" rx="3"/><rect x="240" y="127" width="34" height="8" rx="3"/></g><g fill="#8a8b86"><rect x="116" y="43" width="80" height="8" rx="3"/><rect x="116" y="71" width="64" height="8" rx="3"/><rect x="116" y="99" width="90" height="8" rx="3"/><rect x="116" y="127" width="70" height="8" rx="3"/></g></svg>
-   <h2 class="cd">Caffelito Офис</h2><p>Центр франшизы: товары, цены, техкарты, себестоимость, склад и бонусная программа. Отправляет новые товары и цены во все филиалы, ведёт склад центра и принимает заказы филиалов.</p><span class="go">Открыть офис →</span></a>
+   <h2 class="cd">Caffelito Офис</h2><p>Меню, цены, техкарты, себестоимость, стоп-листы и бонусная программа. Отправляет меню и цены в кассы.</p><span class="go">Открыть офис →</span></a>
+  <a class="door" href="sklad.html"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="24" y="22" width="272" height="140" rx="12" fill="#0b0b0c" stroke="#3a3b3e" stroke-width="3"/><g fill="#1e1f22"><rect x="38" y="36" width="244" height="32" rx="6"/><rect x="38" y="76" width="244" height="32" rx="6"/><rect x="38" y="116" width="244" height="32" rx="6"/></g><g fill="#2a2b2e"><rect x="48" y="44" width="16" height="16" rx="4"/><rect x="48" y="84" width="16" height="16" rx="4"/><rect x="48" y="124" width="16" height="16" rx="4"/><rect x="74" y="48" width="84" height="8" rx="3"/><rect x="74" y="88" width="66" height="8" rx="3"/><rect x="74" y="128" width="98" height="8" rx="3"/></g><g fill="#d4ff3a"><rect x="222" y="47" width="50" height="10" rx="5"/><rect x="222" y="87" width="50" height="10" rx="5" opacity=".55"/></g><rect x="222" y="127" width="50" height="10" rx="5" fill="#ff7a6b"/></svg>
+   <h2 class="cd">Склад центра</h2><p>Заказы касс, сборка и накладные, остатки, поставки и долги поставщикам. Вместо таблицы в Google Sheets.</p><span class="go">Открыть склад →</span></a>
+  <a class="door" href="panel.html"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="24" y="22" width="272" height="140" rx="12" fill="#0b0b0c" stroke="#3a3b3e" stroke-width="3"/><rect x="38" y="36" width="104" height="52" rx="8" fill="#1e1f22"/><rect x="46" y="48" width="70" height="14" rx="3" fill="#d4ff3a"/><rect x="46" y="72" width="60" height="6" rx="3" fill="#d4ff3a"/><rect x="106" y="72" width="22" height="6" rx="3" fill="#ff5a4f"/><g fill="#1e1f22"><rect x="150" y="36" width="40" height="52" rx="8"/><rect x="196" y="36" width="40" height="52" rx="8"/><rect x="242" y="36" width="40" height="52" rx="8"/></g><g fill="#2a2b2e"><rect x="38" y="100" width="244" height="8" rx="3"/><rect x="38" y="116" width="244" height="8" rx="3"/><rect x="38" y="132" width="244" height="8" rx="3"/></g></svg>
+   <h2 class="cd">Nero Центр</h2><p>Для владельца Nero: какие заведения подключены, кто сколько платит и кто просрочил.</p><span class="go">Открыть центр →</span></a>
  </div>
- <p class="side">У офиса два экрана: <a href="backoffice.html">меню и цены</a> и <a href="sklad.html">склад центра и заказы филиалов</a> (вместо Google Sheets). Сейчас это прототипы; данные хранятся в этом браузере.</p>
 
- <h3 class="cd">Как выйдет рабочее приложение</h3>
- <div class="row"><b>Один код</b><p>Одно приложение на React + TypeScript, собирается под каждое устройство. Касса продолжает продавать без интернета и синхронизируется с сервером, когда связь появится.</p></div>
- <div class="row"><b>Windows .exe</b><p>Установщик (.exe / .msi) через Tauri. Работает с принтером чеков и денежным ящиком, обновляется сам.</p></div>
- <div class="row"><b>Android и iPad</b><p>Тот же код через Capacitor выходит в Google Play и App Store. Nero Wallet попадает на телефоны тем же путём.</p></div>
- <div class="row"><b>Сервер</b><p>Supabase (PostgreSQL): вход, синхронизация в реальном времени, данные каждого заведения закрыты друг от друга. Ты главный администратор и видишь всё; таблицу оплат читаешь только ты.</p></div>
- <div class="row"><b>Telegram</b><p>Каждое заведение при установке подключает свою группу: открытие и закрытие смены, Z-отчёт, бонусы за день, предупреждения по складу.</p></div>
-
- <h3 class="cd">Аккаунты, которые нужно открыть тебе</h3>
- <div class="row"><b>Apple Developer</b><p>99$ в год. Для аккаунта компании нужен номер D-U-N-S (бесплатно, может занять несколько дней). Для кассы на iPad и Wallet на iPhone. <a href="https://developer.apple.com/programs/enroll/">developer.apple.com/programs/enroll</a></p></div>
- <div class="row"><b>Google Play Console</b><p>Разово 25$. <span class="acc">Советую аккаунт организации:</span> у новых личных аккаунтов перед публикацией обязателен закрытый тест на 12 тестировщиков в течение 14 дней. <a href="https://support.google.com/googleplay/android-developer/answer/14151465">Правило Google</a></p></div>
- <div class="row"><b>GitHub</b><p>Закрытый (private) репозиторий для кода. Аккаунт у тебя уже есть; создай репозиторий «nero», и я загружу код.</p></div>
- <div class="row"><b>Supabase</b><p>Сначала бесплатно, в работе тариф Pro примерно 25$ в месяц. Достаточно открыть с картой.</p></div>
- <div class="row"><b>Сертификат подписи Windows</b><p>Позже: чтобы при установке .exe не было предупреждения «неизвестный издатель». Несколько сотен долларов в год; для первых тестов не обязателен.</p></div>
-
- <h3 class="cd">Порядок работ</h3>
- <div class="row"><b>1-я неделя</b><p>Репозиторий, сервер, вход и структура заведений и филиалов. Подключить эти прототипы к настоящей базе.</p></div>
- <div class="row"><b>2–4-я неделя</b><p>Касса: продажи, смены, бонусы, отчёты; первая версия Windows .exe на пробу в твоей кофейне.</p></div>
- <div class="row"><b>4–6-я неделя</b><p>Wallet, версии для iPad и Android, Telegram-бот, экран владельца, платёжный центр.</p></div>
- <div class="row"><b>Потом</b><p>Фискализация (ОФД), банковский терминал, заказы и перемещения как в Nero, выход на другие филиалы Caffelito.</p></div>
- <p class="note">Цены проверены в декабре 2026; магазины приложений могут их изменить.</p>
+ <h3 class="cd">Как начать</h3>
+ <div class="row"><b>1. Меню и цены</b><p>Откройте <a href="backoffice.html">Офис</a>, войдите в облако почтой заведения, проверьте меню и нажмите «Отправить в кассы». Кассы возьмут его сами.</p></div>
+ <div class="row"><b>2. Касса</b><p>Установите Nero на компьютер с Windows: <a href="https://github.com/a1acan-eng/nero-updates/releases/latest">скачать последнюю версию</a>. Потом «Ещё» → «Облако» → вход той же почтой. Если касс несколько, на рабочей нажмите «Сделать главной». Обновления касса предложит сама.</p></div>
+ <div class="row"><b>3. Сотрудники</b><p>На кассе «Ещё» → «Настройки» → «Сотрудники и PIN»: у каждого свой PIN. На телефоне сотрудника откройте <a href="wallet.html">Wallet</a>: вход заведения один раз, дальше только PIN.</p></div>
+ <div class="row"><b>4. Владелец</b><p>Откройте <a href="sahip.html">экран владельца</a> и войдите той же почтой. Там же записывают аренду и другие расходы не из кассы и подключают Telegram.</p></div>
+ <div class="row"><b>Где данные</b><p>Продажи сразу сохраняются на компьютере кассы и уходят в облако. Нет интернета или света: ничего не пропадёт, всё отправится, когда связь вернётся.</p></div>
+ <div class="row"><b>Пока не готово</b><p>Фискальный чек через Nero и связь с банковским терминалом. Фискальный чек пока печатает терминал или отдельная касса.</p></div>
 </main>
 </body>
 </html>

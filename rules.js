@@ -61,7 +61,7 @@ window.NR=(()=>{
  const RISK={cut:'Убрали с бара перед оплатой',disc:'Ручная скидка',reprint:'Чек печатали повторно',refund:'Был возврат',late:'Продажа в смене, которая висит'};
  const risks=s=>{const r=[...(s.risk||[])];if((s.prints||0)>1&&!r.includes('reprint'))r.push('reprint');if(s.ref&&!r.includes('refund'))r.push('refund');return r};
  /* Suspicious actions from the journal (shown to the owner and the manager in Wallet / Офис). */
- const SUSP={del_line:'Удалена позиция',del_order:'Удалён заказ',refund:'Возврат',disc:'Ручная скидка',drawer:'Ящик без продажи',cash_out:'Изъятие',reprint:'Повторная печать чека',shift_fix:'Исправлена касса смены',z_diff:'Расхождение в кассе'};
+ const SUSP={del_line:'Удалена позиция',del_order:'Удалён заказ',refund:'Возврат',disc:'Ручная скидка',drawer:'Ящик без продажи',cash_out:'Изъятие',reprint:'Повторная печать чека',shift_fix:'Исправлена касса смены',z_diff:'Расхождение в кассе',open_diff:'Деньги между сменами не сошлись'};
  const suspicious=a=>!!SUSP[a.type]&&!(a.type.startsWith('del_')&&!a.sent);
  const so=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('ru-RU').replace(/,/g,' ')+' сум';
  const describeSusp=a=>[SUSP[a.type]||a.type,a.order?'№'+a.order:'',a.item||'',a.items&&a.items.join?a.items.join(', '):'',a.sum?so(a.sum):'',a.reason?'«'+a.reason+(a.comment?': '+a.comment:'')+'»':'',a.by?'· '+a.by:'',a.ok&&a.ok!==a.by?'· подтвердил '+a.ok:''].filter(Boolean).join(' ');

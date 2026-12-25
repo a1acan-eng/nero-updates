@@ -22,7 +22,10 @@ window.NPAY=(()=>{
  /* role: key (barista…) or a Russian label (older Wallet summaries only had the label). */
  const roleKey=r=>ROLES[r]?r:Object.keys(ROLES).find(k=>ROLES[k]===r)||'barista';
  const rateOf=(pay,person)=>{const p=posOf(pay,roleKey(person&&(person.rk||person.role)));return person&&+person.rate>0?+person.rate:p.h};
- const hrs=(w,now)=>((w.out||now||Date.now())-w.in)/3600000;
+ /* Hours of one work record. Somebody who forgot to sign out must not be paid day and night: a record longer than CAP hours
+    (shop rule «смена висит», 16 by default) counts as CAP until a manager sets the real time on the kasa (w.ok). */
+ let CAP=16;const setCap=h=>{CAP=+h>0?+h:16},raw=(w,now)=>Math.max(0,((w.out||now||Date.now())-w.in)/3600000);
+ const hrs=(w,now)=>w.ok?raw(w,now):Math.min(raw(w,now),CAP),long=(w,now)=>!w.ok&&raw(w,now)>CAP;
  const dayKey=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
  /* Pay for work records of ONE person: hourly part + one shift payment per worked day. Monthly part is separate (monthFix). */
  function wage(pay,person,works,now){const p=posOf(pay,roleKey(person&&(person.rk||person.role))),rate=rateOf(pay,person);
@@ -39,5 +42,5 @@ window.NPAY=(()=>{
   if(r)a.push(so(r)+' в час');if(p.sh)a.push(so(p.sh)+' за смену');if(p.mo)a.push(so(p.mo)+' в месяц');
   if(p.all)a.push(p.all+'% с личных продаж');Object.entries(p.cats).forEach(([c,v])=>{if(v)a.push(v+'% с продаж «'+c+'»')});
   return a.join(' + ')||'оплата не задана (часы всё равно считаются)'}
- return {ROLES,norm,legacy,posOf,roleKey,rateOf,wage,monthFix,salesPct,describe,any,blankPos}
+ return {ROLES,hrs,long,setCap,norm,legacy,posOf,roleKey,rateOf,wage,monthFix,salesPct,describe,any,blankPos}
 })();

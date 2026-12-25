@@ -85,6 +85,9 @@ textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--l
 <div class="toast" id="toast" role="status"></div>
 <div id="print" aria-hidden="true"></div>
 <script src="supply.js"></script>
+<script>window.NERO_DEVICE_KIND='office'</script>
+<script src="vendor/supabase.js"></script>
+<script src="cloud.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -96,7 +99,46 @@ let tab='orders',fs='open',q='',fc='',paste='',D=NS.D,bf='debt';
 const BUY={sup:'',paid:'',note:'',lines:[]};
 const lowFill=()=>{D.items.filter(isLow).forEach(i=>{if(BUY.lines.some(l=>l.id===i.id))return;const need=Math.max(i.pack||1,Math.ceil(Math.max(0,i.min*2-i.qty)/(i.pack||1))*(i.pack||1));BUY.lines.push({id:i.id,q:need,p:i.price})})};
 const isLow=i=>i.qty<=i.min;
-const open=()=>$('#shade').classList.add('on'),close=()=>{$('#shade').classList.remove('on');render()};
+/* ---- Cloud: orders arrive from every kasa as events, their status goes back as events; the goods list with stock is one shared
+   document ('supply', read by the kasas), suppliers and deliveries another ('sklad', offices only). Works between any computers. ---- */
+const CK='nero-sklad-cloud';let C={};try{C=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}const keepC=()=>{try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}};
+const cloudOn=()=>!!(window.NC&&NC.ready&&NC.place),kn=i=>i.n.toLowerCase(),bare=i=>JSON.stringify([i.n,i.c,i.u,i.qty,i.price,i.pack,i.min]);
+let syncing=false;
+async function sync(){const sheet=()=>$('#shade').classList.contains('on');if(!cloudOn()||syncing||sheet())return;syncing=true;let ch=false;const fresh=[];
+ try{
+  if(!C.clean){D=NS.load();D.orders=D.orders.filter(o=>o.cl||(o.hist||[]).length);C.clean=1;NS.save();ch=true}      // the two example orders
+  const ev=(kind,since,own)=>NC.db(sb=>{let q=sb.from('device_events').select('payload,received_at').eq('kind',kind).gt('received_at',since);if(!own)q=q.neq('device',NC.device);return q.order('received_at').limit(200)});
+  for(const [kind,f,own] of [['supply_order','ordAt',true],['supply_st','stAt',false]])for(let k=0;k<20;k++){const rows=await ev(kind,C[f]||new Date(Date.now()-60*86400000).toISOString(),own);if(sheet())return;
+   rows.forEach(r=>{const x=NS.merge(r.payload,kind==='supply_order');if(x)ch=true;if(x==='new'&&r.payload.status==='new'&&Date.now()-r.payload.ts<43200000)fresh.push(r.payload.id);C[f]=r.received_at});if(rows.length<200)break}
+  D=NS.load();
+  /* Our new statuses → the shop. */
+  const out=D.orders.filter(o=>o.cl&&o.cl!==o.status&&['collect','sent','cancel'].includes(o.status));
+  if(out.length&&NC.queueAll(out.map(o=>['supply_st',NS.pack(o),Date.now(),o.id+':'+o.status]))){out.forEach(o=>o.cl=o.status);NS.save()}
+  /* Goods and stock: take what another office computer changed, keep what was changed here since the last exchange, then send. */
+  const r=await NC.getDoc('supply',C.at||undefined);if(r===undefined||sheet())return;D=NS.load();
+  if(r&&r.data&&Array.isArray(r.data.items)){const B=C.base||{},mine=new Map(D.items.map(i=>[kn(i),i])),seed=NS.isSeed()&&!C.base;
+   const res=r.data.items.filter(i=>seed||mine.has(kn(i))||!B[kn(i)]).map(i=>{const m=mine.get(kn(i));return !seed&&m&&B[kn(i)]!==bare(m)?{...m,id:i.id}:i});
+   if(!seed)D.items.forEach(m=>{if(!res.some(i=>kn(i)===kn(m))&&B[kn(m)]!==bare(m))res.push(m)});
+   if(seed||C.dl===D.deadline||C.dl===undefined)D.deadline=r.data.deadline||D.deadline;
+   D.orders.forEach(o=>o.lines.forEach(l=>{const i=res.find(x=>x.n===l.n);if(i)l.id=i.id}));D.items=res;C.at=r.updated_at;C.base=Object.fromEntries(r.data.items.map(i=>[kn(i),bare(i)]));C.dl=r.data.deadline;NS.save();ch=true}
+  const now=Object.fromEntries(D.items.map(i=>[kn(i),bare(i)]));
+  if(!(NS.isSeed()&&!C.base)&&(JSON.stringify(now)!==JSON.stringify(C.base||{})||C.dl!==D.deadline)){const at=await NC.putDoc('supply',{v:1,at:Date.now(),deadline:D.deadline,items:D.items});if(at){C.at=at;C.base=now;C.dl=D.deadline}}
+  const s=await NC.getDoc('sklad',C.sat||undefined);if(s===undefined||sheet())return;D=NS.load();
+  if(s&&s.data){(s.data.rc||[]).forEach(x=>{const m=D.rc.find(z=>z.id===x.id);if(!m)D.rc.push(x);else (x.pays||[]).forEach(p=>{if(!m.pays.some(z=>z.ts===p.ts&&z.a===p.a))m.pays.push(p)})});D.rc.sort((a,b)=>a.ts-b.ts);
+   D.sup=[...new Set([...D.sup,...(s.data.sup||[])])];D.rcNo=Math.max(D.rcNo||1,s.data.rcNo||1);C.sat=s.updated_at;NS.save();ch=true}
+  const sig=JSON.stringify([D.sup,D.rc,D.rcNo]);if((D.rc.length||D.sup.length)&&sig.length+':'+sig.slice(-200)!==C.ssig){const at=await NC.putDoc('sklad',{v:1,sup:D.sup,rc:D.rc,rcNo:D.rcNo});if(at){C.sat=at;C.ssig=sig.length+':'+sig.slice(-200)}}
+  D.branches=[...new Set([NC.place.branch||NC.place.tenant,...D.orders.map(o=>o.br)].filter(Boolean))];NS.save();
+ }catch(e){console.warn('sklad',e)}finally{syncing=false;keepC();D.orders.forEach(o=>known.add(o.id))}
+ if(ch&&!$('#shade').classList.contains('on')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))render();else pill();
+ if(fresh.length){const os=NS.load().orders.filter(o=>fresh.includes(o.id));toast(`Новый заказ: ${os.map(o=>'№'+o.no+' · '+o.br).join(', ')}`);if(D.autoPrint)printOrders(os)}}
+const pillT=()=>!window.NC||!NC.ready?'Облако: нет модуля':!NC.place?'Войти в облако':NC.state==='signin'?'Облако: войдите снова':NC.state==='offline'?'Нет интернета':NC.state==='error'?'Облако: ошибка':'Облако ✓';
+const pill=()=>{const b=$('#cl');if(b)b.textContent=pillT()};
+function cloudLogin(){const P=cloudOn()&&NC.state!=='signin'?NC.place:null;$('#sheet').innerHTML=`<h3>Облако</h3>${P?`<p>${esc(P.tenant||'')}${P.branch?' · '+esc(P.branch):''} · ${esc(P.email||'')}</p><p class="m">Заказы с касс приходят сюда сами, статус и остатки склада уходят на кассы.</p>`
+  :`<p class="m">Аккаунт заведения, тот же, что на кассе и в Офисе. Один раз на этом компьютере. Без входа заказы касс сюда не приходят.</p><p><input class="in" id="le" type="email" placeholder="почта" autocomplete="username"></p><p><input class="in" id="lp" type="password" placeholder="пароль" autocomplete="current-password"></p><p class="diff" id="lerr"></p>`}
+  <div class="bar"><button class="btn2" id="cx">Закрыть</button>${P?'<button class="btn2" id="lout">Выйти</button>':'<button class="btn" id="lgo">Войти</button>'}</div>`;open();
+ $('#sheet').oninput=null;$('#sheet').onclick=async e=>{const id=e.target.id;if(id==='cx')close();if(id==='lout'){await NC.signOut();close()}
+  if(id==='lgo'){try{if(NC.place)await NC.signOut();await NC.signIn($('#le').value,$('#lp').value);close();sync()}catch(x){$('#lerr').textContent=x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message}}}}
+const open=()=>$('#shade').classList.add('on'),close=()=>{$('#shade').classList.remove('on');render();setTimeout(sync,300)};
 function render(){D=NS.load();
  const nNew=D.orders.filter(o=>o.status==='new').length,low=D.items.filter(isLow).length,val=D.items.reduce((a,i)=>a+i.qty*i.price,0);
  let body='';
@@ -129,7 +171,7 @@ function render(){D=NS.load();
  if(tab==='buy'){const debt=NS.debts(),dsum=debt.reduce((a,x)=>a+x.debt,0),lows=D.items.filter(isLow),rcs=D.rc.slice().reverse().filter(r=>bf==='all'||NS.debtOf(r)>0).slice(0,60);
   const ln=BUY.lines,tot=Math.round(ln.reduce((a,l)=>a+(+l.q||0)*(+l.p||0),0));
   body=`${lows.length?`<div class="alert" role="status"><span>Ниже минимума: ${lows.slice(0,6).map(i=>esc(i.n)).join(', ')}${lows.length>6?' и ещё '+(lows.length-6):''}</span><span class="sp"></span><button class="btn" id="bLow">Добавить в поставку</button></div>`:''}
-  <div class="box"><b>Новая поставка от поставщика</b><p class="m">Одним шагом, как в Poster: остаток растёт сразу, себестоимость пересчитывается по средней. Что не оплачено сейчас, остаётся долгом поставщику.</p>
+  <div class="box"><b>Новая поставка от поставщика</b><p class="m">Одним шагом: остаток растёт сразу, себестоимость пересчитывается по средней. Что не оплачено сейчас, остаётся долгом поставщику.</p>
    <div class="add" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)"><div><label for="bs">Поставщик</label><input class="in" id="bs" list="bsl" value="${esc(BUY.sup)}" placeholder="напр. Metro"><datalist id="bsl">${D.sup.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
    <div><label for="bp">Оплачено сейчас, сум</label><input class="in" id="bp" inputmode="numeric" value="${esc(BUY.paid)}" placeholder="${tot} (всё)"></div><div><label for="bn">Комментарий</label><input class="in" id="bn" value="${esc(BUY.note)}" placeholder="№ накладной"></div></div>
    <div class="scroll"><table style="margin-top:10px"><thead><tr><th>Товар</th><th class="r">Количество</th><th class="r">Цена за ед., сум</th><th class="r">Сумма</th><th></th></tr></thead><tbody>
@@ -142,15 +184,16 @@ function render(){D=NS.load();
   ${rcs.map(r=>{const dt=NS.debtOf(r);return `<tr><td>${r.no}</td><td class="m">${when(r.ts)}</td><td><b>${esc(r.sup)}</b>${r.note?'<div class="m">'+esc(r.note)+'</div>':''}</td><td class="m">${r.lines.map(l=>esc(l.n)+' '+NS.fmt(l.q)+' '+esc(l.u)).join(', ')}</td><td class="r">${so(r.total)}</td><td class="r">${so(NS.paidOf(r))}</td><td class="r ${dt?'low':''}">${dt?so(dt):'оплачена'}</td><td>${dt?`<span class="step"><input class="qin" data-pa="${r.id}" inputmode="numeric" placeholder="${dt}" aria-label="Сумма оплаты"><button class="btn2" data-pay="${r.id}">Оплатить</button></span>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="m">Нет поставок</td></tr>'}</tbody></table></div>`}
  if(tab==='set'){body=`<div class="box"><b>Время приёма заказов</b><p class="m">Заказы, пришедшие до этого времени, собираются сегодня; после него не закрываются, а уходят в сборку на следующий день. Филиалам больше не нужно звонить или писать в таблицу.</p>
   <input class="in" type="time" id="dl" value="${esc(D.deadline)}" style="max-width:160px" aria-label="Время приёма"></div>
-  <div class="box"><b>Новый заказ</b><p class="m">Когда приходит заказ филиала, офис сразу видит его вверху и печатает накладную одной кнопкой. В Nero для Windows можно печатать без вопросов.</p>
+  <div class="box"><b>Новый заказ</b><p class="m">Когда приходит заказ филиала, офис сразу видит его вверху и печатает накладную одной кнопкой. Можно печатать сразу: окно печати откроется само, пока открыта эта страница.</p>
   <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="autoP" ${D.autoPrint?'checked':''}> Печатать накладную сразу, как только пришёл заказ</label></div>
   <div class="box"><b>Филиалы</b><p class="m">${D.branches.map(esc).join(' · ')}</p></div>
-  <div class="box"><b>Демо-данные</b><p class="m">Вернуть склад и заказы к примеру.</p><button class="btn2" id="rs">Сбросить</button></div>`}
- $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a><a class="home" href="backoffice.html" style="border-color:var(--line);color:var(--ink)">Меню и цены</a><span class="sp"></span>
+  ${cloudOn()?'':`<div class="box"><b>Демо-данные</b><p class="m">Вернуть склад и заказы к примеру.</p><button class="btn2" id="rs">Сбросить</button></div>`}`}
+ $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a><a class="home" href="backoffice.html" style="border-color:var(--line);color:var(--ink)">Меню и цены</a><button class="btn2" id="cl">${esc(pillT())}</button><span class="sp"></span>
   <div class="tabs" role="tablist">${[['orders',`Заказы филиалов${nNew?`<span class="n">${nNew}</span>`:''}`],['stock','Склад центра'],['buy','Поставки и долги'],['set','Настройки']].map(([k,n])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div></header>
  <h1>Caffelito <b>Офис</b> · склад и заказы</h1><p class="lead">Филиалы заказывают с кассы или с телефона на смене, офис собирает и отправляет. Таблица в Google Sheets больше не нужна.</p>
- <div class="kpis"><div class="kpi"><b>${nNew}</b><span>новых заказов</span></div><div class="kpi"><b>${D.orders.filter(o=>o.status==='collect').length}</b><span>собираются</span></div><div class="kpi"><b class="${low?'low':''}">${low}</b><span>товаров на минимуме</span></div><div class="kpi"><b>${(val/1e6).toFixed(1).replace('.',',')} млн</b><span>склад по цене, сум</span></div></div>
- ${body}`;
+ <div class="kpis"><div class="kpi"><b>${nNew}</b><span>новых заказов</span></div><div class="kpi"><b>${D.orders.filter(o=>o.status==='collect').length}</b><span>собираются</span></div><div class="kpi"><b class="${low?'low':''}">${low}</b><span>товаров на минимуме</span></div><div class="kpi"><b>${(val/1e6).toFixed(1).replace('.',',')} млн</b><span>склад по цене, сум${NS.isSeed()?' (пример)':''}</span></div></div>
+ ${cloudOn()?'':`<div class="alert" role="status"><span>${NS.isSeed()?'Пример: товары и заказы придуманы. Войдите в облако, и сюда придут заказы вашей кассы.':'Вы не вошли в облако: заказы касс сюда не приходят.'}</span><span class="sp"></span><button class="btn" id="cl2">Войти в облако</button></div>`}
+ ${tab==='stock'&&cloudOn()&&NS.isSeed()?'<div class="alert" role="status"><span>Это пример списка. Вставьте свой список товаров или исправьте остатки: после первого изменения он уйдёт на кассы.</span></div>':''}${body}`;
 }
 function parse(){if(!paste.trim())return[];return paste.trim().split(/\r?\n/).map(r=>r.split(/\t|;/).map(x=>x.trim())).filter(r=>r[0]).map(([n,u,qq,p,c])=>{const old=D.items.find(i=>i.n.toLowerCase()===n.toLowerCase());
  return{n,u:u||old?.u||'шт',qty:+String(qq||'').replace(/\s/g,'').replace(',','.')||0,price:+String(p||'').replace(/\D/g,'')||old?.price||0,c:c&&NS.CATS.includes(c)?c:c||old?.c||'Расходники',old}})}
@@ -166,7 +209,7 @@ function waybill(o){D=NS.load();const it=id=>D.items.find(x=>x.id===id)||{price:
  <div class="sig"><div>Отпустил (склад): подпись / ФИО</div><div>Принял (филиал): подпись / ФИО</div><div>Водитель: подпись / ФИО</div><div>Дата и время получения</div></div></div>`}
 function printOrders(os){if(!os.length)return toast('Нечего печатать');$('#print').innerHTML=os.map(waybill).join('');
  os.forEach(o=>{o.printed=Date.now()});NS.save();
- try{window.print();setTimeout(render,300)}catch(e){toast('Печать недоступна в этом окне: откройте в браузере или в Nero для Windows')}}
+ try{window.print();setTimeout(render,300)}catch(e){toast('Печать недоступна в этом окне: откройте страницу в браузере')}}
 function orderSheet(id){D=NS.load();const o=D.orders.find(x=>x.id===id);if(!o)return;
  const inv=i=>D.items.find(x=>x.id===i)||{qty:0,u:''};const ed=o.status==='new'||o.status==='collect';
  o.lines.forEach(l=>{if(l.ship==null&&ed)l.ship=Math.min(l.q,Math.max(0,inv(l.id).qty))});
@@ -191,6 +234,7 @@ $('#shade').addEventListener('click',e=>{if(e.target.id==='shade')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#shade').classList.contains('on'))close()});
 const item=id=>D.items.find(i=>i.id===id);
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id==='cl'||b.id==='cl2')return cloudLogin();
  if(d.tab){tab=d.tab;render()}else if(d.fs){fs=d.fs;render()}else if(d.o)orderSheet(d.o);
  else if(d.dq||d.iq){const i=item(d.dq||d.iq);i.qty=Math.max(0,Math.round((i.qty+(d.dq?-1:1)*i.pack)*100)/100);NS.save();render()}
  else if(d.del){const i=item(d.del);D.items=D.items.filter(x=>x!==i);NS.save();render();toast(i.n+' удалён')}
@@ -220,6 +264,7 @@ addEventListener('storage',e=>{if(e.key!=='nero-supply')return;const d=NS.load()
  if(fresh.length){toast(`Новый заказ: ${fresh.map(o=>'№'+o.no+' · '+o.br).join(', ')}`);if(d.autoPrint)printOrders(fresh)}
  if(!$('#shade').classList.contains('on'))render()});
 render();
+if(window.NC){NC.on(pill);setTimeout(sync,800);setInterval(sync,15000)}
 }
 </script>
 </body>
