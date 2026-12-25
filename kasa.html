@@ -56,6 +56,61 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .logo{font-weight:700;font-size:19px;letter-spacing:-.02em}.logo b{color:var(--acc)}
 .pill{padding:6px 12px;border-radius:999px;background:var(--bg);font-size:14px;color:var(--mute);white-space:nowrap;min-height:auto}
 .sp{flex:1}
+/* ---- Fixed product screen (user 2026-12-25: at a till nothing may slide). All products of a category are on the screen at once, each always in
+   its own cell; the categories stand in a column on the right. fixDraw() counts the columns (--c), the row height (--h) and the text size (--u). ---- */
+.grid.fix{overflow:hidden;padding:8px;gap:8px;grid-template-columns:minmax(0,1fr) clamp(128px,19%,210px);grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;align-content:stretch;touch-action:none;user-select:none;-webkit-user-select:none}
+.grid.fix.c2{grid-template-columns:minmax(0,1fr) clamp(220px,32%,330px)}
+.fa{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;overflow:hidden}
+.fg{display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));grid-auto-rows:var(--h,120px);gap:6px;align-content:start;min-height:0;font-size:calc(15px*var(--u,1));line-height:1.15}
+.fx{position:relative;container-type:size;min-height:0;padding:0;border-radius:10px;background:var(--card);border:1.5px solid var(--line);overflow:hidden;text-align:left;color:var(--ink)}
+.fi{display:flex;flex-direction:column;height:100%;min-height:0}
+.fx .im{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#fff;font-weight:700;font-size:1.5em}.fx .im.no{background:var(--tc)}
+.fx .im img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.fx .n{font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+/* One price, nothing to choose: the whole cell is the button. */
+.fx.one .im{flex:1 1 0;min-height:0;width:100%;padding-top:3px}.fx.one .n{flex:none;padding:4px 7px 6px;font-size:.94em}.fx.one .p{position:absolute;left:0;top:0;padding:3px 7px 3px 8px;border-radius:0 0 8px 0;font-size:.86em;font-weight:700;color:var(--ink);background:var(--card);white-space:nowrap}
+.fx.one .fi:not(:has(.im)){justify-content:space-between}.fx.one .fi:not(:has(.im)) .n{font-size:1em;padding:7px 8px 0}.fx.one .fi:not(:has(.im)) .p{position:static;background:none;color:var(--mute);padding:0 8px 6px}
+/* Drinks: photo and name open the options, a size button adds the drink at once. */
+.fxt{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 6px;text-align:left}.fxt .im{flex:none;height:100%;aspect-ratio:7/8;max-width:36%;border-radius:7px}.fxt .n{flex:1 1 0;min-width:0;font-size:1.1em}
+.fxs{flex:none;display:flex;gap:3px;padding:0 5px 5px;height:calc(46px + 5px)}
+.fxs button,.fxs .b{flex:1 1 0;min-width:0;min-height:0;padding:0;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.05;white-space:nowrap;background:var(--bg);background:color-mix(in srgb,var(--tc) 15%,var(--card));border:1.5px solid var(--line);border-color:color-mix(in srgb,var(--tc) 50%,var(--card))}
+.fxs b{font-size:1.14em;font-weight:700}.fxs small{font-size:.74em;font-weight:600;color:var(--mute);letter-spacing:-.03em}
+.fxs.one>*{flex-direction:row;gap:10px}.fxs.one small{font-size:.95em}
+.fxs button.in{background:var(--sel);border-color:var(--selb);box-shadow:inset 0 0 0 1px var(--selb)}
+.fxs button[aria-disabled]{opacity:.35;text-decoration:line-through}
+@container (min-height:165px){.fxs{height:calc(56px + 5px)}.fxt .n{font-size:1.2em}}@container (min-height:130px){.fx .n{-webkit-line-clamp:4}}
+/* «Цветные»: the whole cell in the colour of the category. */
+.fx.col{background:var(--tc);color:#fff;border-color:rgba(0,0,0,.22)}.fx.col .fi:not(:has(.im)) .p{color:rgba(255,255,255,.95)}.fx.col .fxs button,.fx.col .fxs .b{background:rgba(255,255,255,.94);color:#1d1d1f;border-color:transparent}.fx.col .fxs small{color:#4f5157}.fx.col .fxs button.in{background:#ffe0bd;border-color:#1d1d1f;box-shadow:none}
+.fx.plain{border-left:6px solid var(--tc)}
+.fx.in{outline:3px solid var(--selb);outline-offset:-3px}.fx.col.in{outline-color:var(--ink)}
+.fx .inq{position:absolute;top:4px;right:4px;min-width:27px;height:27px;padding:0 7px;border-radius:999px;background:var(--selb);color:var(--seli);font-weight:700;font-size:16px;line-height:27px;text-align:center;pointer-events:none}.fx.col .inq{background:var(--ink);color:var(--bg)}
+.fx.off .fi{opacity:.4;filter:grayscale(1)}.fx .no0{position:absolute;left:6px;top:6px;background:var(--bad);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 7px;pointer-events:none}.fx:not(:has(.im)) .no0{left:auto;right:6px}.fx.one:not(:has(.im)) .no0{top:auto;bottom:6px}.fx.one.off .im~.p{display:none}.fx.one .im.no{padding-top:20px}
+.fc{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px;grid-auto-rows:minmax(0,118px);gap:6px;min-height:0}.c2>.fc{grid-template-columns:repeat(2,minmax(0,1fr))}.fq{grid-column:1/-1;position:relative;display:block}.fq svg{position:absolute;left:10px;top:12px;width:20px;height:20px;color:var(--mute);pointer-events:none}
+.fq input{width:100%;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px 0 36px;font:inherit;font-weight:600}
+.fcb{min-height:0;border-radius:10px;border:1.5px solid var(--line);border-left:8px solid var(--tc);background:var(--card);padding:0 8px;text-align:left;font-weight:700;font-size:16px;line-height:1.15;overflow:hidden;overflow-wrap:anywhere}.fcb.on{background:var(--tc);border-color:var(--tc);color:#fff}
+:root[data-theme=light] .fx,:root[data-theme=light] .fcb:not(.on),:root[data-theme=light] .fq input{border-color:#c3c7ce}:root[data-theme=light] .fcb:not(.on){border-left-color:var(--tc)}:root[data-theme=light] .fx.plain{border-left-color:var(--tc)}
+.fpg{display:flex;gap:6px;padding-top:6px}.fpg button{flex:1 1 0;height:52px;border-radius:10px;background:var(--card);border:1.5px solid var(--line);font-weight:700;font-size:17px}.fpg button.on{background:var(--sel);border-color:var(--selb)}
+/* «Расставить»: tap a product, then its new cell. */
+.fx.mv{width:100%}.fx.mv.sel{outline:4px solid var(--selb);outline-offset:-4px;background:var(--sel)}.fx.mv.free{background:none;border-style:dashed;border-width:2px}
+.mvb .mvt{flex:1;min-width:0;font-weight:600;font-size:17px;line-height:1.25}
+/* Order lines in two rows: name, size, sum / comment, options, − n +. Twice as many fit as before. */
+/* Buttons that are pressed all day never start a scroll (see the touch code at «A fast finger slips»). */
+.pbar>button,.key,.kp button,.cpin-keys button,.paysh .opt,.sbar button,.psh.fit .opt{touch-action:none}
+@media(min-width:761px){.fxm .ln{grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"t t p" "n m q" "a a a";gap:3px 8px;padding:7px 0}.fxm .ln.open,.fxm .ln.last{padding:7px 16px}.fxm .ln .mrow{display:contents}.fxm .nb{grid-area:n;height:32px;min-height:32px}.fxm .ln .mods{grid-area:m;align-self:center;line-height:1.25}.fxm .ln .mods:empty{display:block}
+ .fxm .lines{scrollbar-width:thin}.fxm .ln .lz{font-style:normal;font-weight:600;color:var(--mute);white-space:nowrap}.fxm .ln.lg .la{display:flex}.fxm .ln .lk{min-height:38px}
+ /* The short messages show over the top bar, never over the products. */
+ .toast{top:5px;max-width:560px;pointer-events:none}}
+/* Options of a drink on a wide screen: everything at once in two columns, what must be chosen on the left, extras on the right. */
+.shade:has(.psh){align-items:center;padding-top:0}
+.sheet.psh,.sheet.more,.sheet.paysh{scrollbar-gutter:auto}.sheet.psh{width:min(1140px,98%);max-height:calc(97vh*var(--z,1));border-radius:20px;padding:14px 18px 0}.sheet.psh.p1{width:min(620px,98%)}
+.psh>.sbody{margin:0 -18px;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0 12px;align-content:start}.psh.p1>.sbody{grid-template-columns:minmax(0,1fr)}
+.psh .pt{grid-column:1/-1;display:flex;align-items:baseline;gap:12px}.psh .pt h3{margin:0}
+.psh .cap{margin:8px 0 0;padding:8px 10px 10px;border-radius:12px}.psh .cap h4{margin:0 0 6px}.psh .cap .pl{padding:2px 10px}
+.psh .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:6px}.psh .opt{min-height:var(--oh,46px);min-width:0;padding:3px 10px;border-radius:10px;font-weight:600;line-height:1.12;font-size:14.5px;overflow-wrap:break-word;display:flex;flex-direction:column;justify-content:center}.psh .opt small{font-size:12.5px;margin-top:1px}
+.psh .opt.mph{display:grid;grid-template-columns:34px minmax(0,1fr);align-content:center;column-gap:7px;padding:3px 5px 3px 4px}.psh .opt.mph img{width:34px;height:34px;border-radius:7px}
+.psh .opt.on::after{top:3px;right:3px;width:19px;height:19px;font-size:12px;line-height:19px}.psh .opts.szs{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.psh .opts.szs .opt{min-height:58px;text-align:center;font-size:19px;font-weight:700}
+.psh.tight{padding-top:10px}.tight .pt h3{font-size:20px}.psh.tight .cap{margin-top:5px;padding:6px 8px 7px}.psh.tight .cap h4{margin:0 0 4px;font-size:13px}.psh.tight .opts{gap:5px}.psh.tight .opt{font-size:14px}.psh.tight .sbar{padding:8px 0 10px}.psh.tight .sbar .btn,.psh.tight .sbar .btn2{height:54px;min-height:54px}
+.psh .ded{margin-top:8px;padding:8px 12px;font-size:12px}.psh .sbar{padding:10px 0 14px}.psh .sbar .btn,.psh .sbar .btn2{height:60px;min-height:60px}.psh .sbar .btn2{flex:0 0 28%}
 /* Order (receipt) on the LEFT, products on the right: 30 / 70. Pay buttons stay at the bottom of the order. */
 .main{display:grid;grid-template-columns:minmax(300px,30fr) minmax(0,70fr);min-height:0}
 .main>.order{grid-column:1;grid-row:1;border-left:0;border-right:1px solid var(--line)}.main>.grid{grid-column:2;grid-row:1}
@@ -129,7 +184,7 @@ button:active:enabled{outline:3px solid var(--selb);outline-offset:-3px;box-shad
 .shade.on{display:flex}
 .sheet{background:var(--card);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px 0;overflow-x:hidden}
 /* Wide screens: the sheet hangs from a fixed top edge, so picking a size/milk or typing a comment (which changes its height) never makes it jump up and down. */
-@media(min-width:900px){.shade{align-items:flex-start;padding-top:4vh}.sheet{border-radius:24px;max-height:92vh}}
+@media(min-width:900px){.shade{align-items:flex-start;padding-top:calc(4vh*var(--z,1))}.sheet{border-radius:24px;max-height:calc(92vh*var(--z,1))}}
 .sheet.wide{width:min(1040px,100%)}
 @media(max-width:600px){.srow{grid-template-columns:1fr 1fr}}
 .sheet h3{margin:0 0 4px;font-size:24px;letter-spacing:-.02em}
@@ -137,6 +192,7 @@ button:active:enabled{outline:3px solid var(--selb);outline-offset:-3px;box-shad
 .grp h4 em{font-style:normal;color:var(--acc)}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:520px){.opts.stg{flex-wrap:nowrap;overflow-x:auto;margin-right:-20px;padding:0 20px 4px 0}.stg .opt{flex:none}}
+@media(min-width:900px){.more .mgr{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .mg{margin:0 0 12px}.mgt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.55;margin:0 0 6px 2px}.mgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgr .opt{min-height:60px;display:flex;flex-direction:row;align-items:center;gap:12px;justify-content:flex-start;text-align:left;font-weight:600;min-width:0}.mgr .opt>span{display:flex;flex-direction:column;min-width:0}.mgr .opt .mi{flex:0 0 38px;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--acc2);color:var(--acc)}.mgr .opt .mi svg{width:22px;height:22px}.mgr .opt small{font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:520px){.mgr{grid-template-columns:repeat(2,minmax(0,1fr))}.mgr .opt{gap:8px;padding:8px;overflow-wrap:anywhere}.mgr .opt .mi{flex-basis:30px;width:30px;height:30px}
  .sbar{flex-wrap:wrap}.sbar .btn{flex:1 1 auto;min-width:max-content;max-width:100%}.tog .opt,.tog button:not(.sw){min-width:0;flex-shrink:1;white-space:normal!important}.tog .opts{min-width:0}}
@@ -240,7 +296,7 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 @media(min-width:761px){.payg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}.payg>h4{grid-column:1/-1}.payg>.kp{grid-column:2;grid-row:2/span 4;margin-top:0}.payg>:not(h4):not(.kp){grid-column:1}.payg .kp button{height:48px}}
 .paysh .pays{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}.paysh .pays .opt{min-height:68px;font-size:19px;border-radius:14px;padding:6px 8px}.paysh .kp{max-width:none;gap:10px}.paysh .kp button,.paysh .payg .kp button{height:62px;font-size:27px}.paysh .payg .opts .opt{min-height:54px;font-size:17px;padding:8px 18px}.paysh .amt{font-size:30px}.paysh .sbar .btn,.paysh .sbar .btn2{min-height:64px;font-size:19px}
 /* Pay window on wide screens: centred on the screen (not stuck to the top) and bigger for touch on the monoblock. */
-@media(min-width:900px){.shade:has(.paysh){align-items:center;padding-top:0}.sheet.wide.paysh{width:min(1180px,96vw);max-height:96vh;padding:24px 28px 0}
+@media(min-width:900px){.shade:has(.paysh){align-items:center;padding-top:0}.sheet.wide.paysh{width:min(1180px,96%);max-height:calc(96vh*var(--z,1));padding:24px 28px 0}
 .paysh h3{font-size:26px}.paysh .pays .opt{min-height:clamp(68px,10vh,88px);font-size:clamp(17px,1.6vw,21px);padding:6px 8px}.paysh .kp{gap:12px}.paysh .kp button,.paysh .payg .kp button{height:clamp(62px,10.5vh,90px);font-size:clamp(28px,4.4vh,38px)}
 .paysh .amt{font-size:36px}.paysh .payg .opts .opt{min-height:clamp(54px,8vh,70px);font-size:19px}.paysh .sbar .btn,.paysh .sbar .btn2{min-height:clamp(64px,9.5vh,84px);font-size:22px}}
 .paysh .pays .opt small{font-size:14px;font-weight:600;margin-top:2px}.paysh .ask{color:var(--ink);font-size:17px}.paysh .tip{font-size:15px;margin:12px 0 0;max-width:460px}.paysh .tip b{color:var(--ink)}
@@ -558,6 +614,7 @@ const catCol={'Кофе с молоком':'#e8780c','Чёрный кофе':'#7
 const COF=['Кофе с молоком','Чёрный кофе','Холодные напитки'];
 /* ---- Menu from Caffelito Офис (cloud). Kept in 'nero-menu-cloud' so the kasa starts with it offline too.
    Office products replace the built-in sample menu; sizes map by volume to 100/200/300/400/500 ml; milk and coffee options keep stock deduction. ---- */
+let MENUV=0;   // counts the menus taken, so that the product screen knows when to draw its cells again
 const PAL=['#e8780c','#7a4a28','#2f8fd0','#5e9e2f','#c98a12','#b0457a','#3b8a7a','#8a5bd0'];
 /* Caffelito menu 2026: «Взбитые сливки» is replaced by the new «Сырный крем» (same price, same place). */
 const MODREN={'Взбитые сливки':'Сырный крем'};
@@ -606,7 +663,7 @@ function applyMenu(doc){if(!doc||!Array.isArray(doc.prods)||!doc.prods.length)re
  const AD=new Map();Object.values(NG).filter(g=>/добав/i.test(g.n)).forEach(g=>g.opts.forEach(o=>{if(o.p>0&&!AD.has(o.n))AD.set(o.n,o)}));
  [...AD.values()].forEach((o,i)=>NP.push({id:'cadd'+i,n:o.n,c:'Добавки',mxik:o.mxik||'',pr:{x:o.p},ib:{x:o.ing?[o.ing]:[]},co:{x:o.co||0},...(sk?{u:{x:o.u||[]},ou:{}}:{}),g:[],img:(window.NPHOTO&&NPHOTO.mod(o.n))||'',cup:0,add:1,r:()=>[]}));
  INGL.length=0;(Array.isArray(doc.ings)&&doc.ings.length?doc.ings:[...new Set(NP.flatMap(p=>Object.values(p.ib||{}).flat()))].map(n=>({n,c:'Ингредиенты'}))).forEach(x=>INGL.push(x));
- P.length=0;P.push(...NP);Object.keys(GR).forEach(k=>delete GR[k]);Object.assign(GR,NG);stkKeys.c=null;
+ MENUV++;P.length=0;P.push(...NP);Object.keys(GR).forEach(k=>delete GR[k]);Object.assign(GR,NG);stkKeys.c=null;
  [...new Set(NP.map(p=>p.c))].forEach((c,i)=>{if(!catCol[c])catCol[c]=PAL[i%PAL.length]});
  COF.length=0;COF.push(...new Set(NP.filter(p=>/коф|классик|холодн|эспрессо|латте/i.test(p.c)).map(p=>p.c)));return true}
 let CLOUDMENU=null;try{CLOUDMENU=JSON.parse(localStorage.getItem('nero-menu-cloud')||'null')}catch(e){}
@@ -640,7 +697,7 @@ function stkInit(){const s0=S.shift&&S.shift.stock0;Object.entries(ING).forEach(
   if(s0&&s0[k]==null)s0[k]=S.stock[k]})}
 const init=()=>{S.stkAt=S.stkAt||{};S.use=S.use||{};S.stock=S.stock||{};stkInit();S.sales=S.sales||[];S.sales.forEach(s=>s.ts=s.ts||Date.now());S.bonus=S.bonus||clone(BDEF);S.price=S.price||{};
  S.work=S.work||[];S.staff=Array.isArray(S.staff)&&S.staff.length?S.staff:clone(STAFF0);S.pay=NPAY.norm(S.pay);S.expenses=S.expenses||[];
- S.stopIng=S.stopIng&&typeof S.stopIng==='object'?S.stopIng:{};S.labels=Array.isArray(S.labels)?S.labels:[];S.rules=NR.norm(S.rules);S.hr=NHR.norm(S.hr);S.champ=NHR.cnorm(S.champ);S.quick=S.quick&&Array.isArray(S.quick.tabs)?S.quick:{tabs:[]};S.delr=Array.isArray(S.delr)&&S.delr.length?S.delr:clone(DELR);S.otypes=Array.isArray(S.otypes)&&S.otypes.length?S.otypes:['С собой','В зале'];S.svc=S.svc||{on:false,pct:10,types:['В зале']};S.concepts=Array.isArray(S.concepts)&&S.concepts.length?S.concepts:['Caffelito'];S.concept=S.concepts.includes(S.concept)?S.concept:S.concepts[0];S.shifts=Array.isArray(S.shifts)?S.shifts:[];S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:false,from:8,to:11,pct:20,cats:['Еда']};if(S.hh.v!==2){const c=S.hh.cats||[];if(S.hh.pct===20&&c.length===1&&c[0]==='Еда')S.hh.on=false;S.hh.cats=c;S.hh.v=2}
+ S.stopIng=S.stopIng&&typeof S.stopIng==='object'?S.stopIng:{};S.labels=Array.isArray(S.labels)?S.labels:[];S.rules=NR.norm(S.rules);S.hr=NHR.norm(S.hr);S.champ=NHR.cnorm(S.champ);S.quick=S.quick&&Array.isArray(S.quick.tabs)?S.quick:{tabs:[]};S.place=S.place&&typeof S.place==='object'?S.place:{};S.delr=Array.isArray(S.delr)&&S.delr.length?S.delr:clone(DELR);S.otypes=Array.isArray(S.otypes)&&S.otypes.length?S.otypes:['С собой','В зале'];S.svc=S.svc||{on:false,pct:10,types:['В зале']};S.concepts=Array.isArray(S.concepts)&&S.concepts.length?S.concepts:['Caffelito'];S.concept=S.concepts.includes(S.concept)?S.concept:S.concepts[0];S.shifts=Array.isArray(S.shifts)?S.shifts:[];S.orders=S.orders||[];S.audit=S.audit||[];S.sid=S.sid||Math.random().toString(36).slice(2,8);S.cloudN=S.cloudN||{};S.cashops=S.cashops||[];S.stop=S.stop||{};S.hh=S.hh||{on:false,from:8,to:11,pct:20,cats:['Еда']};if(S.hh.v!==2){const c=S.hh.cats||[];if(S.hh.pct===20&&c.length===1&&c[0]==='Еда')S.hh.on=false;S.hh.cats=c;S.hh.v=2}
  S.cust=S.cust||{on:false,hi:'Добро пожаловать!'};if(S.cust.v!==2){S.cust.on=false;S.cust.v=2};S.defType=S.defType||'С собой';S.prn=S.prn||{paper:'80',auto:false,head:'Caffelito',foot:'СПАСИБО! ЖДЕМ ВАС СНОВА!'};if(S.prn.foot==='Спасибо! Ждём вас снова')S.prn.foot='СПАСИБО! ЖДЕМ ВАС СНОВА!';S.drw=S.drw||{p:'',cash:true};if(window.__TAURI__&&!S.prn.av)Object.assign(S.prn,{av:1,auto:true,next:true});   // 0.4.46: receipts come out by themselves
  S.prn.fisc=S.prn.fisc||'card';S.prn.kassa=S.prn.kassa||'1';if(S.themeV!==2){S.theme='nero';S.themeV=2}
  Object.entries(S.price).forEach(([id,v])=>{const p=P.find(x=>x.id===id);if(p&&p.pr.x)p.pr.x=v})};
@@ -874,7 +931,8 @@ function custPick(done){const f=document.createElement('input');f.type='file';f.
 addEventListener('storage',e=>{if(e.key==='cfl-pos'&&S&&!halt&&pullExp())toast('Новый расход из Wallet');if(e.key==='nero-supply'&&S)cloudSync()});
 const setTheme=()=>{document.documentElement.dataset.theme=S.theme||'nero'};setTheme();
 /* Screen scale (Настройки → Масштаб): smaller for crowded monoblock screens. */
-const setZoom=()=>{const z=+S.zoom||100;document.documentElement.style.zoom=z===100?'':String(z/100)};setZoom();
+const setZoom=()=>{const z=+S.zoom||100;document.documentElement.style.zoom=z===100?'':String(z/100);document.documentElement.style.setProperty('--z',100/z)};   // --z: vh does not know about the zoom
+setZoom();
 const me=()=>staff().find(s=>s.n===S.user)||staff()[0];
 const can=(u,r)=>NR.can(RULES,u.role,r);
 /* Journal: every delete, discount, refund, cash move and drawer open is written here (iiko lets an unsent order vanish without a trace). */
@@ -978,6 +1036,53 @@ function tile(p){const min=Math.min(...Object.values(p.pr)),more=Object.keys(p.p
   return `<button class="prod ph ${cl}" style="--tc:${c}" data-p="${p.id}"${dis}>${qb}<span class="im${p.img?'':' no'}">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:esc(ini)}</span><span class="tx"><span class="n">${hyp(p.n)}</span>${pr}</span></button>`}
  return S.tiles==='plain'?`<button class="prod ${cl}" data-p="${p.id}"${dis}>${qb}${cupSvg(c)}<span class="n">${hyp(p.n)}</span>${pr}</button>`
  :`<button class="prod col ${cl}" style="--tc:${c}" data-p="${p.id}"${dis}>${qb}${S.tiles==='pic'?`<span class="pic">${pic}</span>`:''}<span class="n">${hyp(p.n)}</span>${pr}</button>`}
+/* ---- Fixed product screen. On a wide screen it is the usual one; «Настройки» → «Экран товаров» brings the scrolling list back. Phones always scroll. ---- */
+const fixOn=()=>S.scr!=='list'&&innerWidth>=761,nm=n=>so(n).replace(/\s*сум$/,'');
+let fpage=0,mv=null,FX={k:'',n:null};
+/* Cells of a category: product ids, null = empty. A product that left the menu leaves its cell empty and a new one takes the first free cell, so the
+   others never move. The manager changes the order with «Расставить». Mostly different products = another menu: start from its own order. */
+function cellsOf(c,list){const ids=list.map(p=>p.id),was=S.place[c]&&S.place[c].a||[],n0=was.filter(Boolean).length,a=was.map(id=>ids.includes(id)?id:null),left=a.filter(Boolean).length;
+ if(!left||left*2<Math.min(n0,ids.length))a.splice(0,a.length,...ids);
+ ids.forEach(id=>{if(a.includes(id))return;const i=a.indexOf(null);if(i<0)a.push(id);else a[i]=id});
+ while(a.length&&!a.at(-1))a.pop();S.place[c]={...S.place[c],a};return a}
+/* Columns and rows for n cells in W × H: no cell smaller than a finger needs, the rest as big as fits. t: 4…1 = size buttons in a cell, 0 = photo, −1 = text only.
+   was = columns of last time: they stay while they are nearly as good, so one new product does not move everything. */
+function fitGrid(n,W,H,t,was){const G=6,u=Math.max(.92,Math.min(1.55,Math.sqrt(W*H/435000))),sz=t>0,iw=(sz?200:t?132:124)*u,ih=(sz?128:t?72:112)*u,mw=sz?[0,118,124,146,166][t]:t?96:98,mh=sz?96:t?52:78,top=ih*1.5;
+ const cmax=Math.max(1,Math.floor((W+G)/(mw+G))),one=(c,h0)=>{const r=Math.ceil(n/c),w=(W-G*(c-1))/c,h=(h0-G*(r-1))/r;return h<mh?null:{c,h:Math.min(h,top),s:Math.min(1,w/iw/.93)*Math.min(1,h/ih)*(w>iw*1.9?.85:1)+(sz?c:-c)/1e4}};
+ let b=null,k=null;for(let c=1;c<=cmax;c++){const x=one(c,H);if(x&&(!b||x.s>b.s))b=x;if(x&&c===was)k=x}
+ if(b){const x=k&&k.s>b.s*.8?k:b;return{c:x.c,h:Math.floor(x.h),per:Infinity,u}}
+ const r=Math.max(1,Math.floor((H-58+G)/(mh+G)));return{c:cmax,h:Math.floor((H-58-G*(r-1))/r),per:cmax*r,u}}
+const defSel=p=>{const s={};p.g.forEach(g=>{if(GR[g].req){const f=GR[g].opts.find(o=>!optOff(o))||GR[g].opts[0];s[g]=[f.id]}});return s};
+/* One tap is enough while the usual choice is clear. It is not when several options cost the same (вкус Рафа, сорт дрипа) or the usual one ran out: then the window asks. Milk always has its usual one. */
+const askOne=g=>{const G=GR[g];if(!G||!G.req||!G.opts.length)return false;if(optOff(G.opts[0]))return true;const ok=G.opts.filter(o=>!optOff(o)),m=Math.min(...ok.map(o=>o.p));return !/молок/i.test(G.n)&&ok.filter(o=>o.p===m).length>1},askG=p=>p.g.some(askOne);
+const imgOf=p=>S.tiles!=='pic'?'':p.img?`<span class="im"><img src="${esc(p.img)}" alt="" decoding="sync"></span>`:`<span class="im no">${esc(p.n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>`;
+function ftile(p,sz){const off=!!prodMiss(p),z=Object.keys(p.pr),st=`style="--tc:${p.col||catCol[p.c]||'#777'}"`,cl=(S.tiles==='pic'?'':S.tiles==='plain'?' plain':' col')+(off?' off':''),no=off?'<span class="no0">Нет</span>':'',dis=off?' aria-disabled="true"':'';
+ if(!p.g.length&&z.length===1&&sz)return `<button class="fx${cl}" data-fp="${p.id}" data-p="${p.id}" ${st}${dis}><span class="fi"><span class="fxt">${imgOf(p)}<span class="n">${hyp(p.n)}</span></span><span class="fxs one"><span class="b"><small>${nm(p.pr[z[0]])}</small></span></span></span>${no}</button>`;
+ if(!p.g.length&&z.length===1)return `<button class="fx one${cl}" data-fp="${p.id}" data-p="${p.id}" ${st}${dis}><span class="fi">${imgOf(p)}<span class="n">${hyp(p.n)}</span><span class="p">${nm(p.pr[z[0]])}</span></span>${no}</button>`;
+ return `<div class="fx${cl}" data-fp="${p.id}" ${st}><div class="fi"><button class="fxt" data-p="${p.id}" aria-label="${esc(p.n)}: варианты"${dis}>${imgOf(p)}<span class="n">${hyp(p.n)}</span></button><div class="fxs${z.length===1?' one':''}">${z.map(k=>`<button data-p="${p.id}" data-z="${k}" aria-label="${esc(p.n)}${SZ[k]?' '+SZ[k].l:''}"${off||sizeMiss(p,k)?' aria-disabled="true"':''}>${SZ[k]?`<b>${z.length>1?SZ[k].ml:SZ[k].l}</b>`:''}<small>${nm(p.pr[k])}</small></button>`).join('')}</div></div>${no}</div>`}
+/* Draws the cells once per category; the next tap only changes the counts, so the photos never blink. */
+function fixDraw(list,ql){const fa=$('.fa');if(!fa)return;const W=fa.clientWidth,H=fa.clientHeight,by=Object.fromEntries(list.map(p=>[p.id,p]));if(!W||!H)return;
+ const cells=ql?list.map(p=>p.id):cellsOf(cat,list),pl=ql?null:S.place[cat],t=Math.max(S.tiles==='pic'?0:-1,...list.map(p=>!p.g.length&&Object.keys(p.pr).length===1?-1:Math.min(4,Object.keys(p.pr).length)));
+ let f=fitGrid(Math.max(1,cells.length),W,H,t,pl&&pl.c),n=cells.length;if(pl)pl.c=f.c;
+ if(mv){const r=Math.min(Math.ceil(cells.length/f.c)+1,Math.floor((H+6)/((t>0?96:t?52:78)+6)));n=Math.max(n,f.c*r);if(f.per===Infinity)f.h=Math.min(f.h,Math.floor((H-6*(r-1))/r));else n=Math.ceil((n+1)/f.per)*f.per}
+ const pages=Math.ceil(n/f.per)||1;fpage=Math.min(fpage,pages-1);const from=f.per===Infinity?0:fpage*f.per,part=Array.from({length:Math.min(n-from,f.per)},(_,i)=>cells[from+i]||null);
+ const key=[MENUV,cat,ql,W,H,S.tiles,fpage,n,mv?'m'+mv.i:'',...part.map(id=>{const p=by[id];return p?id+(prodMiss(p)?'!':'')+Object.keys(p.pr).map(k=>p.pr[k]+(sizeMiss(p,k)?'!':'')):'-'})].join('|');
+ if(FX.k===key&&FX.n)fa.replaceWith(FX.n);else{
+  fa.innerHTML=`<div class="fg" style="--c:${f.c};--h:${f.h}px;--u:${Math.round(Math.max(.9,Math.min(1.3,f.u))*100)/100}">${part.map((id,i)=>{const p=by[id];
+   if(mv)return `<button class="fx one mv${p?S.tiles==='pic'?'':S.tiles==='plain'?' plain':' col':' free'}${mv.i===from+i?' sel':''}" data-cell="${from+i}" ${p?`style="--tc:${p.col||catCol[p.c]||'#777'}"`:'aria-label="Свободная клетка"'}>${p?`<span class="fi">${imgOf(p)}<span class="n">${hyp(p.n)}</span></span>`:''}</button>`;
+   return p?ftile(p,t>0):'<span></span>'}).join('')||'<p class="empty" style="grid-column:1/-1">Ничего не найдено</p>'}</div>${pages>1?`<div class="fpg">${Array.from({length:pages},(_,i)=>`<button class="${i===fpage?'on':''}" data-fpg="${i}" aria-label="Страница ${i+1}">${i+1}</button>`).join('')}</div>`:''}`;FX={k:key,n:fa}}
+ const o=cur(),zs={};if(o)o.lines.forEach(l=>{const k=l.pid+'|'+l.size;zs[k]=(zs[k]||0)+l.qty});
+ FX.n.querySelectorAll('[data-fp]').forEach(e=>{const id=e.dataset.fp,k=inOrd[id],b=e.querySelector('.inq');e.classList.toggle('in',!!k);
+  if(k){if(b)b.textContent=k;else e.insertAdjacentHTML('beforeend',`<b class="inq">${k}</b>`)}else if(b)b.remove();
+  e.querySelectorAll('[data-z]').forEach(x=>x.classList.toggle('in',!!zs[id+'|'+x.dataset.z]))})}
+/* A size button: the drink with its usual milk, nothing else asked. */
+function quickAdd(p,z){const m=prodMiss(p)||sizeMiss(p,z);if(m)return toast(`${p.n}${SZ[z]&&!prodMiss(p)?' '+SZ[z].l:''}: нет в наличии (${/^стоп/.test(m)?m:'нет: '+m})`);
+ if(!S.shift)return openShift();if(askG(p))return productSheet(p,{size:z,sel:defSel(p),note:''});
+ putLine(p,z,defSel(p),'');save();render()}
+/* Photos are read in advance, so a category opens complete. */
+let PRE=[];async function preImg(){PRE=[...new Set(P.map(p=>p.img).filter(Boolean))].map(u=>{const i=new Image();i.src=u;return i});for(const i of PRE)try{await i.decode()}catch(e){}}
+setTimeout(preImg,600);
+let rsT=0;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(S.user&&!halt&&document.activeElement?.id!=='q'&&document.activeElement?.id!=='oname')render()},120)});
 function pinPad(id){return `<div class="dots" id="${id}"></div><div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-k="${k}">${k}</button>`).join('')}</div>`}
 const dots=(id,n)=>$('#'+id).innerHTML=[0,1,2,3].map(i=>`<span class="dot ${i<n?'f':''}"></span>`).join('');
 function pinView(){
@@ -998,10 +1103,11 @@ function noteSheet(i){const o=cur(),l=o&&o.lines[i];if(!l)return;reset();
   if(b.dataset.t){t.value=t.value.trim()?t.value.trim()+', '+b.dataset.t.toLowerCase():b.dataset.t;grow(t);t.focus();return}
   if(b.id==='cx')return close();
   l.note=b.id==='nclr'?'':t.value.trim().slice(0,200);save();close();render()}}
-const modRows=l=>{const p=P.find(x=>x.id===l.pid);if(!p)return esc(l.desc||'');
+const modRows=(l,fx)=>{const p=P.find(x=>x.id===l.pid);if(!p)return esc(l.desc||'');
  /* Size and free options on one short line; paid add-ons each on their own row with the price, so a long order stays compact. */
- const r=[],free=l.size!=='x'&&SZ[l.size]?[SZ[l.size].l]:[];
- p.g.forEach(gid=>(l.sel[gid]||[]).forEach(oid=>{const o=GR[gid].opts.find(o=>o.id===oid);if(!o)return;if(o.p)r.push(`<div><span>+ ${esc(o.n)}</span><span>${so(o.p)}</span></div>`);else free.push(esc(o.n))}));
+ const r=[],free=!fx&&l.size!=='x'&&SZ[l.size]?[SZ[l.size].l]:[];
+ /* Fixed screen: the size stands next to the name, and the usual milk is not worth a word; only what is different is shown. */
+ p.g.forEach(gid=>(l.sel[gid]||[]).forEach(oid=>{const o=GR[gid].opts.find(o=>o.id===oid);if(!o||fx&&!o.p&&GR[gid].req&&o===GR[gid].opts[0]&&!askOne(gid))return;if(o.p)r.push(`<div><span>+ ${esc(o.n)}</span><span>${so(o.p)}</span></div>`);else free.push(esc(o.n))}));
  if(free.length)r.unshift(`<div><span>${free.join(' · ')}</span><span></span></div>`);
  if(l.note)r.push(`<div><em>“${esc(l.note)}”</em></div>`);return r.join('')};
 function render(){
@@ -1009,18 +1115,19 @@ function render(){
  const team=S.work.filter(w=>!w.out).length;const hung=NR.hanging(RULES,S.shift);$('#shiftPill').textContent=S.shift?`Смена №${S.shift.id}${hung?' · ⚠ висит, закройте Z':''} · на смене: ${team}`:'Смена закрыта';$('#shiftPill').style.color=hung?'var(--bad,#ff6b6b)':'';if(hung&&!render.warned){render.warned=1;setTimeout(()=>toast(`Смена №${S.shift.id} открыта больше ${RULES.hang} ч. Закройте её (Z-отчёт): владелец видит, что она висит`),800)}
  const oc=S.orders.filter(o=>o.lines.length).length;
  document.documentElement.dataset.layout=classic()&&!S.user?'classic':'';
- if(!S.user)return classic()?pinClassic():pinView();
+ if(!S.user){mv=null;return classic()?pinClassic():pinView()}
  const u=me();$('#who').style.display='';$('#who').innerHTML=`${esc(u.n)} <i>${ROLE[u.role].l}</i>`;
  $('#view').onclick=null;
- const o=cur(),cats=[...quickTabs().map(t=>QK+t.n),...new Set(P.map(p=>p.c))];if(cat&&!cats.includes(cat))cat='';
+ const fx=fixOn(),o=cur(),cats=[...quickTabs().map(t=>QK+t.n),...new Set(P.map(p=>p.c))];if(cat&&!cats.includes(cat))cat='';if(fx&&!cat)cat=cats[0]||'';
  inOrd={};if(o)o.lines.forEach(l=>inOrd[l.pid]=(inOrd[l.pid]||0)+l.qty);
  const ql=q.trim().toLowerCase(),home=!cat&&!ql;
  const list=home?[]:(ql?P:qTab(cat)?qItems(qTab(cat)):cat==='★ Хиты'?hits():P.filter(p=>p.c===cat)).filter(p=>p.n.toLowerCase().includes(ql));
  const s=o?sub(o):0,d=o?discAmt(o):0,sv=o?svcAmt(o):0,t=s-d+sv,count=o?o.lines.reduce((a,l)=>a+l.qty,0):0,bon=o?orderBonus(o):0,tb=o?teamBonus(o):0,tc=o?teamCups(o):0,tn=tb?Object.keys(teamSplit(tb,sellerOf(o))).length:0;
  const tabs=`<div class="tabs" role="tablist" aria-label="Открытые заказы">${S.orders.map(x=>`<button class="tab ${x.id===S.cur?'on':''}" data-o="${x.id}" role="tab" aria-selected="${x.id===S.cur}">№${x.no}${x.name?' · '+esc(x.name):''}<small>${x.lines.length?so(total(x)):'пусто'}</small></button>`).join('')}<button class="tab add" id="newO">+ Новый заказ</button></div>`;
- const body=!o?`<div class="lines"><p class="empty">Нажмите на товар: заказ создастся сам.<br>Несколько гостей сразу? «+ Новый заказ» внизу откроет ещё один заказ, все открытые заказы — в «Заказы».</p></div>`
+ const warn=(easyPin().length&&can(me(),'staff')?`<div class="demoN"><b>PIN из примера: ${esc(easyPin().join(', '))}.</b> Его знает любой, кто видел Nero. Поменяйте: «Ещё» → «Настройки» → «Сотрудники и PIN».</div>`:'')+(CLOUDMENU?'':'<div class="demoN"><b>Это меню-пример, не ваше.</b> Чтобы получить настоящее меню, откройте «Ещё» → «Облако» и войдите в аккаунт заведения.</div>');
+ const body=!o?`<div class="lines">${fx&&warn?`<div style="display:grid;gap:8px;margin-top:8px">${warn}</div>`:''}<p class="empty">${fx?'Нажмите на размер: напиток сразу в заказе.<br>Нажмите на фото: молоко, сироп, добавки.<br>Ещё один гость? «+» внизу.':'Нажмите на товар: заказ создастся сам.<br>Несколько гостей сразу? «+ Новый заказ» внизу откроет ещё один заказ, все открытые заказы — в «Заказы».'}</p></div>`
  :`<div class="oh2"><div class="seg">${(S.otypes.includes(o.type)?S.otypes:[...S.otypes,o.type]).map(x=>`<button class="${o.type===x?'on':''}" data-type="${esc(x)}">${esc(x)}</button>`).join('')}</div><input id="oname" placeholder="Имя гостя или стол" value="${esc(o.name)}" aria-label="Имя гостя или стол"></div>
-  <div class="lines">${o.lines.length?o.lines.map((l,i)=>`<div class="ln ${l.sent?'sent':''} ${openLn===i?'open':l===lastLn?'last':''}" data-ln="${i}"><span class="t">${esc(l.name)}</span><span class="pr">${so(l.price*l.qty)}</span><div class="mrow"><button class="nb${l.note?' on':''}" data-note="${i}" aria-label="Комментарий к ${esc(l.name)}" title="Комментарий">${ic('note',1.8)}</button><div class="mods">${modRows(l)}</div></div><div class="qty"><span class="qn"><button class="qb" data-dec="${i}" aria-label="Меньше">−</button><b>${l.qty}</b><button class="qb" data-inc="${i}" aria-label="Больше">+</button></span><span class="sp"></span><span class="la">${!l.sent&&l.qty>1?`<button class="lk" data-split="${i}">Один иначе</button>`:''}${l.sent?'':`<button class="lk" data-edit="${i}">Изменить</button>`}<button class="lk x" data-rm="${i}" aria-label="Убрать ${esc(l.name)}">Убрать</button></span></div></div>`).join(''):'<p class="empty">Заказ пуст. Нажмите на товар.</p>'}</div>
+  <div class="lines">${o.lines.length?o.lines.map((l,i)=>`<div class="ln ${l.sent?'sent':''} ${openLn===i?'open':l===lastLn?'last'+(fx&&!l.sent&&lineG(l)?' lg':''):''}" data-ln="${i}"><span class="t">${esc(l.name)}${fx&&SZ[l.size]?` <i class="lz">${SZ[l.size].l}</i>`:''}</span><span class="pr">${so(l.price*l.qty)}</span><div class="mrow"><button class="nb${l.note?' on':''}" data-note="${i}" aria-label="Комментарий к ${esc(l.name)}" title="Комментарий">${ic('note',1.8)}</button><div class="mods">${modRows(l,fx)}</div></div><div class="qty"><span class="qn"><button class="qb" data-dec="${i}" aria-label="Меньше">−</button><b>${l.qty}</b><button class="qb" data-inc="${i}" aria-label="Больше">+</button></span><span class="sp"></span><span class="la">${!l.sent&&l.qty>1?`<button class="lk" data-split="${i}">Один иначе</button>`:''}${l.sent?'':`<button class="lk" data-edit="${i}">${fx&&lineG(l)?'+ '+lineG(l):'Изменить'}</button>`}<button class="lk x" data-rm="${i}" aria-label="Убрать ${esc(l.name)}">Убрать</button></span></div></div>`).join(''):'<p class="empty">Заказ пуст. Нажмите на товар.</p>'}</div>
   <div class="foot"><div class="tot"><span>${count} шт.</span><span>${so(s)}</span></div>
   ${o.disc&&(d||!o.disc.auto)?`<div class="tot"><button class="lnk" id="disc">${esc(discLabel(o.disc))}</button><span class="dsc">−${so(d)}</span></div>`:''}
   ${bon?`<div class="tot">${onShift().length>1?`<button class="lnk" id="seller" title="Нажмите, чтобы выбрать, кто продал">Бонус: ${esc(sellerOf(o))} ▾</button>`:`<span>Бонус ${esc(sellerOf(o))}</span>`}<span class="bon">+${so(bon)}</span></div>`:''}
@@ -1030,20 +1137,28 @@ function render(){
   <div class="acts"><button class="btn2" id="disc2">Скидка</button><button class="btn2" id="send" ${o.lines.some(l=>!l.sent)?'':'disabled'}>На бар</button><button class="btn2" id="delO">Удалить</button></div>
   <div class="qp"><button class="btn" id="pay" ${o.lines.length?'':'disabled'}>Оплата</button></div></div>`;
  const keepG=$('.grid')?.scrollTop||0,keepL=$('.lines')?.scrollTop||0,grew=o&&render.k===o.id&&o.lines.length>render.n;
- $('#view').innerHTML=`<div class="main" style="height:100%">
-  <section class="grid"><div class="search">${cat||ql?`<button class="back" data-cat="" aria-label="Назад к категориям">← ${ql?'Категории':esc(cat)}</button>`:''}<input id="q" placeholder="Поиск: латте, круассан…" value="${esc(q)}" aria-label="Поиск товара"></div>
+ $('#view').innerHTML=`<div class="main${fx?' fxm':''}" style="height:100%">
+  ${fx?`<section class="grid fix${cats.length>Math.floor((innerHeight*100/(+S.zoom||100)-204)/54)?' c2':''}"><div class="fa"></div><nav class="fc" aria-label="Категории"><label class="fq">${ic('search')}<input id="q" placeholder="Поиск" value="${esc(q)}" aria-label="Поиск товара"></label>${cats.map(c=>`<button class="ct fcb${c===cat&&!ql?' on':''}" data-cat="${esc(c)}" style="--tc:${qTab(c)?'#e8780c':catCol[c]||'#777'}">${hyp(c)}</button>`).join('')}</nav>`:`<section class="grid"><div class="search">${cat||ql?`<button class="back" data-cat="" aria-label="Назад к категориям">← ${ql?'Категории':esc(cat)}</button>`:''}<input id="q" placeholder="Поиск: латте, круассан…" value="${esc(q)}" aria-label="Поиск товара"></div>
    ${cat&&!ql?`<div class="chips" role="tablist" aria-label="Категории">${cats.map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${esc(c)}" style="--tc:${catCol[c]||'#e8780c'}">${esc(c.replace(/^⚡ /,''))}</button>`).join('')}</div>`:''}
-   ${home&&easyPin().length&&can(me(),'staff')?`<div class="demoN"><b>PIN из примера: ${esc(easyPin().join(', '))}.</b> Его знает любой, кто видел Nero. Поменяйте: «Ещё» → «Настройки» → «Сотрудники и PIN».</div>`:''}${home&&!CLOUDMENU?'<div class="demoN"><b>Это меню-пример, не ваше.</b> Чтобы получить настоящее меню, откройте «Ещё» → «Облако» и войдите в аккаунт заведения.</div>':''}${home?cats.map(catTile).join(''):list.map(tile).join('')||'<p class="empty">Ничего не найдено</p>'}
+   ${home?warn+cats.map(catTile).join(''):list.map(tile).join('')||'<p class="empty">Ничего не найдено</p>'}`}
   </section>
   <aside class="order ${showO?'show':''}" id="order">${tabs}${body}</aside>
-  <div class="pbar"><button class="btn2 parr" id="oPrev" aria-label="Предыдущий заказ" ${S.orders.findIndex(x=>x===o)>0?'':'disabled'}>‹</button><div class="pbt">${S.orders.map(x=>{const xs=total(x);return `<button class="ptab ${x===o?'on':''}" data-o="${x.id}"><b>№${x.no}</b><small>${x.lines.length?so(xs):'пусто'}</small></button>`}).join('')}<button class="ptab padd" id="newO2" aria-label="Новый заказ">+</button></div><button class="btn2 parr" id="oNext" aria-label="Следующий заказ" ${o&&S.orders.indexOf(o)<S.orders.length-1?'':'disabled'}>›</button><button class="btn" id="payR" ${o&&o.lines.length?'':'disabled'}>Оплата${o&&o.lines.length?' · '+so(t):''}</button></div>
+  ${fx&&mv?`<div class="pbar mvb"><span class="mvt">${mv.i==null?'Нажмите товар, который хотите переставить':'Теперь нажмите клетку, куда его поставить'}</span><button class="btn2" id="mvR">Как в меню</button><button class="btn" id="mvK">Готово</button></div>`:`<div class="pbar"><button class="btn2 parr" id="oPrev" aria-label="Предыдущий заказ" ${S.orders.findIndex(x=>x===o)>0?'':'disabled'}>‹</button><div class="pbt">${S.orders.map(x=>{const xs=total(x);return `<button class="ptab ${x===o?'on':''}" data-o="${x.id}"><b>№${x.no}</b><small>${x.lines.length?so(xs):'пусто'}</small></button>`}).join('')}<button class="ptab padd" id="newO2" aria-label="Новый заказ">+</button></div><button class="btn2 parr" id="oNext" aria-label="Следующий заказ" ${o&&S.orders.indexOf(o)<S.orders.length-1?'':'disabled'}>›</button><button class="btn" id="payR" ${o&&o.lines.length?'':'disabled'}>Оплата${o&&o.lines.length?' · '+so(t):''}</button></div>`}
  </div><div class="mobbar"><button class="btn" id="showOrder">${count?'Показать / скрыть заказ':'Заказ пуст'} · ${so(t)}</button></div>`;
+ if(fx)fixDraw(list,ql);
  {const pb=$('.pbt'),pt=$('.pbt .ptab.on');if(pb&&pt){if(o===S.orders.at(-1))pb.scrollLeft=pb.scrollWidth;else pt.scrollIntoView({block:'nearest',inline:'nearest'})}const g=$('.grid');if(g)g.scrollTop=keepG;const L=$('.lines');if(L)L.scrollTop=grew?L.scrollHeight:keepL;render.k=o?.id;render.n=o?o.lines.length:0}
- const qi=$('#q');qi.oninput=()=>{q=qi.value;render();const n=$('#q');n.focus();n.setSelectionRange(q.length,q.length)};
+ const qi=$('#q');qi.oninput=()=>{q=qi.value;fpage=0;render();const n=$('#q');n.focus();n.setSelectionRange(q.length,q.length)};
  const on=$('#oname');if(on)on.oninput=()=>{o.name=on.value;save()};
  $('#bShift').innerHTML=`Смена${oc?`<span class="n">${oc}</span>`:''}`;
 }
 /* Add a product. No modifiers and one size: straight into the order (iiko speed). Otherwise the modifier sheet (COYOTE). */
+function putLine(p,size,sel,note,mode,idx){const o=cur()||newOrder(),parts=[size!=='x'?SZ[size].l:null,...p.g.flatMap(gid=>(sel[gid]||[]).map(oid=>GR[gid].opts.find(o=>o.id===oid).n)),note?`“${note}”`:null].filter(Boolean);
+ const line={pid:p.id,name:p.n,size,sel:clone(sel),note,desc:parts.join(' · '),price:linePrice(p,size,sel),qty:1};
+ if(mode==='edit'){line.qty=o.lines[idx].qty;o.lines.splice(idx,1)}
+ const same=o.lines.find(l=>l.pid===line.pid&&l.desc===line.desc&&!l.sent);
+ if(same)same.qty+=line.qty;else if(mode==='edit')o.lines.splice(idx,0,line);else o.lines.push(line);lastLn=same||line}
+/* What can still be chosen for a line: «Молоко, сироп…» on its button. */
+const lineG=l=>{const p=P.find(x=>x.id===l.pid),g=p?[...new Set(p.g.map(k=>GR[k]&&GR[k].n.split(' ')[0]).filter(Boolean))]:[];return g.length?esc((g[0]+(g[1]?', '+g[1].toLowerCase():'')).replace(/^Добавить$/,'Добавки'))+(g.length>2?'…':''):''};
 function addProduct(p){
  {const m=prodMiss(p);if(m)return toast(`${p.n}: нет в наличии (${/^стоп/.test(m)?m:'нет: '+m})`)}
  if(!S.shift)return openShift();
@@ -1052,37 +1167,40 @@ function addProduct(p){
   save();render();return}
  productSheet(p);
 }
+/* The options window is as high as the screen allows; its buttons take the height that is left, so nothing has to be scrolled. */
+function fitOpts(){const s=$('#sheet'),b=$('#sheet .sbody'),fit=()=>b.scrollHeight<=b.clientHeight+1;if(!s.classList.contains('psh'))return;s.classList.add('fit');
+ for(const h of [54,50,46,43]){s.style.setProperty('--oh',h+'px');if(fit())return}
+ s.classList.add('tight');for(const h of [46,43,40,37,34]){s.style.setProperty('--oh',h+'px');if(fit())return}s.classList.remove('fit')}
 function productSheet(p,pre,mode,idx){
  const sizes=Object.keys(p.pr),okS=sizes.filter(k=>!sizeMiss(p,k));let size=pre?pre.size:(okS.length?okS:sizes).reduce((a,b)=>(+p.pr[b]<+p.pr[a]?b:a),(okS.length?okS:sizes)[0]);
- let sel={};if(pre)sel=clone(pre.sel);else p.g.forEach(g=>{if(GR[g].req){const f=GR[g].opts.find(o=>!optOff(o))||GR[g].opts[0];sel[g]=[f.id]}});let note=pre?.note||'';
+ let sel=pre?clone(pre.sel):defSel(p),note=pre?.note||'';
  /* Built once; a tap only flips classes and texts in place (no redraw), so the window never moves or flickers. */
  const lbl=()=>`${mode==='edit'?'Сохранить':'Добавить'} · ${so(linePrice(p,size,sel))}`;
  const dedTxt=()=>{const rec=recipe(p,size,sel);return `<b>Спишется со склада:</b> ${Object.entries(rec).map(([k,q])=>`${esc(ING[k][0])} ${ip(k,q)}`).join(' · ')||'рецепта ещё нет'}<br>${p.u?S.modDeduct?'По рецепту из офиса, вместе с выбранными добавками.':'По рецепту из офиса, без добавок: их списание выключено в офисе.':S.modDeduct?'Списание по модификаторам включено: списывается выбранное молоко и кофе.':'Списание по модификаторам выключено: всегда списывается стандартное молоко и кофе.'}`};
  const draw=()=>{
-  $('#sheet').innerHTML=`<div class="sbody"><h3>${esc(p.n)}</h3><div class="note">${mode==='split'?'1 шт. отделена: сделайте этот стакан иначе':mode==='edit'?'Вы редактируете строку':esc(p.c)}</div>
-  ${sizes[0]!=='x'?`<section class="cap"><h4><span class="pl">Размер</span></h4><div class="opts">${sizes.map(s=>`<button class="opt sz ${s===size?'on':''}${sizeMiss(p,s)?' off':''}" data-size="${s}"${sizeMiss(p,s)?' disabled':''}>${SZ[s].l}<small>${sizeMiss(p,s)?'нет: '+esc(sizeMiss(p,s)):so(p.pr[s])}</small></button>`).join('')}</div></section>`:''}
-  ${p.g.map(gid=>{const g=GR[gid];return `<section class="cap"><h4><span class="pl">${esc(g.n)}</span> ${g.req?'<em>обязательно</em>':g.max>1?`<span class="mx">до ${g.max}</span>`:''}</h4><div class="opts">${g.opts.map(o=>{const mi=window.NPHOTO&&NPHOTO.mod(o.n);const no=optOff(o);return `<button class="opt${mi?' mph':''} ${(sel[gid]||[]).includes(o.id)?'on':''}${no?' off':''}" data-g="${gid}" data-o="${o.id}"${no?' disabled':''}>${mi?`<img src="${mi}" alt="">`:''}${esc(o.n)}<small>${no?'нет в наличии':o.p?'+'+so(o.p):'0 сум'}</small></button>`}).join('')}</div></section>`}).join('')}
-  <section class="cap"><h4><span class="pl">Комментарий для бара</span></h4><textarea id="note" class="auto" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></section>
-  <div class="ded" id="ded">${dedTxt()}</div></div>
+  const fx=fixOn(),nt=mode==='split'?'1 шт. отделена: сделайте этот стакан иначе':mode==='edit'?'Вы редактируете строку':esc(p.c);
+  const szB=sizes[0]!=='x'?`<section class="cap"><h4><span class="pl">Размер</span></h4><div class="opts szs">${sizes.map(s=>`<button class="opt sz ${s===size?'on':''}${sizeMiss(p,s)?' off':''}" data-size="${s}"${sizeMiss(p,s)?' disabled':''}>${SZ[s].l}<small>${sizeMiss(p,s)?'нет: '+esc(sizeMiss(p,s)):so(p.pr[s])}</small></button>`).join('')}</div></section>`:'';
+  /* «Сироп ваниль» in the group «Сироп» is just «Ваниль» on the fixed screen. */
+  const onm=(g,o)=>{const w=g.n.split(' ')[0]+' ';return fx&&o.n.startsWith(w)&&o.n.length>w.length?o.n[w.length].toUpperCase()+o.n.slice(w.length+1):o.n};
+  const grB=gid=>{const g=GR[gid];return `<section class="cap"><h4><span class="pl">${esc(g.n)}</span> ${g.req?'<em>обязательно</em>':g.max>1?`<span class="mx">до ${g.max}</span>`:''}</h4><div class="opts">${g.opts.map(o=>{const mi=window.NPHOTO&&NPHOTO.mod(o.n);const no=optOff(o);return `<button class="opt${mi?' mph':''} ${(sel[gid]||[]).includes(o.id)?'on':''}${no?' off':''}" data-g="${gid}" data-o="${o.id}"${no?' disabled':''}>${mi?`<img src="${mi}" alt="">`:''}${fx?`<span>${hyp(onm(g,o))}</span>`:esc(o.n)}<small>${no?'нет в наличии':o.p?'+'+so(o.p):fx?'':'0 сум'}</small></button>`}).join('')}</div></section>`};
+  const cmB=`<section class="cap"><h4><span class="pl">Комментарий для бара</span></h4><textarea id="note" class="auto" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></section><div class="ded" id="ded">${dedTxt()}</div>`;
+  const req=p.g.filter(g=>GR[g].req),ext=p.g.filter(g=>!GR[g].req);if(fx)$('#sheet').classList.add('psh',...(ext.length?[]:['p1']));
+  $('#sheet').innerHTML=`<div class="sbody">${fx?`<div class="pt"><h3>${esc(p.n)}</h3><div class="note">${nt}</div></div><div>${szB}${req.map(grB).join('')}${cmB}</div>${ext.length?`<div>${ext.map(grB).join('')}</div>`:''}`:`<h3>${esc(p.n)}</h3><div class="note">${nt}</div>
+  ${szB}${p.g.map(grB).join('')}${cmB}`}</div>
   <div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="add">${lbl()}</button></div>`;
   const ta=$('#note');ta.oninput=e=>{note=e.target.value;grow(ta)};grow(ta);
  };
  const upd=()=>{$('#sheet').querySelectorAll('[data-size]').forEach(b=>b.classList.toggle('on',b.dataset.size===size));
   $('#sheet').querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',(sel[b.dataset.g]||[]).includes(b.dataset.o)));
   $('#add').textContent=lbl();$('#ded').innerHTML=dedTxt()};
- reset();draw();open();$('#sheet').scrollTop=0;$('#sheet .sbody').scrollTop=0;if(mode==='split')onCancel=()=>{cur().lines[idx].qty++;save();render()};
+ reset();draw();open();fitOpts();$('#sheet').scrollTop=0;$('#sheet .sbody').scrollTop=0;if(mode==='split')onCancel=()=>{cur().lines[idx].qty++;save();render()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.size){size=b.dataset.size;upd()}
   else if(b.dataset.g){const g=GR[b.dataset.g],a=sel[b.dataset.g]||[],o=b.dataset.o;
    if(g.req)sel[b.dataset.g]=[o];else if(a.includes(o))sel[b.dataset.g]=a.filter(x=>x!==o);else if(a.length<(g.max||1))sel[b.dataset.g]=[...a,o];else if((g.max||1)===1)sel[b.dataset.g]=[o];else toast(`Не больше ${g.max}`);upd()}
   else if(b.id==='cx')cancel();
-  else if(b.id==='add'){const o=cur()||newOrder();
-   const parts=[sizes[0]!=='x'?SZ[size].l:null,...p.g.flatMap(gid=>(sel[gid]||[]).map(oid=>GR[gid].opts.find(o=>o.id===oid).n)),note?`“${note}”`:null].filter(Boolean);
-   const line={pid:p.id,name:p.n,size,sel:clone(sel),note,desc:parts.join(' · '),price:linePrice(p,size,sel),qty:1};
-   if(mode==='edit'){line.qty=o.lines[idx].qty;o.lines.splice(idx,1)}
-   const same=o.lines.find(l=>l.pid===line.pid&&l.desc===line.desc&&!l.sent);
-   if(same)same.qty+=line.qty;else if(mode==='edit')o.lines.splice(idx,0,line);else o.lines.push(line);lastLn=same||line;
-   save();close();render();toast(mode==='split'?'Другой стакан добавлен':mode==='edit'?'Обновлено':p.n+' добавлен')}
+  else if(b.id==='add'){putLine(p,size,sel,note,mode,idx);
+   save();close();render();if(mode||!fixOn())toast(mode==='split'?'Другой стакан добавлен':mode==='edit'?'Обновлено':p.n+' добавлен')}
  };
 }
 
@@ -1645,7 +1763,7 @@ function labelSheet(){const T=STG();let tab=(S.labels||[]).length?'a':'n',pick=n
 setInterval(()=>{lblBadge();(S.labels||[]).forEach(l=>{if(l.exp&&l.exp<=Date.now()&&!l.told){l.told=1;save();toast('Срок истёк: '+l.n+'. Откройте Ещё → Маркировка')}})},60000);
 /* What a person may not open is not shown to a barista at all: the kasa is for work, and their own pay is in Nero Wallet. Seniors see everything; where a right is missing, a PIN is asked. */
 const see=r=>can(me(),r)||me().role!=='barista';
-function moreSheet(){reset();const b=(id,i,t,r)=>r&&!see(r)?'':`<button class="opt" id="${id}"><i class="mi">${ic(i,1.8)}</i>${t}</button>`,g=(t,...L)=>(h=>h&&`<div class="mg"><div class="mgt">${t}</div><div class="mgr">${h}</div></div>`)(L.join(''));
+function moreSheet(){reset();$('#sheet').classList.add('wide','more');const b=(id,i,t,r)=>r&&!see(r)?'':`<button class="opt" id="${id}"><i class="mi">${ic(i,1.8)}</i>${t}</button>`,g=(t,...L)=>(h=>h&&`<div class="mg"><div class="mgt">${t}</div><div class="mgr">${h}</div></div>`)(L.join(''));
  $('#sheet').innerHTML=`<h3>Ещё</h3>${[
   g('Касса',b('mc','till',`<span>Касса<small>внесение, изъятие, X-отчёт</small></span>`),
    b('mx','out',`<span>Расход<small>деньги из кассы на покупки</small></span>`),
@@ -1770,7 +1888,7 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 function newsSheet(){reset();
  $('#sheet').innerHTML=`<h3>Что нового в кассе</h3><p class="note">Последнее сверху, ниже: что касса умеет.</p>
- <div class="src"><b>Новое</b><span>Чек после оплаты печатается сам, без вопросов и без окна Windows; если бумага кончилась, касса скажет. Выключить или выбрать принтер: «Настройки» → «Чековый принтер». Журнал, отчёты, подозрительные операции, бонус и начисления теперь видят только старший и управляющий, у бариста этих кнопок нет; свою зарплату, бонус и часы он видит на телефоне в Nero Wallet. Исправили имя сотрудника: касса перенесёт на новое имя его продажи, бонус и часы. Отчёт о продажах за любые даты: «Ещё» → «Отчёт о продажах», в Офисе и у владельца. Товары, часы, стаканы, добавки, продавцы, ABC / XYZ, что не продаётся, сравнение с прошлым месяцем. В Офисе ещё чеки и журнал всех касс, всё скачивается в Excel. Часть наличными, часть картой: наберите, сколько дали наличными, и нажмите карту, остаток она возьмёт сама. Возврат такого чека идёт теми же способами. Денежный ящик открывается по-настоящему: сам при оплате наличными и кнопкой «Касса» → «Открыть ящик». Принтер и проверка: «Настройки» → «Денежный ящик». В рафе гость выбирает сироп, он уже в цене. Выбранное видно сразу: яркая рамка и галочка, у товара в заказе рамка и количество, последняя строка заказа подсвечена. Своё фото товара загружают в офисе, касса покажет его. Продажи не пропадают, даже если выключили свет. Память кассы не заканчивается: старые чеки уходят в архив и в облако. «Главная касса» и перенос данных на новый компьютер: «Ещё» → «Облако». Деньги, которые оставила прошлая смена, переходят в новую. Неверный расход можно отменить. Склад: продажа списывает всё по техкарте, есть пересчёт, приход и списание. Забытый уход исправляет управляющий: «Начисления и удержания» → «Явки».</span>
+ <div class="src"><b>Новое</b><span>Все товары на одном экране: категории всегда справа, у каждого товара своё постоянное место, листать не нужно. Нажмите на размер: напиток сразу в заказе с обычным молоком. Нажмите на фото: молоко, сироп, добавки. Забыли сироп? Кнопка «+ Молоко, сироп…» у последней строки заказа. Переставить товары: «Настройки» → «Экран товаров» → «Расставить товары», там же можно вернуть прокрутку. Чек после оплаты печатается сам, без вопросов и без окна Windows; если бумага кончилась, касса скажет. Выключить или выбрать принтер: «Настройки» → «Чековый принтер». Журнал, отчёты, подозрительные операции, бонус и начисления теперь видят только старший и управляющий, у бариста этих кнопок нет; свою зарплату, бонус и часы он видит на телефоне в Nero Wallet. Исправили имя сотрудника: касса перенесёт на новое имя его продажи, бонус и часы. Отчёт о продажах за любые даты: «Ещё» → «Отчёт о продажах», в Офисе и у владельца. Товары, часы, стаканы, добавки, продавцы, ABC / XYZ, что не продаётся, сравнение с прошлым месяцем. В Офисе ещё чеки и журнал всех касс, всё скачивается в Excel. Часть наличными, часть картой: наберите, сколько дали наличными, и нажмите карту, остаток она возьмёт сама. Возврат такого чека идёт теми же способами. Денежный ящик открывается по-настоящему: сам при оплате наличными и кнопкой «Касса» → «Открыть ящик». Принтер и проверка: «Настройки» → «Денежный ящик». В рафе гость выбирает сироп, он уже в цене. Выбранное видно сразу: яркая рамка и галочка, у товара в заказе рамка и количество, последняя строка заказа подсвечена. Своё фото товара загружают в офисе, касса покажет его. Продажи не пропадают, даже если выключили свет. Память кассы не заканчивается: старые чеки уходят в архив и в облако. «Главная касса» и перенос данных на новый компьютер: «Ещё» → «Облако». Деньги, которые оставила прошлая смена, переходят в новую. Неверный расход можно отменить. Склад: продажа списывает всё по техкарте, есть пересчёт, приход и списание. Забытый уход исправляет управляющий: «Начисления и удержания» → «Явки».</span>
  <b>Заказы</b><span>Несколько открытых заказов, «На бар», стоп-лист по товарам и ингредиентам, комментарий к позиции, платные добавки, скидки и счастливые часы.</span>
  <b>Оплата</b><span>Смешанная оплата, быстрые купюры и цифровая клавиатура. Карта не может быть больше остатка, сдача только с наличных. Возврат прямо из чека, он виден в X- и Z-отчёте.</span>
  <b>Смена</b><span>Сменный отчёт заполняется сам: должно, посчитано, разница. Управляющий принимает смену, исправления только с причиной. Ночные продажи считаются в день, когда смена открылась.</span>
@@ -1795,6 +1913,7 @@ function setSheet(){
  <div class="tog"><div><b>Сотрудники и PIN</b><div class="note">${staff().length} чел. Бонус и часы пишутся на имя, поэтому у каждого свой PIN.</div></div><button class="btn2" id="stf">Изменить</button></div>
  <div class="tog"><div><b>Правила кассы: PIN, оплаты, расходы, бизнес-день</b><div class="note">${OFFICERULES?'Задаёт офис Caffelito (приходят вместе с меню). ':''}День с ${String(RULES.cut).padStart(2,'0')}:00. Способов оплаты: ${PAY.length}${RULES.pays.some(p=>p.on&&p.fee)?', с комиссией: '+RULES.pays.filter(p=>p.on&&p.fee).map(p=>esc(p.n)+' '+p.fee+'%').join(', '):''}. ${staff().map(s=>`${esc(s.n)}: ${ROLE[s.role].l}`).join(', ')}. Чего нет в правах, подтверждает старший своим PIN, один раз на заказ.</div></div><button class="btn2" id="rul">${OFFICERULES?'Смотреть':'Изменить'}</button></div>
  <div class="tog"><div><b>Товары с бонусом</b><div class="note">${OFFICEBON?'Задаёт офис Caffelito. ':''}Процент продавцу с каждой продажи отмеченных товаров и платных добавок. Сейчас включено: ${Object.values(S.bonus).filter(b=>b.on).length}.</div></div><button class="btn2" id="bon">Изменить</button></div>
+ <div class="tog"><div><b>Экран товаров</b><div class="note">Всё на одном экране: категории всегда справа, каждый товар всегда на своём месте, ничего не нужно листать. Размер добавляет напиток одним нажатием, фото открывает молоко, сироп и добавки. «Расставить товары»: поставьте их так, как удобно вашей смене.</div>${fixOn()?'<div class="opts lft"><button class="opt" id="plc">Расставить товары</button></div>':''}</div><div class="opts" style="margin:0">${[['fix','Всё на одном экране'],['list','С прокруткой']].map(([v,n])=>`<button class="opt ${(S.scr||'fix')===v?'on':''}" data-scr="${v}">${n}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Карточки товаров</b><div class="note">Цветные: цвет категории. С фото: цвет + фото товара, фото всегда видно целиком, без обрезки.</div></div><div class="opts" style="margin:0">${[['col','Цветные'],['pic','С фото'],['plain','Простые']].map(([v,n])=>`<button class="opt ${(S.tiles||'col')===v?'on':''}" data-t="${v}">${n}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Чековый принтер</b>${custT()?`<div id="prnl">${prnBlock()}</div>`:`<div class="note">Чек «Квитанция об оплате заказа». Печать идёт на принтер Windows, который стоит «по умолчанию». В окне печати один раз выберите свой чековый принтер.</div>`}
   <div class="rf" style="margin-top:8px">Заведение <input class="w" id="prh" value="${esc(S.prn.head)}" placeholder="Франшиза Caffelito …" style="width:300px"> Касса № <input class="w" id="prk" value="${esc(S.prn.kassa)}" style="width:50px"></div>
@@ -1817,7 +1936,7 @@ function setSheet(){
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pp){S.prn.paper=d.pp;save();draw()}else if(d.pf){S.prn.fisc=d.pf;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='pnx'){S.prn.next=!S.prn.next;save();draw()}else if(d.ph){S.prn.how=d.ph;save();draw()}else if(d.dp!==undefined){S.drw.p=d.dp;save();draw()}else if(b.id==='drc'){S.drw.cash=!S.drw.cash;save();draw()}else if(b.id==='drt')need('drawer',null,'Открыть ящик без продажи',ok=>{if(!can(me(),'drawer'))setSheet();drwHand(ok,{item:'проверка из настроек'})});else if(b.id==='ptest')testPrint();else if(b.id==='ptov'){S.prn.tov=!S.prn.tov;save();draw()}else if(b.id==='pbar'){S.prn.bar=!S.prn.bar;save();draw()}
   else if(b.id==='cust'){S.cust.on=!S.cust.on;save();draw();S.cust.on?custOpen():custClose()}else if(b.id==='cop')custOpen();else if(b.id==='cimg')custPick(draw);else if(b.id==='cimx'){localStorage.removeItem('nero-cust-img');custBC&&custBC.postMessage(1);draw()}
-  else if(d.win){S.win=d.win;save();applyWin();draw()}else if(b.id==='updC'){close();window.neroUpd&&neroUpd(true)}else if(d.zm){S.zoom=+d.zm;setZoom();save();draw()}else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
+  else if(d.win){S.win=d.win;save();applyWin();draw()}else if(b.id==='updC'){close();window.neroUpd&&neroUpd(true)}else if(d.zm){S.zoom=+d.zm;setZoom();save();draw();render()}else if(d.scr){S.scr=d.scr;cat='';save();draw();render()}else if(b.id==='plc')need('staff',null,'Расставить товары',()=>{mv={i:null};close();render()});else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
   else if(b.id==='qmn')need('staff',null,'Быстрое меню',()=>quickSheet());else if(b.id==='refs')need('staff',null,'Справочники продаж',()=>refsSheet());
   else if(b.id==='hh')need('staff',null,'Счастливые часы',()=>hhSheet());else if(b.id==='bon')OFFICEBON?bonusSheet():need('staff',null,'Товары с бонусом',()=>bonusSheet());else if(b.id==='rul')OFFICERULES?rulesSheet():need('staff',null,'Изменить правила кассы',()=>rulesSheet());else if(b.id==='ppay')need('staff',null,'Изменить оплату',()=>posPaySheet());else if(b.id==='stf')need('staff',null,'Изменить сотрудников',()=>staffSheet());else if(b.id==='tg')need('staff',null,'Списание по модификаторам',()=>{S.modDeduct=!S.modDeduct;log('staff',{item:'списание по модификаторам: '+(S.modDeduct?'вкл.':'выкл.')});save();render();setSheet()});
   else if(b.id==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно удалить?';return}need('staff',null,'Удалить все продажи этой кассы',()=>{const keep={staff:S.staff,bonus:S.bonus,pay:S.pay};S=blank();Object.assign(S,keep);init();arcInit();applyOfficeBonus();save();close();render();toast('Демо-данные сброшены')})}else if(b.id==='cx'){close();render()}};
@@ -2193,7 +2312,7 @@ function ordersSheet(){reset();const s=$('#sheet');s.classList.add('wide');
  s.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cx')return close();
   if(b.dataset.oc){S.cur=+b.dataset.oc;save();close();render()}
   else if(b.dataset.on){close();if(!S.shift)return openShift();const o=cur();if(o&&!o.lines.length)return toast('Этот заказ ещё пуст');newOrder();render()}}}
-const reset=()=>{const s=$('#sheet');s.classList.remove('wide');s.oninput=s.onchange=s.onclick=s.onpointerdown=null;s.scrollTop=0;onCancel=null};
+const reset=()=>{const s=$('#sheet');s.className='sheet';s.oninput=s.onchange=s.onclick=s.onpointerdown=null;s.scrollTop=0;onCancel=null};
 const open=()=>$('#shade').classList.add('on');
 let onCancel=null;
 const close=()=>{$('#shade').classList.remove('on');onCancel=null};
@@ -2202,7 +2321,12 @@ $('#shade').addEventListener('click',e=>{if(e.target.id==='shade')cancel()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#shade').classList.contains('on'))cancel()});
 $('#view').addEventListener('click',e=>{
  if(!S.user)return;const b=e.target.closest('button');if(!b){const ln=e.target.closest('.ln');if(ln){const i=+ln.dataset.ln;openLn=openLn===i?-1:i;render()}return}const o=cur(),d=b.dataset;if(d.dec===undefined&&d.inc===undefined)openLn=-1;
- if(d.cat!==undefined){cat=d.cat;if(!cat)q='';render();const g=$('.grid');if(g)g.scrollTop=0}
+ if(d.fpg!==undefined){fpage=+d.fpg;render()}
+ else if(d.cell!==undefined)moveCell(+d.cell);
+ else if(b.id==='mvK'){mv=null;save();render()}
+ else if(b.id==='mvR'){delete S.place[cat];mv={i:null};save();render();toast('Товары стоят как в меню')}
+ else if(d.cat!==undefined){cat=d.cat;fpage=0;if(mv)mv.i=null;if(!cat||fixOn())q='';render();const g=$('.grid');if(g)g.scrollTop=0}
+ else if(d.z)quickAdd(P.find(p=>p.id===d.p),d.z);
  else if(d.p)addProduct(P.find(p=>p.id===d.p));
  else if(d.o){S.cur=+d.o;save();render()}
  else if(b.id==='ordL')ordersSheet();
@@ -2223,6 +2347,19 @@ $('#view').addEventListener('click',e=>{
  else if(b.id==='pay'||b.id==='payR')paySheet(o);
  else if(b.id==='showOrder'){showO=!showO;render()}
 });
+/* «Расставить»: the first tap takes a product, the second puts it into the other cell; what stood there changes places with it. */
+function moveCell(i){const a=S.place[cat].a;if(mv.i==null){if(a[i])mv.i=i;return render()}
+ if(mv.i!==i){while(a.length<=Math.max(i,mv.i))a.push(null);[a[i],a[mv.i]]=[a[mv.i],a[i]];while(a.length&&!a.at(-1))a.pop();save()}mv.i=null;render()}
+/* A fast finger slips a little, and a browser then drops the tap. On the buttons that are pressed all day (products, categories, options, payment, PIN)
+   a touch counts when the finger leaves on the button where it came down. The browser's own click of that touch is not used, so nothing is added twice
+   and nothing under a window that has just opened is pressed. A button drawn again in between is known by its data. */
+{const A='.grid.fix button,.pbar button,.foot button,.ln .qb,.key,.cpin-keys button,.kp button,.paysh .opt,.psh .opt,.sbar button',D=new Map(),sig=b=>b.id+'|'+JSON.stringify(b.dataset);let mine=false,ours=false;
+ const T=(n,f)=>document.addEventListener(n,f,true);
+ T('pointerdown',e=>{if(e.pointerType==='mouse'){ours=false;return}const b=e.target.closest&&e.target.closest(A);ours=!!b;if(b)D.set(e.pointerId,sig(b))});
+ T('pointercancel',e=>D.delete(e.pointerId));
+ T('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});   // a long press is not a right click here
+ T('pointerup',e=>{const k=D.get(e.pointerId);D.delete(e.pointerId);if(k===undefined)return;const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest(A);if(!b||sig(b)!==k)return;mine=true;try{b.click()}finally{mine=false}});
+ T('click',e=>{if(!mine&&ours&&e.isTrusted&&(e.pointerType==='touch'||e.pointerType==='pen')){e.stopImmediatePropagation();e.preventDefault()}})}
 const guard=f=>()=>{if(S.user)f()};
 $('#who').onclick=()=>{S.user=null;save();render()};
 $('#bChecks').onclick=guard(histSheet);
@@ -2230,7 +2367,7 @@ $('#bShift').onclick=guard(shiftSheet);
 $('#bMore').onclick=guard(moreSheet);lblBadge();
 $('#cloudPill').onclick=()=>need('cloud',null,'Облако',()=>cloudSheet());
 function takeMenu(rec){CLOUDMENU=rec;applyRules();applyOfficeMod();if(!applyMenu(rec.data))return false;stkInit();
- if(!applyOfficeBonus())P.forEach(p=>{if(p.pr.x!=null&&!COF.includes(p.c)&&!S.bonus[p.id])S.bonus[p.id]={on:true,pct:5}});cat='';if(S.user)render();return true}
+ if(!applyOfficeBonus())P.forEach(p=>{if(p.pr.x!=null&&!COF.includes(p.c)&&!S.bonus[p.id])S.bonus[p.id]={on:true,pct:5}});if(!fixOn())cat='';preImg();if(S.user)render();return true}
 async function pullMenu(manual){if(!window.NC||!NC.place||halt)return;const r=await NC.menu(CLOUDMENU?{version:CLOUDMENU.version,at:CLOUDMENU.at}:null);if(!r){if(manual)toast(NC.state==='ok'?'Меню из офиса пока не опубликовано':'Нет связи с облаком: меню не проверено');return}
  if(r.same){if(manual)toast('Меню уже последнее');return}
  if(demoMenu(r.data)){if(manual||pullMenu.skip!==r.version)toast('Из офиса пришло меню-пример: касса его не взяла и работает со своим меню');pullMenu.skip=r.version;return}
@@ -2290,7 +2427,7 @@ let evAt=null,evFull=0;
 async function pullRemote(){if(!MAIN||!window.NC||!NC.place)return;const t=await NC.lastEvent(['expense','expense_own','supply','shift_ack']);if(t===undefined||t===evAt&&Date.now()-evFull<180000)return;
  evAt=t;evFull=Date.now();await pullRemoteExp();await pullRemoteSup();await pullRemoteAck()}
 const mainTick=()=>checkMain(S.claimMain).then(()=>{if(MAIN&&S.claimMain){delete S.claimMain;save()}});setTimeout(()=>mainTick().then(pullSupply).then(pullStop),2500);setInterval(mainTick,60000);setInterval(pullRemote,15000);setInterval(()=>pullSupply().then(pullStop),60000);setInterval(()=>repSoon(0),REP.GAP);
-window.__nero={P,GR,recipe,stkKeys,save,mirror,pullRemoteExp,pullRemoteSup,pullRemoteAck,pullMenu,pullSupply,pullStop,checkMain,arcRun,repRun,REP,get S(){return S},get MAIN(){return MAIN},get AB(){return AB}};
+window.__nero={P,GR,recipe,stkKeys,save,mirror,pullRemoteExp,pullRemoteSup,pullRemoteAck,pullMenu,pullSupply,pullStop,checkMain,arcRun,repRun,REP,fitGrid,cellsOf,askG,get S(){return S},get MAIN(){return MAIN},get AB(){return AB}};
 if(window.NC){let hadPlace=!!NC.place;NC.on(cloudPill);NC.on(()=>{if(!!NC.place!==hadPlace){hadPlace=!!NC.place;MAIN=false;setBranch();if(hadPlace)setTimeout(()=>{checkMain();pullMenu()},300)}if(backlog&&NC.pending()<300){backlog=false;setTimeout(save,50)}});cloudPill()}
 render();
 
