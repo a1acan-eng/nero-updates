@@ -147,6 +147,7 @@ label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
 <script src="vendor/supabase.js"></script>
 <script src="store.js"></script>
 <script src="cloud.js"></script>
+<script src="report.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -377,8 +378,8 @@ function dishIssues(p){const out=[];if(!p.cat)out.push('нет категори�
 
 /* ---------- Navigation ---------- */
 const GROUPS=[
- ['sales','Продажи',3,['Сводка','Операции','Смены']],
- ['reports','Отчёты',5,['Каталог','Недавние','Чеки','Акционный стакан','Финансовые отчёты']],
+ ['sales','Продажи',3,['Сводка','Чеки','Смены']],
+ ['reports','Отчёты',5,['Отчёт о продажах','Свой отчёт','ABC / XYZ анализ','Что не продаётся','Акционный стакан','Финансовые отчёты']],
  ['menu','Меню и цены',0,null],
  ['stock','Склад',3,['Рабочий стол','Документы','Остатки','Движение товаров','Себестоимость','Наборы для пересчёта','Склады','Контрагенты','Фасовки','Прейскурант цен']],
  ['fin','Финансы',5,['Способы оплаты','Кассовые смены','Кассы и инкассации','Приём платежей','Задолженность','Типы расходов','Регистр операционных расходов','Прибыль и убытки']],
@@ -392,23 +393,24 @@ const MENU=[['dishes','Блюда',()=>D.prods.filter(p=>!p.del).length],['mods'
  ['cats','Категории и группы',null],['import','Загрузка из Excel',null],['msettings','Настройки меню',null]];
 /* Sections that are not built here yet, but already work somewhere else in Nero: [what is there, where, link]. No entry = really not made yet. */
 const OWN=['«Владелец»','sahip.html'],SKL=['«Склад центра и заказы»','sklad.html'],KAS=p=>['на кассе: '+p,''];
-const WHERE={'Сводка':['Выручка, чистая прибыль, расходы и часы пик за месяц',...OWN],'Операции':['Все чеки по датам, возврат, повторная печать',...KAS('«Чеки»')],'Смены':['Смены с расхождениями и приёмкой','«Кассовые смены»','#Кассовые смены'],
- 'Чеки':['Чеки за день, неделю, месяц или свои даты, чеки с риском',...KAS('«Чеки»')],'Финансовые отчёты':['Отчёт за месяц: прибыль, зарплаты, расходы',...OWN],
+const WHERE={'Смены':['Смены с расхождениями и приёмкой','«Кассовые смены»','#Кассовые смены'],
+ 'Финансовые отчёты':['Отчёт за месяц: прибыль, зарплаты, расходы',...OWN],
  'Рабочий стол':['Заказы филиалов, сборка и накладные',...SKL],'Документы':['Поставки от поставщиков и накладные филиалам',...SKL],'Себестоимость':['Себестоимость каждого блюда и размера','«Техкарты и себестоимость»','@tk'],
  'Контрагенты':['Поставщики и долги перед ними',...SKL],'Прейскурант цен':['Цена каждого товара склада',...SKL],
  'Кассы и инкассации':['Внесение, изъятие, X-отчёт, сколько должно быть в кассе',...KAS('«Ещё» → «Касса»')],'Задолженность':['Долги поставщикам',...SKL],'Регистр операционных расходов':['Расходы за месяц по статьям',...OWN],'Прибыль и убытки':['Выручка, себестоимость, зарплаты, расходы, чистая прибыль',...OWN],
  'Специальные предложения':['«Счастливые часы»: скидка сама включается в выбранные часы и категории',...KAS('«Ещё» → «Настройки»')],'Скидки':['Скидка на заказ, по праву или с PIN старшего',...KAS('кнопка «Скидка» в заказе')],
  'Сотрудники':['Имена, должности, ставки и PIN',...KAS('«Ещё» → «Настройки» → «Сотрудники и PIN»')],'Должности и права':['Что можно без PIN старшего','«Правила касс»','#Правила касс'],
  'Расписание и табель':['Отработанные часы каждого. Расписания смен пока нет',...OWN],'Зарплата':['Зарплата и бонус каждого за месяц; премии и штрафы ставятся на кассе',...OWN],
- 'Журнал действий':['Удаления, скидки, возвраты, ящик за смену',...KAS('«Ещё» → «Журнал»')],
  'Точки и реквизиты':['Реквизиты точки для чека',...KAS('«Ещё» → «Настройки»')],'Печатные формы':['Шапка, низ и вид чека, ширина бумаги',...KAS('«Ещё» → «Настройки»')],'Интеграции':['Отчёты кассы в Telegram-группу',...OWN]};
-const READY=['Остатки','Бонус за продажи','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия'];
+/* Sales report (report.js): the page and the part it opens with. */
+const REPV={'Сводка':'days','Отчёт о продажах':'items','Свой отчёт':'own','ABC / XYZ анализ':'abc','Что не продаётся':'none'};
+const READY=[...Object.keys(REPV),'Чеки','Журнал действий','Остатки','Бонус за продажи','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия'];
 let view='dishes',openGrp='menu',soon=null;
 let F={q:'',cat:'',wo:'',del:false,open:{}};
 function side(){
  $('#side').innerHTML=`<a class="home" href="index.html">← Nero</a><div class="logo h">Ne<b>ro</b></div><small>Бэк-офис · ${isHQ()?'центр сети Caffelito':esc(D.branches.find(b=>b.id===D.branch)?.n)}</small>${isHQ()?'<a class="home" href="sklad.html" style="margin:8px 0">Склад центра и заказы →</a>':''}`+
  GROUPS.map(([k,n,stage,items])=>{
-  const head=`<button class="grp" data-grp="${k}" aria-expanded="${openGrp===k}">${n}${stage?`<em>этап ${stage}</em>`:''}</button>`;
+  const head=`<button class="grp" data-grp="${k}" aria-expanded="${openGrp===k}">${n}${stage&&!items.some(t=>READY.includes(t))?`<em>этап ${stage}</em>`:''}</button>`;
   if(openGrp!==k)return head;
   if(k==='menu')return head+MENU.map(([v,t,c])=>`<button class="nav ${view===v&&!soon?'on':''}" data-v="${v}">${t}${c?`<span>${c()}</span>`:''}</button>`).join('');
   return head+items.map(t=>`<button class="nav ${soon===t?'on':''}${READY.includes(t)||WHERE[t]?'':' off'}" data-soon="${esc(t)}">${t}</button>`).join('');
@@ -478,6 +480,7 @@ document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-mode]
 function crumb(t){$('#crumb').innerHTML=`${esc((soon&&GROUPS.find(g=>(g[3]||[]).includes(soon))||GROUPS.find(g=>g[0]==='menu'))[1])} · <b>${esc(t)}</b>`;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===D.mode))}
 function renderSoon(t){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();
  if(t==='Правила касс'||t==='Способы оплаты'||t==='Типы расходов')return rulesView(t);if(t==='Кассовые смены'||t==='Подозрительные действия')return ctrlView(t);if(t==='Остатки')return restView();
+ if(REPV[t]||t==='Чеки'||t==='Журнал действий')return repView(t);
  const w=WHERE[t],stage=GROUPS.find(g=>(g[3]||[]).includes(t))?.[2];
  $('#main').innerHTML=`<h1 class="h">${esc(t)}</h1>${w?`<p class="sub">Отдельной страницы в офисе пока нет, но это уже работает.</p>
  <div class="soon"><b>${esc(w[0])}</b><p style="margin:10px 0 0">${w[2]?'Где: ':''}${w[2]?`<button class="btn" id="goW">${esc(w[1])} →</button>`:esc(w[1][0].toUpperCase()+w[1].slice(1))}</p></div>`
@@ -636,6 +639,15 @@ async function restView(){const t='Остатки',head='<h1 class="h">Оста�
  $('#main').innerHTML=head+`<p class="sub">${src}. Посчитано ${L.length} из ${d.stkN||L.length} товаров${nl?`, <span class="warn">заканчивается: ${nl}</span>`:''}. На сумму около <b>${so(L.reduce((a,l)=>a+l.sum,0))} сум</b> по закупочным ценам.</p>
  <div class="card scroll"><table><thead><tr><th>Товар</th><th class="num">Остаток</th><th class="num">Уходит за смену</th><th class="num">Хватит</th><th class="num">Сумма</th><th>Считали</th></tr></thead><tbody>
  ${gs.map(g=>`<tr><td colspan="6"><b>${esc(g||'Другое')}</b></td></tr>`+L.filter(l=>l.x[2]===g).map(({x,low,sum})=>`<tr><td>${esc(x[1])}${low?` <span class="tag bad">${x[5]<=0?'закончился':'заканчивается'}</span>`:''}</td><td class="num">${f1(x[5],x[4])} ${esc(x[3])}</td><td class="num">${x[6]?f1(x[6],x[4])+' '+esc(x[3]):'—'}</td><td class="num">${x[6]&&x[5]>0?'≈ '+(x[5]/x[6]<10?Math.floor(x[5]/x[6]*10)/10:Math.floor(x[5]/x[6])).toLocaleString('ru-RU')+' смен':'—'}</td><td class="num">${sum?so(sum)+' сум':'—'}</td><td>${new Date(x[7]).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}</td></tr>`).join('')).join('')}</tbody></table></div>`+ctr}
+
+/* ---------- Отчёты, Чеки, Журнал действий (report.js): the pages of the sales report share their dates and what was already loaded. ---------- */
+const REPS={rep:{},checks:{},log:{}};
+function repView(t){const costs=new Map();$('#main').innerHTML=`<h1 class="h">${esc(t)}</h1><div id="rep" style="margin-top:18px"></div>`;
+ const cut=()=>D.settings.rulesOn?NR.norm(D.rules).cut:REPS.rep.data?.docs.at(-1)?.cut,el=$('#rep'),login=()=>cloudLogin(()=>{Object.values(REPS).forEach(s=>s.data=null);if(soon===t)repView(t)});
+ if(t==='Чеки')return void NREP.checks(el,{state:REPS.checks,cut,login});if(t==='Журнал действий')return void NREP.journal(el,{state:REPS.log,cut,login});
+ /* Planned cost price now, for days that were sold before the tech card was ready. The kasas know a dish as 'c' + its id here. */
+ const cost=(id,z)=>{const k=id+'|'+z;if(!costs.has(k)){const p=prodBy(id.slice(1)),s=p&&(p.sizes.length?p.sizes.find((x,i)=>NR.size(x,i)===z):{id:''});costs.set(k,s?costFor(p,s.id).cost:undefined)}return costs.get(k)};
+ NREP.mount(el,{state:REPS.rep,tab:REPV[t],cut,cost,login,none:NC.place?'Касса ещё не присылает отчёт. Обновите Nero на главной кассе.':'Продажи приходят из облака.'})}
 
 /* ---------- Финансы → Кассовые смены, Контроль → Подозрительные действия ----------
    Data: the main kasa's summary in the cloud (signed in), or else the kasa of this browser. The office can accept a shift; the kasa applies it. */

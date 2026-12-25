@@ -20,7 +20,7 @@ window.NST=(()=>{
  const put=(sid,k,start,items)=>run('blocks','readwrite',s=>{s.delete(span(sid,k,start,Infinity));
   for(let i=0;i<items.length;i+=BLOCK){const part=items.slice(i,i+BLOCK);s.put({t1:newest(part),items:part},[sid,k,start+i])}});
  /* Newest records before place `end`, back to time `since` (and at least to place `from`). Stops at a gap. → {base, items} */
- const tail=(sid,k,end,since,from)=>{const parts=[];let base=end;
+ const tail=(sid,k,end,since,from)=>{const parts=[];let base=end;if(!(end>0))return Promise.resolve({base:0,items:[]});            // nothing archived yet
   return run('blocks','readonly',(s,box)=>{s.openCursor(span(sid,k,0,end,true),'prev').onsuccess=e=>{const c=e.target.result;if(!c)return;
    const st=c.key[2],v=c.value;if(st+v.items.length<base)return;                       // a gap: older blocks can't be placed
    if(v.t1&&v.t1<since&&base<=(from??base))return;
@@ -28,10 +28,13 @@ window.NST=(()=>{
  /* Replace one record (a refund marks the old sale). */
  const set=(sid,k,i,item)=>run('blocks','readwrite',s=>{s.openCursor(span(sid,k,0,i),'prev').onsuccess=e=>{const c=e.target.result;if(!c)return;
   const v=c.value,j=i-c.key[2];if(j<v.items.length){v.items[j]=item;c.update(v)}}});
+ /* Goes through every archived record of a kind; f may change the record and returns true when it did. */
+ const each=(sid,k,f)=>run('blocks','readwrite',s=>{s.openCursor(span(sid,k,0,Infinity)).onsuccess=e=>{const c=e.target.result;if(!c)return;
+  if(c.value.items.filter(f).length)c.update(c.value);c.continue()}});
  const kvSet=(k,v)=>run('kv','readwrite',s=>{s.put(v,k)});
  const kvGet=k=>run('kv','readonly',(s,box)=>{s.get(k).onsuccess=e=>{box.v=e.target.result}});
  /* For pages that only read 'cfl-pos' on the kasa's computer (Wallet, Владелец): add the archived records of the last `days` days. */
  async function hydrate(T,days,kinds){if(!T||!T.arc)return T;const since=Date.now()-(days||62)*86400000;
   for(const k of kinds||KINDS){const end=T.arc[k]||0;if(!end)continue;try{const r=await tail(T.sid,k,end,since);T[k]=r.items.concat(T[k]||[])}catch(e){}}return T}
- return{KINDS,put,tail,set,kvSet,kvGet,hydrate}
+ return{KINDS,put,tail,set,each,kvSet,kvGet,hydrate}
 })();

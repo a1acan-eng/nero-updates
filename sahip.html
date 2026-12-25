@@ -77,6 +77,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<div class="wrap" id="repv" hidden></div>
 <script src="pay.js"></script>
 <script src="hr.js"></script>
 <script src="rules.js"></script>
@@ -86,6 +87,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="store.js"></script>
 <script src="cloud.js"></script>
 <script src="telegram.js"></script>
+<script src="report.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -182,6 +184,8 @@ function view(){
  <div class="two"><section><h2 class="cd">Сотрудники</h2><table><thead><tr><th>Сотрудник</th><th class="n">Дни</th><th class="n">Часы</th><th class="n">Зарплата</th><th class="n">Бонус</th></tr></thead><tbody>
   ${staff.map(([n,v])=>`<tr><td><b>${esc(n)}</b>${v.odd?`<div class="lbl neg">уход не отмечен: ${v.odd}. Управляющий может поправить на кассе</div>`:''}</td><td class="n">${v.days.size}</td><td class="n">${Math.round(v.h)}</td><td class="n">${so(v.pay)}</td><td class="n pos">+${so(v.bon)}</td></tr>`).join('')||'<tr><td colspan="5" class="lbl">В этом месяце смен нет</td></tr>'}</tbody></table></section>
   <section><h2 class="cd">Расходы</h2>${cats.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span class="v">${so(v)}</span><span class="bar"><i style="width:${v/cmax*100}%"></i></span></div>`).join('')||'<p class="lbl">В этом месяце расходов нет.</p>'}${c.paid?`<p class="note">Выплачено зарплаты из кассы: ${so(c.paid)}. Она уже входит в строку «Зарплаты».</p>`:''}${ownView(c)}</section></div>
+ ${SRC?`<h2 class="cd">Продажи подробно</h2><p class="lbl" style="margin:0 0 12px">Любые даты: что продаётся лучше, что не продаётся, кто сколько продал, каждый чек.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${Object.entries(RPV).map(([k,x])=>`<button class="btn2" data-rp="${k}">${x[0]}</button>`).join('')}</div>`:''}
  <h2 class="cd">Часы пик</h2><div id="pkv"></div>
  ${ctrlView(c)}
  <h2 class="cd">Отчёт за месяц</h2>
@@ -195,6 +199,13 @@ function view(){
  NPEAK.mount($('#pkv'),peakSales,SRC==='cloud'?{state:PKS}:{state:PKS,catOf:pid=>PCAT[pid]||''});
  NTG.mount($('#tgv'));
 }
+/* Sales report, receipts and journal (report.js) open instead of the page, in an element of their own: the page behind goes on renewing itself. */
+const RPV={rep:['Отчёт о продажах','Продажи',(el,o)=>NREP.mount(el,o)],checks:['Чеки','Чеки',(el,o)=>NREP.checks(el,o)],log:['Журнал действий','Журнал',(el,o)=>NREP.journal(el,o)]},RPS={rep:{},checks:{},log:{}};let repY=0;
+function repOpen(k){const r=$('#repv');if(!k){r.hidden=true;r.innerHTML='';$('#app').hidden=false;scrollTo(0,repY);return}
+ if(r.hidden)repY=scrollY;$('#app').hidden=true;r.hidden=false;r.innerHTML=`<header><button class="home" data-rp="">← Назад</button><span class="cd mark">Nero <b>Владелец</b></span><span class="lbl">${esc(shop())}</span><span class="sp"></span>
+  <div class="seg">${Object.entries(RPV).map(([n,x])=>`<button class="${n===k?'on':''}" data-rp="${n}" aria-pressed="${n===k}">${x[1]}</button>`).join('')}</div></header><div></div>`;
+ scrollTo(0,0);RPV[k][2](r.lastElementChild,{state:RPS[k],cut:()=>RL.cut})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b)repOpen(b.dataset.rp)});
 /* The owner's own expenses: form and the list of everything spent this month. */
 const expOff=(e,L)=>e.rev||L.some(r=>r.rev===e.ts&&r.amount===-e.amount);
 function ownView(c){if(!SRC)return '';const L=c.exp.slice().sort((a,b)=>b.ts-a.ts),cs=[...new Set([...RL.exps.filter(x=>!x.kasa&&!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])],iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};

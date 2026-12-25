@@ -69,7 +69,7 @@ window.NC=(()=>{
  const snapshot=d=>{snapData=d};
  /* Wallet summary goes up a few seconds after each change (sale, expense, shift), at most once per WGAP. */
  let wt=null;const wallet=d=>{walData=d;if(wt)return;wt=setTimeout(()=>{wt=null;flush()},Math.max(1500,WGAP-(Date.now()-walAt)+200))};
- /* Shared documents of one branch in device_snapshots: 'wallet' (kasa → phones, owner), 'main' (which kasa is the main one), 'ostop' (stop-list set in the office → kasas),
+ /* Shared documents of one branch in device_snapshots: 'wallet' (kasa → phones, owner), 'main' (which kasa is the main one), 'ostop' (stop-list set in the office → kasas), 'ps2612-…' (sales report of a month, kasa → office, owner),
     and of the whole business: 'supply' (office warehouse → kasas), 'sklad' (suppliers, between offices), 'bo' and 'bofoto' (copy of the office's menu, recipes and photos). getDoc: undefined = no connection, null = not there yet, {same:true} = nothing new since `known`. */
  const doc=n=>n+'-'+(['supply','sklad','bo','bofoto'].includes(n)?place.tenant_id:place.branch_id||place.tenant_id);
  async function getDoc(n,known){if(!sb||!place||!await live())return undefined;const q=f=>sb.from('device_snapshots').select(f).eq('tenant_id',place.tenant_id).eq('device',doc(n)).limit(1);
@@ -79,6 +79,19 @@ window.NC=(()=>{
   const {data,error}=await q('data,updated_at');if(error)return bad(error);return data&&data[0]||null}
  async function putDoc(n,data){if(!sb||!place||!await live())return null;const at=new Date().toISOString();
   const {error}=await sb.from('device_snapshots').upsert({tenant_id:place.tenant_id,branch_id:place.branch_id,device:doc(n),data,updated_at:at});if(error){lastErr=error.message;if(expired(error))renew();return null}return at}
+ /* Several documents of the branch whose names start with `prefix` (monthly sales reports: 'ps2612-<data set>'): only names and times, or with
+    `names` the documents themselves. undefined = no connection. */
+ async function docs(prefix,names){if(!sb||!place||!await live())return undefined;const own='-'+(place.branch_id||place.tenant_id);
+  let q=sb.from('device_snapshots').select(names?'device,data,updated_at':'device,updated_at').eq('tenant_id',place.tenant_id);q=names?q.in('device',names):q.like('device',prefix+'%'+own);
+  const {data,error}=await q.order('device').limit(500);if(error){lastErr=error.message;if(expired(error))renew();return undefined}return data||[]}
+ /* Single records of the branch between two times, newest first (Office: «Чеки», «Журнал действий»). kinds: a list, or a pattern such as 'log:%'.
+    Read 1000 at a time, 40 000 at most (then .more = true). undefined = no connection. */
+ async function events(kinds,t0,t1){if(!sb||!place||!await live())return undefined;const out=new Map(),N=1000,iso=t=>new Date(t).toISOString();let i=0,n=N;
+  for(;i<40&&n===N;i++){let q=sb.from('device_events').select('client_id,device,payload,happened_at').eq('tenant_id',place.tenant_id).gte('happened_at',iso(t0)).lt('happened_at',iso(t1));
+   q=Array.isArray(kinds)?q.in('kind',kinds):q.like('kind',kinds);if(place.branch_id)q=q.eq('branch_id',place.branch_id);
+   const {data,error}=await q.order('happened_at',{ascending:false}).order('client_id').range(i*N,i*N+N-1);if(error){lastErr=error.message;if(expired(error))renew();return undefined}
+   n=data.length;data.forEach(r=>out.set(r.client_id,r))}
+  return Object.assign([...out.values()],{more:n===N})}
  /* Wallet on a phone, owner page, office: newest summary of this shop's main kasa. */
  const walletGet=async known=>await getDoc('wallet',known)||null;
  /* Events other devices wrote for this branch (expenses and orders from phones, accepted shifts). from: 'wallet-' = only from phones. */
@@ -118,6 +131,6 @@ window.NC=(()=>{
  /* Office pages (Telegram settings): plain table reads and RPCs with the shared sign-in. */
  const db=async(f)=>{if(!sb||!place)throw new Error('Сначала войдите в облако на кассе');if(!await live())throw new Error(SIGNIN_MSG);
   let r=await f(sb);if(r.error&&expired(r.error)&&await renew())r=await f(sb);if(r.error)throw r.error;return r.data};
- return{db,queue,queueAll,safe:f=>safe=f,waiting:()=>outbox().map(e=>e.client_id),getDoc,putDoc,newest,lastEvent,flush,snapshot,wallet,walletGet,remoteEvents,signIn,signOut,menu,publishMenu,on:f=>subs.push(f),device,
+ return{db,queue,queueAll,safe:f=>safe=f,waiting:()=>outbox().map(e=>e.client_id),getDoc,putDoc,docs,events,newest,lastEvent,flush,snapshot,wallet,walletGet,remoteEvents,signIn,signOut,menu,publishMenu,on:f=>subs.push(f),device,
   get ready(){return !!sb},get place(){return place},get state(){return state},get error(){return lastErr},get lastOk(){return lastOk},pending:()=>outbox().length}
 })();
