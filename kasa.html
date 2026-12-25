@@ -67,31 +67,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .fx .im{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#fff;font-weight:700;font-size:1.5em}.fx .im.no{background:var(--tc)}
 .fx .im img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 .fx .n{font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
-/* One price, nothing to choose: the whole cell is the button. */
-.fx.one .im{flex:1 1 0;min-height:0;width:100%;padding-top:3px}.fx.one .n{flex:none;padding:4px 7px 6px;font-size:.94em}.fx.one .p{position:absolute;left:0;top:0;padding:3px 7px 3px 8px;border-radius:0 0 8px 0;font-size:.86em;font-weight:700;color:var(--ink);background:var(--card);white-space:nowrap}
-.fx.one .fi:not(:has(.im)){justify-content:space-between}.fx.one .fi:not(:has(.im)) .n{font-size:1em;padding:7px 8px 0}.fx.one .fi:not(:has(.im)) .p{position:static;background:none;color:var(--mute);padding:0 8px 6px}
+/* One price, nothing to choose: the whole cell is the button. Every photo of a page gets the same height and the price never lies on it (user 2026-12-26):
+   the price stands left of the photo, or above a wide one (.w); the name has a place of its own (--nh), a long name is written smaller (--k). */
+.fx.one .n{flex:none;padding:0 7px;font-size:calc(.94em*var(--k,1));line-height:1.12}.fx.one .p{padding:4px 0 0 7px;font-size:.86em;line-height:1.2;font-weight:700;color:var(--ink);white-space:nowrap}
+.fx.one .fi:has(.im){display:grid;grid-template:minmax(0,1fr) var(--nh,44px)/max-content minmax(0,1fr)}.fx.one .im{grid-area:1/2;min-width:0;min-height:0;padding:4px 6px 0 4px}.fx.one .im.w{grid-area:1/1/2/3;padding:calc(.86em + 5px) 6px 0}
+.fx.one .fi:has(.im)::before{content:'';grid-area:1/1/2/3;background:#fff}.fx.one .im~.p{grid-area:1/1;min-width:3.9em;justify-self:start;align-self:start;z-index:1;color:#1d1d1f}.fx.one .im~.n{grid-area:2/1/3/3;align-self:center;margin-bottom:2px}.fx.one .im.no{margin:6px 7px 3px 5px;padding:0;border-radius:8px}
+.fx.one .fi:not(:has(.im)){justify-content:space-between}.fx.one .fi:not(:has(.im)) .n{font-size:calc(1em*var(--k,1));padding:7px 8px 0}.fx.one .fi:not(:has(.im)) .p{color:var(--mute);padding:0 8px 6px}
 /* Drinks: photo and name open the options, a size button adds the drink at once. */
-.fxt{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 6px;text-align:left}.fxt .im{flex:none;height:100%;aspect-ratio:7/8;max-width:36%;border-radius:7px}.fxt .n{flex:1 1 0;min-width:0;font-size:1.1em}
+.fxt{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 6px;text-align:left}.fxt .im{flex:none;height:100%;aspect-ratio:7/8;max-width:36%;border-radius:7px}.fxt .n{flex:1 1 0;min-width:0;font-size:calc(1.1em*var(--k,1))}
 .fxs{flex:none;display:flex;gap:3px;padding:0 5px 5px;height:calc(46px + 5px)}
 .fxs button,.fxs .b{flex:1 1 0;min-width:0;min-height:0;padding:0;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.05;white-space:nowrap;background:var(--bg);background:color-mix(in srgb,var(--tc) 15%,var(--card));border:1.5px solid var(--line);border-color:color-mix(in srgb,var(--tc) 50%,var(--card))}
 .fxs b{font-size:1.14em;font-weight:700}.fxs small{font-size:.74em;font-weight:600;color:var(--mute);letter-spacing:-.03em}
 .fxs.one>*{flex-direction:row;gap:10px}.fxs.one small{font-size:.95em}
-.fxs button.in{background:var(--sel);border-color:var(--selb);box-shadow:inset 0 0 0 1px var(--selb)}
+.fxs .in{background:var(--sel);border-color:var(--selb);box-shadow:inset 0 0 0 1px var(--selb)}
 .fxs button[aria-disabled]{opacity:.35;text-decoration:line-through}
-@container (min-height:165px){.fxs{height:calc(56px + 5px)}.fxt .n{font-size:1.2em}}@container (min-height:130px){.fx .n{-webkit-line-clamp:4}}
+@container (min-height:165px){.fxs{height:calc(56px + 5px)}.fxt .n{font-size:calc(1.2em*var(--k,1))}}@container (min-height:130px){.fx .n{-webkit-line-clamp:4}}
 /* «Цветные»: the whole cell in the colour of the category. */
-.fx.col{background:var(--tc);color:#fff;border-color:rgba(0,0,0,.22)}.fx.col .fi:not(:has(.im)) .p{color:rgba(255,255,255,.95)}.fx.col .fxs button,.fx.col .fxs .b{background:rgba(255,255,255,.94);color:#1d1d1f;border-color:transparent}.fx.col .fxs small{color:#4f5157}.fx.col .fxs button.in{background:#ffe0bd;border-color:#1d1d1f;box-shadow:none}
+.fx.col{background:var(--tc);color:#fff;border-color:rgba(0,0,0,.22)}.fx.col .fi:not(:has(.im)) .p{color:rgba(255,255,255,.95)}.fx.col .fxs button,.fx.col .fxs .b{background:rgba(255,255,255,.94);color:#1d1d1f;border-color:transparent}.fx.col .fxs small{color:#4f5157}.fx.col .fxs .in{background:#ffe0bd;border-color:#1d1d1f;box-shadow:none}
 .fx.plain{border-left:6px solid var(--tc)}
 .fx.in{outline:3px solid var(--selb);outline-offset:-3px}.fx.col.in{outline-color:var(--ink)}
 .fx .inq{position:absolute;top:4px;right:4px;min-width:27px;height:27px;padding:0 7px;border-radius:999px;background:var(--selb);color:var(--seli);font-weight:700;font-size:16px;line-height:27px;text-align:center;pointer-events:none}.fx.col .inq{background:var(--ink);color:var(--bg)}
-.fx.off .fi{opacity:.4;filter:grayscale(1)}.fx .no0{position:absolute;left:6px;top:6px;background:var(--bad);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 7px;pointer-events:none}.fx:not(:has(.im)) .no0{left:auto;right:6px}.fx.one:not(:has(.im)) .no0{top:auto;bottom:6px}.fx.one.off .im~.p{display:none}.fx.one .im.no{padding-top:20px}
+.fx.off .fi{opacity:.4;filter:grayscale(1)}.fx .no0{position:absolute;left:6px;top:6px;background:var(--bad);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 7px;pointer-events:none}.fx:not(:has(.im)) .no0{left:auto;right:6px}.fx.one:not(:has(.im)) .no0{top:auto;bottom:6px}.fx.one.off .im~.p{visibility:hidden}.fx.one:has(.im:not(.w)) .inq{left:8px;right:auto;top:calc(1.2em + 9px)}.fx.one:not(:has(.im)) .inq{top:auto;bottom:4px}
+/* How many of a drink are in the order stands on its size button, where it hides no name. */
+.fxs>*{position:relative}.fx:has(.fxs) .inq{display:none}.fxs [data-n]::after{content:attr(data-n);position:absolute;top:-8px;right:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--selb);color:var(--seli);font-weight:700;font-size:14px;line-height:22px;text-align:center}
 .fc{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px;grid-auto-rows:minmax(0,118px);gap:6px;min-height:0}.c2>.fc{grid-template-columns:repeat(2,minmax(0,1fr))}.fq{grid-column:1/-1;position:relative;display:block}.fq svg{position:absolute;left:10px;top:12px;width:20px;height:20px;color:var(--mute);pointer-events:none}
 .fq input{width:100%;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px 0 36px;font:inherit;font-weight:600}
 .fcb{min-height:0;border-radius:10px;border:1.5px solid var(--line);border-left:8px solid var(--tc);background:var(--card);padding:0 8px;text-align:left;font-weight:700;font-size:16px;line-height:1.15;overflow:hidden;overflow-wrap:anywhere}.fcb.on{background:var(--tc);border-color:var(--tc);color:#fff}
 :root[data-theme=light] .fx,:root[data-theme=light] .fcb:not(.on),:root[data-theme=light] .fq input{border-color:#c3c7ce}:root[data-theme=light] .fcb:not(.on){border-left-color:var(--tc)}:root[data-theme=light] .fx.plain{border-left-color:var(--tc)}
 .fpg{display:flex;gap:6px;padding-top:6px}.fpg button{flex:1 1 0;height:52px;border-radius:10px;background:var(--card);border:1.5px solid var(--line);font-weight:700;font-size:17px}.fpg button.on{background:var(--sel);border-color:var(--selb)}
 /* «Расставить»: tap a product, then its new cell. */
-.fx.mv{width:100%}.fx.mv.sel{outline:4px solid var(--selb);outline-offset:-4px;background:var(--sel)}.fx.mv.free{background:none;border-style:dashed;border-width:2px}
+.fx.mv{width:100%}.fx.mv .im.w{padding-top:5px}.fx.mv.sel{outline:4px solid var(--selb);outline-offset:-4px;background:var(--sel)}.fx.mv.free{background:none;border-style:dashed;border-width:2px}
 .mvb .mvt{flex:1;min-width:0;font-weight:600;font-size:17px;line-height:1.25}
 /* Order lines in two rows: name, size, sum / comment, options, − n +. Twice as many fit as before. */
 /* Buttons that are pressed all day never start a scroll (see the touch code at «A fast finger slips»). */
@@ -102,13 +107,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
  .toast{top:5px;max-width:560px;pointer-events:none}}
 /* Options of a drink on a wide screen: everything at once in two columns, what must be chosen on the left, extras on the right. */
 .shade:has(.psh){align-items:center;padding-top:0}
-.sheet.psh,.sheet.more,.sheet.paysh{scrollbar-gutter:auto}.sheet.psh{width:min(1140px,98%);max-height:calc(97vh*var(--z,1));border-radius:20px;padding:14px 18px 0}.sheet.psh.p1{width:min(620px,98%)}
-.psh>.sbody{margin:0 -18px;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0 12px;align-content:start}.psh.p1>.sbody{grid-template-columns:minmax(0,1fr)}
+.sheet.psh,.sheet.more,.sheet.paysh{scrollbar-gutter:auto}.sheet.psh{width:min(1140px,98%);max-height:calc(97vh*var(--z,1));border-radius:20px;padding:14px 18px 0}.sheet.psh.p1{width:min(620px,98%)}.sheet.psh.wide{width:min(1500px,98%)}
+.psh>.sbody{margin:0 -18px;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0 12px;align-content:start;align-items:start}.psh.p1>.sbody{grid-template-columns:minmax(0,1fr)}.psh.wide>.sbody{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
 .psh .pt{grid-column:1/-1;display:flex;align-items:baseline;gap:12px}.psh .pt h3{margin:0}
 .psh .cap{margin:8px 0 0;padding:8px 10px 10px;border-radius:12px}.psh .cap h4{margin:0 0 6px}.psh .cap .pl{padding:2px 10px}
 .psh .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:6px}.psh .opt{min-height:var(--oh,46px);min-width:0;padding:3px 10px;border-radius:10px;font-weight:600;line-height:1.12;font-size:14.5px;overflow-wrap:break-word;display:flex;flex-direction:column;justify-content:center}.psh .opt small{font-size:12.5px;margin-top:1px}
-.psh .opt.mph{display:grid;grid-template-columns:34px minmax(0,1fr);align-content:center;column-gap:7px;padding:3px 5px 3px 4px}.psh .opt.mph img{width:34px;height:34px;border-radius:7px}
-.psh .opt.on::after{top:3px;right:3px;width:19px;height:19px;font-size:12px;line-height:19px}.psh .opts.szs{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.psh .opts.szs .opt{min-height:58px;text-align:center;font-size:19px;font-weight:700}
+.psh .opt.mph{display:grid;grid-template-columns:34px minmax(0,1fr);align-content:center;column-gap:7px;padding:3px 5px 3px 4px}.psh .opt.mph img{width:34px;height:min(34px,var(--oh,46px) - 8px);border-radius:7px}
+.psh .opt.on::after{top:3px;right:3px;width:19px;height:19px;font-size:12px;line-height:19px}.psh .opt.mph.on::after{top:1px;left:1px;right:auto}.psh .opts.szs{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.psh .opts.szs .opt{min-height:58px;text-align:center;font-size:19px;font-weight:700}
 .psh.tight{padding-top:10px}.tight .pt h3{font-size:20px}.psh.tight .cap{margin-top:5px;padding:6px 8px 7px}.psh.tight .cap h4{margin:0 0 4px;font-size:13px}.psh.tight .opts{gap:5px}.psh.tight .opt{font-size:14px}.psh.tight .sbar{padding:8px 0 10px}.psh.tight .sbar .btn,.psh.tight .sbar .btn2{height:54px;min-height:54px}
 .psh .ded{margin-top:8px;padding:8px 12px;font-size:12px}.psh .sbar{padding:10px 0 14px}.psh .sbar .btn,.psh .sbar .btn2{height:60px;min-height:60px}.psh .sbar .btn2{flex:0 0 28%}
 /* Order (receipt) on the LEFT, products on the right: 30 / 70. Pay buttons stay at the bottom of the order. */
@@ -199,7 +204,7 @@ button:active:enabled{outline:3px solid var(--selb);outline-offset:-3px;box-shad
 .tw{overflow-x:auto}
 .opt{position:relative;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);text-align:left;line-height:1.2}
 .opt small{display:block;color:var(--mute);font-size:13px}
-.opt.mph{display:inline-grid;grid-template-columns:38px auto;column-gap:10px;align-items:center;padding:6px 14px 6px 6px}.opt.mph img{grid-row:1/span 2;width:38px;height:38px;border-radius:9px;object-fit:cover;background:#fff}.opt.mph small{grid-column:2}
+.opt.mph{display:inline-grid;grid-template-columns:38px auto;column-gap:10px;align-items:center;padding:6px 14px 6px 6px}.opt.mph img{grid-row:1/span 2;width:38px;height:38px;border-radius:9px;object-fit:contain;background:#fff}.opt.mph small{grid-column:2}
 .opt.on{border-color:var(--selb);background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--selb)}
 .opt.on::after{content:"✓";position:absolute;top:-8px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--selb);color:var(--seli);font-weight:800;font-size:14px;line-height:22px;text-align:center}.opts.stg .opt.on::after{top:2px;right:2px}
 .seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px}
@@ -562,7 +567,9 @@ const textHtml=t=>{const dl='<hr>',L=String(t).split('\n');
 const printText=t=>printHtml(textHtml(t));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Names on narrow buttons: long Russian words get soft hyphens between syllables, so they break as words do instead of running over the edge. */
-const hyp=s=>esc(s).replace(/[а-яё]{12,}/gi,w=>w.replace(/([аеёиоуыэюя])(?=[бвгджзйклмнпрстфхцчшщ][аеёиоуыэюя])/gi,(m,v,k)=>k>1&&k<w.length-3?v+'\u00AD':v));
+/* «250 г» and «(1 шт)» stay together on one line. */
+const glue=s=>String(s).replace(/(\d) (?=(?:шт|г|кг|л|мл)(?![а-яё]))/gi,'$1\u00A0');
+const hyp=s=>esc(glue(s)).replace(/[а-яё]{12,}/gi,w=>w.replace(/([аеёиоуыэюя])(?=[бвгджзйклмнпрстфхцчшщ][аеёиоуыэюя])/gi,(m,v,k)=>k>1&&k<w.length-3?v+'\u00AD':v));
 const clone=o=>JSON.parse(JSON.stringify(o));
 /* Text boxes grow with what is typed; no drag handle, no sideways scroll. */
 const grow=t=>{if(!t)return;t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
@@ -635,7 +642,10 @@ function stkKeys(){if(stkKeys.c)return stkKeys.c;const u=new Set(),add=a=>(a||[]
  P.forEach(p=>{if(p.u){Object.values(p.u).forEach(add);Object.values(p.ou).forEach(g=>Object.values(g).forEach(a=>Array.isArray(a)?add(a):Object.values(a).forEach(add)));return}
   Object.keys(p.pr).forEach(z=>{add(p.r(z));p.g.forEach(g=>GR[g]&&GR[g].opts.forEach(o=>o.r&&add(o.r(z))))})});
  return stkKeys.c=Object.keys(ING).filter(k=>u.has(k))}
+/* Two wafers stood in the menu twice under an old and a new name (user 2026-12-26). The Office has removed the second ones; a menu sent before that may still hold them. */
+const TWICE={'pcf-wafers125':'Wafers 125 г','pcf-wafer30':'Wafer 30 г'};
 function applyMenu(doc){if(!doc||!Array.isArray(doc.prods)||!doc.prods.length)return false;
+ doc={...doc,prods:doc.prods.filter(d=>!(TWICE[d.id]&&d.n!==TWICE[d.id]&&doc.prods.some(x=>x.n===TWICE[d.id])))};
  const gk={},keyOf=(n,i)=>/сироп/i.test(n)?'syrup':/молок/i.test(n)?'milk':/коф|эспрессо/i.test(n)?'coffee':/лёд|лед/i.test(n)?'ice':'g'+i;
  const milkK=n=>/безлакт/i.test(n)?'lf':/кокос/i.test(n)?'coco':/миндал/i.test(n)?'alm':/банан/i.test(n)?'ban':/овсян/i.test(n)?null:'cow';
  const optR=(key,n)=>key==='milk'?(k=>{const m=milkK(n);return m?[[m,milkQ(k)]]:[]}):key==='coffee'?(k=>[[/декаф|без кофеина/i.test(n)?'decaf':'beans',shotG(k)]]):key==='ice'?(()=>/без/i.test(n)?[]:[['ice',150]]):(()=>[]);
@@ -1041,7 +1051,10 @@ const fixOn=()=>S.scr!=='list'&&innerWidth>=761,nm=n=>so(n).replace(/\s*сум$/
 let fpage=0,mv=null,FX={k:'',n:null};
 /* Cells of a category: product ids, null = empty. A product that left the menu leaves its cell empty and a new one takes the first free cell, so the
    others never move. The manager changes the order with «Расставить». Mostly different products = another menu: start from its own order. */
-function cellsOf(c,list){const ids=list.map(p=>p.id),was=S.place[c]&&S.place[c].a||[],n0=was.filter(Boolean).length,a=was.map(id=>ids.includes(id)?id:null),left=a.filter(Boolean).length;
+function cellsOf(c,list){const ids=list.map(p=>p.id),was=(S.place[c]&&S.place[c].a||[]).filter(id=>!id||!TWICE[id.slice(1)]||ids.includes(id));
+ /* The empty cells behind the two wafers close once, when the new menu came before this version. */
+ if(!S.wf&&list.some(p=>p.n===TWICE['pcf-wafer30'])){S.wf=1;for(let i=was.length-1;i>0;i--){const p=!was[i]&&list.find(p=>p.id===was[i-1]);if(p&&Object.values(TWICE).includes(p.n))was.splice(i,1)}}
+ const n0=was.filter(Boolean).length,a=was.map(id=>ids.includes(id)?id:null),left=a.filter(Boolean).length;
  if(!left||left*2<Math.min(n0,ids.length))a.splice(0,a.length,...ids);
  ids.forEach(id=>{if(a.includes(id))return;const i=a.indexOf(null);if(i<0)a.push(id);else a[i]=id});
  while(a.length&&!a.at(-1))a.pop();S.place[c]={...S.place[c],a};return a}
@@ -1055,8 +1068,17 @@ function fitGrid(n,W,H,t,was){const G=6,u=Math.max(.92,Math.min(1.55,Math.sqrt(W
 const defSel=p=>{const s={};p.g.forEach(g=>{if(GR[g].req){const f=GR[g].opts.find(o=>!optOff(o))||GR[g].opts[0];s[g]=[f.id]}});return s};
 /* One tap is enough while the usual choice is clear. It is not when several options cost the same (вкус Рафа, сорт дрипа) or the usual one ran out: then the window asks. Milk always has its usual one. */
 const askOne=g=>{const G=GR[g];if(!G||!G.req||!G.opts.length)return false;if(optOff(G.opts[0]))return true;const ok=G.opts.filter(o=>!optOff(o)),m=Math.min(...ok.map(o=>o.p));return !/молок/i.test(G.n)&&ok.filter(o=>o.p===m).length>1},askG=p=>p.g.some(askOne);
-const imgOf=p=>S.tiles!=='pic'?'':p.img?`<span class="im"><img src="${esc(p.img)}" alt="" decoding="sync"></span>`:`<span class="im no">${esc(p.n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>`;
-function ftile(p,sz){const off=!!prodMiss(p),z=Object.keys(p.pr),st=`style="--tc:${p.col||catCol[p.c]||'#777'}"`,cl=(S.tiles==='pic'?'':S.tiles==='plain'?' plain':' col')+(off?' off':''),no=off?'<span class="no0">Нет</span>':'',dis=off?' aria-disabled="true"':'';
+/* How much smaller a name must be written to fit into two lines (px = usual size, w = room), and how many lines it takes. A very long one gets three small lines in the same
+   place. The words (space = below zero) are measured once. */
+const nmW={},nmT=n=>nmW[n]=nmW[n]||(c=>{c.font='700 100px '+getComputedStyle(document.body).fontFamily;const em=t=>c.measureText(t).width/100;return glue(n).trim().split(/( +)|(?<=-)/).filter(Boolean).map(t=>t[0]===' '?-em(' '):em(t))})(document.createElement('canvas').getContext('2d'));
+const nmFit=(n,w,px)=>{const m=nmT(n),rows=f=>{let r=1,x=0,sp=0;for(const k of m){if(k<0){sp=-k*f;continue}const v=k*f;if(v>w)return 9;if(x&&x+sp+v>w){r++;x=v}else x+=(x?sp:0)+v;sp=0}return r};
+  for(const k of [1,.94,.88,.82]){const r=rows(px*k);if(r<3)return[k,r]}return[Math.min(.8,nmWord(n,w,px)),2]};
+/* …and to keep every word whole («жасминовы-й»). */
+const nmWord=(n,w,px)=>Math.max(.7,Math.min(1,Math.floor((w-1)/(Math.max(...nmT(n))*px)*100)/100));
+/* Wide photos (width / height above IMW) stand below the price, the others beside it: whichever makes them bigger. In narrow high cells all stand below. */
+const IMR={};let IMW=9;document.addEventListener('load',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.naturalHeight||!i.closest('.fx.one'))return;const u=i.getAttribute('src');IMR[u]=i.naturalWidth/i.naturalHeight;i.parentNode.classList.toggle('w',IMR[u]>IMW)},true);
+const imgOf=p=>S.tiles!=='pic'?'':p.img?`<span class="im${IMR[p.img]>IMW?' w':''}"><img src="${esc(p.img)}" alt="" decoding="sync"></span>`:`<span class="im no">${esc(p.n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>`;
+function ftile(p,sz,k){const off=!!prodMiss(p),z=Object.keys(p.pr),st=`style="--tc:${p.col||catCol[p.c]||'#777'}${k<1?';--k:'+k:''}"`,cl=(S.tiles==='pic'?'':S.tiles==='plain'?' plain':' col')+(off?' off':''),no=off?'<span class="no0">Нет</span>':'',dis=off?' aria-disabled="true"':'';
  if(!p.g.length&&z.length===1&&sz)return `<button class="fx${cl}" data-fp="${p.id}" data-p="${p.id}" ${st}${dis}><span class="fi"><span class="fxt">${imgOf(p)}<span class="n">${hyp(p.n)}</span></span><span class="fxs one"><span class="b"><small>${nm(p.pr[z[0]])}</small></span></span></span>${no}</button>`;
  if(!p.g.length&&z.length===1)return `<button class="fx one${cl}" data-fp="${p.id}" data-p="${p.id}" ${st}${dis}><span class="fi">${imgOf(p)}<span class="n">${hyp(p.n)}</span><span class="p">${nm(p.pr[z[0]])}</span></span>${no}</button>`;
  return `<div class="fx${cl}" data-fp="${p.id}" ${st}><div class="fi"><button class="fxt" data-p="${p.id}" aria-label="${esc(p.n)}: варианты"${dis}>${imgOf(p)}<span class="n">${hyp(p.n)}</span></button><div class="fxs${z.length===1?' one':''}">${z.map(k=>`<button data-p="${p.id}" data-z="${k}" aria-label="${esc(p.n)}${SZ[k]?' '+SZ[k].l:''}"${off||sizeMiss(p,k)?' aria-disabled="true"':''}>${SZ[k]?`<b>${z.length>1?SZ[k].ml:SZ[k].l}</b>`:''}<small>${nm(p.pr[k])}</small></button>`).join('')}</div></div>${no}</div>`}
@@ -1066,21 +1088,25 @@ function fixDraw(list,ql){const fa=$('.fa');if(!fa)return;const W=fa.clientWidth
  let f=fitGrid(Math.max(1,cells.length),W,H,t,pl&&pl.c),n=cells.length;if(pl)pl.c=f.c;
  if(mv){const r=Math.min(Math.ceil(cells.length/f.c)+1,Math.floor((H+6)/((t>0?96:t?52:78)+6)));n=Math.max(n,f.c*r);if(f.per===Infinity)f.h=Math.min(f.h,Math.floor((H-6*(r-1))/r));else n=Math.ceil((n+1)/f.per)*f.per}
  const pages=Math.ceil(n/f.per)||1;fpage=Math.min(fpage,pages-1);const from=f.per===Infinity?0:fpage*f.per,part=Array.from({length:Math.min(n-from,f.per)},(_,i)=>cells[from+i]||null);
+ /* Photo pages: room for the names (as many lines as the longest one needs) and the turning point between tall and wide photos. */
+ const u=Math.round(Math.max(.9,Math.min(1.3,f.u))*100)/100,px=15*u,tw=(W-6*(f.c-1))/f.c-3,fit={};let nl=1,nh=0;
+ if(t===0){list.forEach(p=>{const r=nmFit(p.n,tw-16,px*.94);fit[p.id]=r[0];nl=Math.max(nl,r[1])});nh=Math.ceil(nl*px*.94*1.12)+6;IMW=(tw-px*3.35-17)/Math.max(9,f.h-3-nh-px*.86-5);IMW=IMW<.8?0:Math.max(1,IMW)}else if(t<0)list.forEach(p=>fit[p.id]=nmWord(p.n,tw-16,px));
  const key=[MENUV,cat,ql,W,H,S.tiles,fpage,n,mv?'m'+mv.i:'',...part.map(id=>{const p=by[id];return p?id+(prodMiss(p)?'!':'')+Object.keys(p.pr).map(k=>p.pr[k]+(sizeMiss(p,k)?'!':'')):'-'})].join('|');
  if(FX.k===key&&FX.n)fa.replaceWith(FX.n);else{
-  fa.innerHTML=`<div class="fg" style="--c:${f.c};--h:${f.h}px;--u:${Math.round(Math.max(.9,Math.min(1.3,f.u))*100)/100}">${part.map((id,i)=>{const p=by[id];
-   if(mv)return `<button class="fx one mv${p?S.tiles==='pic'?'':S.tiles==='plain'?' plain':' col':' free'}${mv.i===from+i?' sel':''}" data-cell="${from+i}" ${p?`style="--tc:${p.col||catCol[p.c]||'#777'}"`:'aria-label="Свободная клетка"'}>${p?`<span class="fi">${imgOf(p)}<span class="n">${hyp(p.n)}</span></span>`:''}</button>`;
-   return p?ftile(p,t>0):'<span></span>'}).join('')||'<p class="empty" style="grid-column:1/-1">Ничего не найдено</p>'}</div>${pages>1?`<div class="fpg">${Array.from({length:pages},(_,i)=>`<button class="${i===fpage?'on':''}" data-fpg="${i}" aria-label="Страница ${i+1}">${i+1}</button>`).join('')}</div>`:''}`;FX={k:key,n:fa}}
+  fa.innerHTML=`<div class="fg" style="--c:${f.c};--h:${f.h}px;--u:${u}${nh?`;--nh:${nh}px`:''}">${part.map((id,i)=>{const p=by[id];
+   if(mv)return `<button class="fx one mv${p?S.tiles==='pic'?'':S.tiles==='plain'?' plain':' col':' free'}${mv.i===from+i?' sel':''}" data-cell="${from+i}" ${p?`style="--tc:${p.col||catCol[p.c]||'#777'}${fit[id]<1?';--k:'+fit[id]:''}"`:'aria-label="Свободная клетка"'}>${p?`<span class="fi">${imgOf(p)}<span class="n">${hyp(p.n)}</span></span>`:''}</button>`;
+   return p?ftile(p,t>0,fit[id]):'<span></span>'}).join('')||'<p class="empty" style="grid-column:1/-1">Ничего не найдено</p>'}</div>${pages>1?`<div class="fpg">${Array.from({length:pages},(_,i)=>`<button class="${i===fpage?'on':''}" data-fpg="${i}" aria-label="Страница ${i+1}">${i+1}</button>`).join('')}</div>`:''}`;FX={k:key,n:fa};
+  const e=t>0&&fa.querySelector('.fxt .n');if(e){const w=e.clientWidth,z=parseFloat(getComputedStyle(e).fontSize);fa.querySelectorAll('[data-fp]').forEach(x=>{const k=by[x.dataset.fp]?nmWord(by[x.dataset.fp].n,w,z):1;if(k<1)x.style.setProperty('--k',k)})}}
  const o=cur(),zs={};if(o)o.lines.forEach(l=>{const k=l.pid+'|'+l.size;zs[k]=(zs[k]||0)+l.qty});
  FX.n.querySelectorAll('[data-fp]').forEach(e=>{const id=e.dataset.fp,k=inOrd[id],b=e.querySelector('.inq');e.classList.toggle('in',!!k);
   if(k){if(b)b.textContent=k;else e.insertAdjacentHTML('beforeend',`<b class="inq">${k}</b>`)}else if(b)b.remove();
-  e.querySelectorAll('[data-z]').forEach(x=>x.classList.toggle('in',!!zs[id+'|'+x.dataset.z]))})}
+  e.querySelectorAll('[data-z],.fxs .b').forEach(x=>{const n=x.dataset.z?zs[id+'|'+x.dataset.z]:k;x.classList.toggle('in',!!n);if(n)x.dataset.n=n;else delete x.dataset.n})})}
 /* A size button: the drink with its usual milk, nothing else asked. */
 function quickAdd(p,z){const m=prodMiss(p)||sizeMiss(p,z);if(m)return toast(`${p.n}${SZ[z]&&!prodMiss(p)?' '+SZ[z].l:''}: нет в наличии (${/^стоп/.test(m)?m:'нет: '+m})`);
  if(!S.shift)return openShift();if(askG(p))return productSheet(p,{size:z,sel:defSel(p),note:''});
  putLine(p,z,defSel(p),'');save();render()}
 /* Photos are read in advance, so a category opens complete. */
-let PRE=[];async function preImg(){PRE=[...new Set(P.map(p=>p.img).filter(Boolean))].map(u=>{const i=new Image();i.src=u;return i});for(const i of PRE)try{await i.decode()}catch(e){}}
+let PRE=[];async function preImg(){PRE=[...new Set(P.map(p=>p.img).filter(Boolean))].map(u=>{const i=new Image();i.src=u;return i});for(const i of PRE)try{await i.decode();IMR[i.getAttribute('src')]=i.naturalWidth/i.naturalHeight}catch(e){}}
 setTimeout(preImg,600);
 let rsT=0;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(S.user&&!halt&&document.activeElement?.id!=='q'&&document.activeElement?.id!=='oname')render()},120)});
 function pinPad(id){return `<div class="dots" id="${id}"></div><div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-k="${k}">${k}</button>`).join('')}</div>`}
@@ -1168,9 +1194,13 @@ function addProduct(p){
  productSheet(p);
 }
 /* The options window is as high as the screen allows; its buttons take the height that is left, so nothing has to be scrolled. */
-function fitOpts(){const s=$('#sheet'),b=$('#sheet .sbody'),fit=()=>b.scrollHeight<=b.clientHeight+1;if(!s.classList.contains('psh'))return;s.classList.add('fit');
- for(const h of [54,50,46,43]){s.style.setProperty('--oh',h+'px');if(fit())return}
- s.classList.add('tight');for(const h of [46,43,40,37,34]){s.style.setProperty('--oh',h+'px');if(fit())return}s.classList.remove('fit')}
+function fitOpts(){const s=$('#sheet'),b=$('#sheet .sbody'),fit=(...a)=>a.some(h=>{s.style.setProperty('--oh',h+'px');return b.scrollHeight<=b.clientHeight+1});if(!s.classList.contains('psh'))return;s.classList.add('fit');
+ if(fit(54,50,46,43))return;
+ /* The comment moves under the shorter column. */
+ const [l,r]=b.querySelectorAll('.co'),cm=b.querySelector('.cmb');if(r&&r.offsetHeight+cm.offsetHeight<l.offsetHeight){r.append(cm);if(fit(54,50,46,43))return}
+ /* A low but wide screen: more columns before smaller buttons. */
+ if(!s.classList.contains('p1')&&s.parentNode.clientWidth>1240){s.classList.add('wide');if(fit(54,50,46,43))return}
+ s.classList.add('tight');if(!fit(46,43,40,37,34))s.classList.remove('fit')}
 function productSheet(p,pre,mode,idx){
  const sizes=Object.keys(p.pr),okS=sizes.filter(k=>!sizeMiss(p,k));let size=pre?pre.size:(okS.length?okS:sizes).reduce((a,b)=>(+p.pr[b]<+p.pr[a]?b:a),(okS.length?okS:sizes)[0]);
  let sel=pre?clone(pre.sel):defSel(p),note=pre?.note||'';
@@ -1183,9 +1213,9 @@ function productSheet(p,pre,mode,idx){
   /* «Сироп ваниль» in the group «Сироп» is just «Ваниль» on the fixed screen. */
   const onm=(g,o)=>{const w=g.n.split(' ')[0]+' ';return fx&&o.n.startsWith(w)&&o.n.length>w.length?o.n[w.length].toUpperCase()+o.n.slice(w.length+1):o.n};
   const grB=gid=>{const g=GR[gid];return `<section class="cap"><h4><span class="pl">${esc(g.n)}</span> ${g.req?'<em>обязательно</em>':g.max>1?`<span class="mx">до ${g.max}</span>`:''}</h4><div class="opts">${g.opts.map(o=>{const mi=window.NPHOTO&&NPHOTO.mod(o.n);const no=optOff(o);return `<button class="opt${mi?' mph':''} ${(sel[gid]||[]).includes(o.id)?'on':''}${no?' off':''}" data-g="${gid}" data-o="${o.id}"${no?' disabled':''}>${mi?`<img src="${mi}" alt="">`:''}${fx?`<span>${hyp(onm(g,o))}</span>`:esc(o.n)}<small>${no?'нет в наличии':o.p?'+'+so(o.p):fx?'':'0 сум'}</small></button>`}).join('')}</div></section>`};
-  const cmB=`<section class="cap"><h4><span class="pl">Комментарий для бара</span></h4><textarea id="note" class="auto" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></section><div class="ded" id="ded">${dedTxt()}</div>`;
+  const cmB=`<div class="cmb"><section class="cap"><h4><span class="pl">Комментарий для бара</span></h4><textarea id="note" class="auto" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></section><div class="ded" id="ded">${dedTxt()}</div></div>`;
   const req=p.g.filter(g=>GR[g].req),ext=p.g.filter(g=>!GR[g].req);if(fx)$('#sheet').classList.add('psh',...(ext.length?[]:['p1']));
-  $('#sheet').innerHTML=`<div class="sbody">${fx?`<div class="pt"><h3>${esc(p.n)}</h3><div class="note">${nt}</div></div><div>${szB}${req.map(grB).join('')}${cmB}</div>${ext.length?`<div>${ext.map(grB).join('')}</div>`:''}`:`<h3>${esc(p.n)}</h3><div class="note">${nt}</div>
+  $('#sheet').innerHTML=`<div class="sbody">${fx?`<div class="pt"><h3>${esc(p.n)}</h3><div class="note">${nt}</div></div><div class="co">${szB}${req.map(grB).join('')}${cmB}</div>${ext.length?`<div class="co">${ext.map(grB).join('')}</div>`:''}`:`<h3>${esc(p.n)}</h3><div class="note">${nt}</div>
   ${szB}${p.g.map(grB).join('')}${cmB}`}</div>
   <div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="add">${lbl()}</button></div>`;
   const ta=$('#note');ta.oninput=e=>{note=e.target.value;grow(ta)};grow(ta);

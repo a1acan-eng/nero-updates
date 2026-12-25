@@ -269,9 +269,10 @@ let D=load();const loaded=!!D;if(!D){try{const x=localStorage.getItem(KEY);if(x)
  [['pcf-water','Вода с газом 0,5',5000,'Вода с газом',.5],['pcf-tonic','Швеппс тоник 0,25',15000,'Швеппс Индиан Тоник',.25]].forEach(([id,n,price,i,v])=>{const x=ing(i);if(!x||!bar||D.prods.some(p=>p.n===n))return;
   D.prods.splice(D.prods.reduce((k,p,j)=>p.cat===bar?j:k,D.prods.length-1)+1,0,{id,n,cat:bar,price,u:'pcs',wo:'techcard',sizes:[],groups:[],tks:[{id:'t'+id,n:'',size:'',from:'2026-10-05',to:'',lines:[{k:'ingredient',id:x.id,q:q(x,v)}]}],net:true,del:false,photo:'',cost:0,
    prices:(D.branches||[]).map(b=>({br:b.id,size:'',ch:'pos',price,prep:'Касса'})),bon:{on:false,pct:5}})});
- [['pcf-wafers125','Wafers 125 г','Wafers 125 г фундук и какао'],['pcf-wafer30','Wafer 30 г','Wafer 30 г фундук и какао']].forEach(([id,from,n])=>{const i=D.prods.findIndex(p=>p.n===from&&!p.del);if(i<0||D.prods.some(p=>p.n===n))return;
-  D.prods.splice(i+1,0,{...JSON.parse(JSON.stringify(D.prods[i])),id,n})});
- D.nrm=1})();
+ D.nrm=2})();
+/* Two wafers stood in the menu twice: in December the pack got a new name in the shop's old system and both names were taken over (user 2026-12-26:
+   «ürünler ikişerden olmuş»). It is one product, so the second name goes to «удалённые», once. */
+if(D.nrm===1&&Array.isArray(D.prods)){[['pcf-wafers125','Wafers 125 г'],['pcf-wafer30','Wafer 30 г']].forEach(([id,n])=>{const p=D.prods.find(x=>x.id===id&&x.n===n+' фундук и какао');if(p&&D.prods.some(x=>x.n===n&&!x.del))p.del=true});D.nrm=2}
 /* Rules for the kasas (business day, payment methods, expense categories, PIN list) and shared modifier sets (Poster «наборы»). */
 D.rules=NR.norm(D.rules);D.sets=Array.isArray(D.sets)?D.sets:[];
 /* Saving must never fail silently. The browser gives this page about 5 MB: when it is full, old menu copies move to the big storage (store.js) and we try again. */
