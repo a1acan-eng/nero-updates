@@ -343,7 +343,7 @@ const GROUPS=[
  ['ctrl','Контроль',4,['Подозрительные действия','Фотоотчёты и чек-листы','Журнал действий']],
  ['hall','Зал и экраны',7,['Схема зала','Телевизоры']],
  ['set','Настройки сети',7,['Правила касс','Точки и реквизиты','Организации','Печатные формы','Оборудование и терминалы','Интеграции']]];
-const MENU=[['dishes','Блюда',()=>D.prods.filter(p=>!p.del).length],['mods','Модификаторы',()=>D.mods.length],['ing','Ингредиенты',()=>D.ing.length],['semis','Полуфабрикаты',()=>D.semis.length],
+const MENU=[['dishes','Блюда',()=>D.prods.filter(p=>!p.del).length],['mods','Модификаторы',()=>D.mods.length],['ing','Ингредиенты',()=>D.ing.length],['semis','Полуфабрикаты',()=>D.semis.length],['keep','Сроки хранения',()=>stRows().length||''],
  ['sale','Блюда в продаже',null],['preorder','Блюда в продаже — предзаказы',null],['tk','Техкарты и себестоимость',null],['stop','Стоп-листы',()=>D.stop.filter(s=>s.br===D.branch).length||''],['sets','Наборы модификаторов',()=>D.sets.length||''],
  ['cats','Категории и группы',null],['import','Загрузка из Excel',null],['msettings','Настройки меню',null]];
 /* Sections that are not built here yet, but already work somewhere else in Nero: [what is there, where, link]. No entry = really not made yet. */
@@ -390,7 +390,9 @@ function menuDoc(){const br=D.branches[0]?.id;
   sizes:p.sizes.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id),ing:tkIngs(p,z.id),...costFor(p,z.id)})).filter(z=>z.price>0),ing:p.sizes.length?[]:tkIngs(p,''),...(p.sizes.length?{}:costFor(p,'')),
   bon:bonOf(p),...(p.cup!=null&&p.cup!==''?{cup:+p.cup}:{}),
   groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||'',ing:modIng(m),...optCost(p,i,m)}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
- return{v:1,at:new Date().toISOString(),modStock:D.settings.modStock!==false,prods,ings:D.ing.filter(x=>!x.del).map(x=>({n:x.n,c:catN(x.cat)})),bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{})}}
+ return{v:1,at:new Date().toISOString(),modStock:D.settings.modStock!==false,prods,ings:D.ing.filter(x=>!x.del).map(x=>({n:x.n,c:catN(x.cat)})),bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{}),...(stRows().length?{storage:storageDoc()}:{})}}
+/* Storage rules for the kasa's «Маркировка»: each rule with the names linked to it (labels are printed per product). */
+const storageDoc=()=>({ver:D.storage.ver||'',notes:D.storage.notes||[],rows:stRows().map(r=>({id:r.id,n:r.n,zone:ZN[r.zone]||'',t1:r.t1||'',t2:r.t2||'',h:r.h??null,base:r.base||'',temp:r.temp||'',cond:r.cond||'',mark:r.mark||'',items:stLinked(r.id).map(x=>x.n)}))});
 /* Guard (2026-12-20): an Office with the built-in example menu once replaced the shop's real Caffelito menu in every kasa.
    Example data can never be sent, and a menu much smaller than the one in the kasas asks first. */
 const DEMO_NAMES=['Lotus Biscoff','Вода 0,5','Самса домашняя','Новый сезонный напиток'];
@@ -422,7 +424,7 @@ function renderSoon(t){$('#main').onchange=$('#main').onclick=null;side();crumb(
  :`<p class="sub">Этого раздела ещё нет. Он стоит на этапе ${stage} плана.</p>`}`;
  $('#main').onclick=e=>{if(!e.target.closest('#goW'))return;const l=w[2];if(l[0]==='#'){soon=l.slice(1);openGrp=GROUPS.find(g=>(g[3]||[]).includes(soon))[0];renderSoon(soon)}else if(l[0]==='@'){view=l.slice(1);soon=null;openGrp='menu';render()}else location.href=l}}
 function render(){$('#main').onchange=$('#main').onclick=null;side();if(soon)return renderSoon(soon);
- const V={dishes,mods,ing,semis,sale:()=>sale('pos'),preorder:()=>sale('preorder'),tk,stop,cats:catsView,import:importView,msettings,sets:setsView};
+ const V={dishes,mods,ing,semis,sale:()=>sale('pos'),preorder:()=>sale('preorder'),tk,stop,keep:keepView,cats:catsView,import:importView,msettings,sets:setsView};
  crumb(MENU.find(m=>m[0]===view)[1]);V[view]();}
 const lockBanner=()=>isHQ()?'':`<div class="banner">Вы работаете как точка. Позиции с меткой <span class="tag net">сеть</span> ведёт центр Caffelito: название, состав, техкарты и ${D.settings.shopsSetPrices?'базовую цену':'цены'} меняет только центр. Вам доступны ${D.settings.shopsSetPrices?'цены продажи на ваших точках, ':''}стоп-лист и свои местные позиции.</div>`;
 const netTag=x=>x.net?' <span class="tag net">сеть</span>':' <span class="tag">своё</span>';
@@ -674,7 +676,12 @@ function editDish(orig){
        <div><label>Списание, ${refUnit(l)}</label><input type="number" step="any" data-t="${ti}" data-l="${li}" data-f="q" value="${l.q}" ${dis}></div>
        <button class="x" data-act="lDel" data-t="${ti}" data-l="${li}" ${dis} aria-label="Убрать">×</button></div>`).join('')}
       <button class="lnk" data-act="lAdd" data-t="${ti}" ${dis}>+ Добавить товар</button>${overlap(p.tks,t)?' <span class="tag bad">пересекается с другой версией</span>':''}</div>`).join('')}
-    <button class="btn2" data-act="tAdd" ${dis}>+ Добавить техкарту</button>`:''}
+    <button class="btn2" data-act="tAdd" ${dis}>+ Добавить техкарту</button>
+    ${(()=>{const S=dishStorage(p);return `<div class="box"><div class="hd"><span class="h">Хранение и маркировка</span><span class="note">${esc(D.storage&&D.storage.ver?'таблица '+D.storage.ver:'')}</span></div>
+     <div class="f"><div style="grid-column:span 2"><label for="dst">${p.wo==='product'?'Товар':'Само блюдо, если хранится готовым'}</label>${stSel('dst',p.st,dis)}</div></div>${stCard(stOf(p))}
+     ${S.withR.length?`<p class="note" style="margin:12px 0 6px">Состав этого блюда (техкарты и модификаторы):</p><div class="scroll"><table><thead><tr><th>Компонент</th><th>Где и °C</th><th>После вскрытия / приготовления</th><th>Маркировка</th></tr></thead><tbody>
+      ${S.withR.map(([x,r])=>`<tr><td>${esc(x.n)}</td><td>${esc(ZN[r.zone]||'—')}${r.temp?'<br><span class="u">'+esc(r.temp)+' °C</span>':''}</td><td>${esc(r.t2||r.t1||'—')}</td><td>${esc(r.mark||'—')}</td></tr>`).join('')}</tbody></table></div>`:''}
+     ${S.without.length?`<p class="note">Без правила хранения: ${S.without.map(([x])=>esc(x.n)).join(', ')}.</p>`:''}${stHint()}</div>`})()}`:''}
   ${tab==='sale'?`<div class="tabs" style="margin-top:8px">${[['pos','Продажи (касса)'],['preorder','Продажи предзаказы и стойки']].map(([k,n])=>`<button class="${ch===k?'on':''}" data-ch="${k}">${n}</button>`).join('')}</div>
     <div class="box">${pro?`<p class="note" style="margin-top:0">Цены этого блюда задаёт центр сети.</p>`:''}
     ${p.prices.map((r,k)=>r.ch!==ch?'':`<div class="r" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px">
@@ -688,7 +695,7 @@ function editDish(orig){
   <div class="sbar">${orig&&!ro?`<button class="btn2" data-act="dDel" style="margin-right:auto;color:var(--bad)">${p.del?'Восстановить':'Удалить'}</button>`:''}<button class="btn2" data-act="cx">${ro&&pro?'Закрыть':'Отмена'}</button>${ro&&pro?'':`<button class="btn2" data-act="ok2">Сохранить и создать ещё</button><button class="btn" data-act="ok">Сохранить</button>`}</div>`;
  };
  const sync=()=>{
-  const v=id=>$('#'+id)?.value;if($('#dn'))p.n=v('dn');if($('#dc'))p.cat=v('dc');if($('#dp'))p.price=+v('dp')||0;if($('#du'))p.u=v('du');if($('#dw'))p.wo=v('dw');if($('#dk'))p.cost=+v('dk')||0;if($('#dx'))p.mxik=v('dx').replace(/\D/g,'');
+  const v=id=>$('#'+id)?.value;if($('#dn'))p.n=v('dn');if($('#dc'))p.cat=v('dc');if($('#dp'))p.price=+v('dp')||0;if($('#du'))p.u=v('du');if($('#dw'))p.wo=v('dw');if($('#dk'))p.cost=+v('dk')||0;if($('#dx'))p.mxik=v('dx').replace(/\D/g,'');if($('#dst')){if(v('dst'))p.st=v('dst');else delete p.st}
   $$('#sheet [data-sz]').forEach(e=>{const s=p.sizes[e.dataset.sz];s[e.dataset.f]=e.dataset.f==='vol'?(e.value===''?null:+e.value):e.value});
   $$('#sheet [data-g]').forEach(e=>{const g=p.groups[e.dataset.g];if(e.dataset.i===undefined){if(e.dataset.f==='cat'){if(g.cat!==e.value){g.cat=e.value;g.items=[];delete g.set}}else if(e.dataset.f==='set'){if(e.value!==(g.set||'')){if(e.value){const st=setBy(e.value);if(st)setToGroup(st,g,p.sizes)}else delete g.set}}else if(e.dataset.f&&!g.set)g[e.dataset.f]=+e.value||0;return}
    if(g.set)return;
@@ -787,7 +794,7 @@ function ing(){
  $('#main').innerHTML=`<h1 class="h">Ингредиенты</h1><p class="sub">Всё, что лежит на складе: молоко, зерно, стаканы, сиропы. У каждого — единица, в которой его считают на складе; в этой же единице пишется расход в техкартах и модификаторах.</p>${lockBanner()}
  ${filterBar('ingredient','Поиск по названию ингредиента',`<span style="flex:1"></span><button class="btn2" data-act="goImport">Загрузить из Excel</button><button class="btn" data-act="newIng">Создать ингредиент</button>`)}
  <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th>Группа</th><th class="num">Цена за ед.</th><th class="num hide-s">Где используется</th><th></th></tr></thead><tbody>
- ${list.map(x=>`<tr><td class="id">${x.id.slice(1)}</td><td><b>${esc(x.n)}</b> <span class="u">(${uS(x.u)})</span>${netTag(x)}${x.keep?`<br><span class="u">хранение: ${esc(x.keep)}</span>`:''}</td><td>${esc(catN(x.cat))||'—'}</td><td class="num">${x.price?so(x.price)+' сум/'+uS(x.u):'<span class="tag w">нет цены</span>'}</td><td class="num hide-s">${usesIng(x.id).length} блюд</td>
+ ${list.map(x=>`<tr><td class="id">${x.id.slice(1)}</td><td><b>${esc(x.n)}</b> <span class="u">(${uS(x.u)})</span>${netTag(x)}${stOf(x)?`<br><span class="u">хранение: ${esc(stShort(stOf(x)))}</span>`:x.keep?`<br><span class="u">хранение: ${esc(x.keep)}</span>`:''}</td><td>${esc(catN(x.cat))||'—'}</td><td class="num">${x.price?so(x.price)+' сум/'+uS(x.u):'<span class="tag w">нет цены</span>'}</td><td class="num hide-s">${usesIng(x.id).length} блюд</td>
   <td class="num"><button class="btn2" data-act="ingE" data-id="${x.id}">${canEdit(x)?'Ред.':'Просм.'}</button></td></tr>`).join('')||`<tr><td colspan="6" class="empty">Ничего не найдено</td></tr>`}</tbody></table></div>`;
  bindFilter(ing);
 }
@@ -801,13 +808,14 @@ function editIng(orig){
  <div><label for="gu">Единица измерения</label><select id="gu" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===x.u?'selected':''}>${n}</option>`).join('')}</select></div>
  <div><label for="gp">Базовая цена за единицу, сум</label><input id="gp" type="number" step="any" value="${x.price||''}" ${dis}></div></div>
  <p class="note" style="margin:10px 0 0">Базовая цена — запасной вариант для плановой себестоимости, пока на складе нет партий с закупочной ценой.</p></div>
+ <div class="box"><div class="hd"><span class="h">Хранение</span><span class="note">${esc(D.storage&&D.storage.ver?'таблица '+D.storage.ver:'')}</span></div><div class="f"><div style="grid-column:span 2"><label for="gst">Правило хранения</label>${stSel('gst',x.st,dis)}</div></div><div id="gstc">${stCard(stOf(x))}</div>${stHint()}</div>
  <div class="box"><div class="hd"><span class="h">Использование</span><span class="note">${used.length} блюд</span></div>${used.map(p=>`<span class="pill" style="margin:0 6px 6px 0">${esc(p.n)}</span>`).join('')||'<p class="note">Нигде не используется.</p>'}</div>
  <div class="sbar">${orig&&!ro?`<button class="btn2" data-act="del" style="margin-right:auto;color:var(--bad)" ${used.length?'disabled title="Используется в блюдах"':''}>Удалить</button>`:''}<button class="btn2" data-act="cx">${ro?'Закрыть':'Отмена'}</button>${ro?'':'<button class="btn" data-act="ok">Сохранить</button>'}</div>`;
- openSheet();$('#sheet').onchange=null;$('#sheet').oninput=null;
+ openSheet();$('#sheet').onchange=e=>{if(e.target.id==='gst')$('#gstc').innerHTML=stCard(stBy(e.target.value))};$('#sheet').oninput=null;
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.act;
   if(a==='cx')closeSheet();
   if(a==='del'){D.ing=D.ing.filter(i=>i.id!==x.id);save();closeSheet();render();toast('Удалено')}
-  if(a==='ok'){x.n=$('#gn').value.trim();x.cat=$('#gc').value;x.u=$('#gu').value;x.price=+$('#gp').value||0;if(!x.n)return toast('Нужно название');const i=D.ing.findIndex(g=>g.id===x.id);if(i>=0)D.ing[i]=x;else D.ing.push(x);save();closeSheet();render();toast('Сохранено')}};
+  if(a==='ok'){x.n=$('#gn').value.trim();x.cat=$('#gc').value;x.u=$('#gu').value;x.price=+$('#gp').value||0;if($('#gst').value)x.st=$('#gst').value;else delete x.st;if(!x.n)return toast('Нужно название');const i=D.ing.findIndex(g=>g.id===x.id);if(i>=0)D.ing[i]=x;else D.ing.push(x);save();closeSheet();render();toast('Сохранено')}};
 }
 
 /* ---------- Полуфабрикаты ---------- */
@@ -815,7 +823,7 @@ function semis(){
  $('#main').innerHTML=`<h1 class="h">Полуфабрикаты</h1><p class="sub">То, что бар готовит заранее: сиропы, заготовки. Состав пишется на 1 единицу выпуска. На складе полуфабрикат приходит актом приготовления (этап «Склад»), а продажа списывает уже его, а не сырьё.</p>${lockBanner()}
  <div class="bar"><span style="flex:1"></span><button class="btn" data-act="newSemi">Создать полуфабрикат</button></div>
  <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th>Состав на 1 ед.</th><th class="num">Себестоимость ед.</th><th></th></tr></thead><tbody>
- ${D.semis.map(s=>{const u=unitPrice({k:'semi',id:s.id});return `<tr><td class="id">${s.id.slice(1)}</td><td><b>${esc(s.n)}</b> <span class="u">(${uS(s.u)})</span>${netTag(s)}${s.keep?`<br><span class="u">хранение: ${esc(s.keep)}</span>`:''}${s.note?`<br><span class="u">${esc(s.note)}</span>`:''}</td><td>${s.tk.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}`).join(', ')||'<span class="tag w">нет состава</span>'}</td><td class="num">${u.p!==undefined?so(u.p)+' сум':'—'}</td><td class="num"><button class="btn2" data-act="semi" data-id="${s.id}">${canEdit(s)?'Ред.':'Просм.'}</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Полуфабрикатов нет</td></tr>'}</tbody></table></div>`;
+ ${D.semis.map(s=>{const u=unitPrice({k:'semi',id:s.id});return `<tr><td class="id">${s.id.slice(1)}</td><td><b>${esc(s.n)}</b> <span class="u">(${uS(s.u)})</span>${netTag(s)}${stOf(s)?`<br><span class="u">хранение: ${esc(stShort(stOf(s)))}</span>`:s.keep?`<br><span class="u">хранение: ${esc(s.keep)}</span>`:''}${s.note?`<br><span class="u">${esc(s.note)}</span>`:''}</td><td>${s.tk.map(l=>`${esc(refName(l))} ${dec(l.q)} ${refUnit(l)}`).join(', ')||'<span class="tag w">нет состава</span>'}</td><td class="num">${u.p!==undefined?so(u.p)+' сум':'—'}</td><td class="num"><button class="btn2" data-act="semi" data-id="${s.id}">${canEdit(s)?'Ред.':'Просм.'}</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Полуфабрикатов нет</td></tr>'}</tbody></table></div>`;
 }
 function editSemi(orig){
  const ro=orig&&!canEdit(orig);const dis=ro?'disabled':'';
@@ -823,13 +831,95 @@ function editSemi(orig){
  const draw=()=>{$('#sheet').innerHTML=`<h2 class="h">${orig?'Полуфабрикат':'Новый полуфабрикат'}</h2>
   <div class="box"><div class="f"><div style="grid-column:span 2"><label for="sn">Название</label><input id="sn" value="${esc(s.n)}" ${dis}></div><div><label for="su">Единица</label><select id="su" ${dis}>${UNITS.map(([v,n])=>`<option value="${v}" ${v===s.u?'selected':''}>${n}</option>`).join('')}</select></div></div></div>
   <div class="box"><div class="hd"><span class="h">Состав на 1 ${uS(s.u)}</span></div>${s.tk.map((l,li)=>`<div class="r" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) 40px"><div><label>Товар</label><select data-l="${li}" data-f="ref" ${dis}>${D.ing.map(x=>`<option value="ingredient:${x.id}" ${l.id===x.id?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</select></div><div><label>Списание</label><input type="number" step="any" data-l="${li}" data-f="q" value="${l.q}" ${dis}></div><button class="x" data-act="lDel" data-l="${li}" ${dis}>×</button></div>`).join('')}<button class="lnk" data-act="lAdd" ${dis}>+ Добавить товар</button></div>
+  <div class="box"><div class="hd"><span class="h">Хранение и маркировка</span></div><div class="f"><div style="grid-column:span 2"><label for="sst">Правило хранения</label>${stSel('sst',s.st,dis)}</div></div>${stCard(stOf(s))}${stHint()}</div>
   <div class="sbar"><button class="btn2" data-act="cx">${ro?'Закрыть':'Отмена'}</button>${ro?'':'<button class="btn" data-act="ok">Сохранить</button>'}</div>`};
- const sync=()=>{if($('#sn'))s.n=$('#sn').value;if($('#su'))s.u=$('#su').value;$$('#sheet [data-l]').forEach(e=>{const l=s.tk[e.dataset.l];if(e.dataset.f==='ref'){const[k,id]=e.value.split(':');l.k=k;l.id=id}else l.q=+e.value||0})};
+ const sync=()=>{if($('#sn'))s.n=$('#sn').value;if($('#su'))s.u=$('#su').value;if($('#sst')){if($('#sst').value)s.st=$('#sst').value;else delete s.st}$$('#sheet [data-l]').forEach(e=>{const l=s.tk[e.dataset.l];if(e.dataset.f==='ref'){const[k,id]=e.value.split(':');l.k=k;l.id=id}else l.q=+e.value||0})};
  draw();openSheet();$('#sheet').onchange=()=>{sync();draw()};$('#sheet').oninput=null;
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sync();const a=b.dataset.act;
   if(a==='lAdd'){s.tk.push({k:'ingredient',id:D.ing[0].id,q:1});draw()}else if(a==='lDel'){s.tk.splice(b.dataset.l,1);draw()}else if(a==='cx')closeSheet();
   else if(a==='ok'){if(!s.n.trim())return toast('Нужно название');const i=D.semis.findIndex(x=>x.id===s.id);if(i>=0)D.semis[i]=s;else D.semis.push(s);save();closeSheet();render();toast('Сохранено')}};
 }
+
+/* ---------- Сроки хранения (Caffelito «Сроки и условия хранения», 20.10.2026) ----------
+   D.storage={ver,src,rows:[{id,n,zone,t1,t2,h,base,temp,cond,mark}],notes:[]}; an ingredient, semi or dish points to its rule by x.st.
+   h = hours a label is valid (after opening / preparing / delivery: base). The kasa prints labels and warns before they run out. */
+const ZN={freezer:'Морозильная камера',fridge:'Холодильная камера',show:'Витрина'};
+const BASEL={open:'после вскрытия',prep:'после приготовления',delivery:'от поставки'};
+const stRows=()=>(D.storage&&Array.isArray(D.storage.rows))?D.storage.rows:[];
+const stBy=id=>id?stRows().find(r=>r.id===id):null;
+const stOf=x=>x&&x.st?stBy(x.st):null;
+const hTxt=h=>h==null||h===''?'':h<=72?h+' ч':h>=720&&h%720===0?(h/720)+' мес.':h>=24&&h%24===0?(h/24)+' сут.':h+' ч';
+const stShort=r=>r?[ZN[r.zone]||'',r.temp?r.temp+' °C':'',r.h!=null?`${BASEL[r.base]||'срок'} ${hTxt(r.h)}`:(r.t2||r.t1||'')].filter(Boolean).join(' · '):'';
+const stSel=(id,cur,dis)=>`<select id="${id}" ${dis}><option value="">Не задано</option>${Object.entries(ZN).map(([z,zn])=>{const rs=stRows().filter(r=>r.zone===z);return rs.length?`<optgroup label="${zn}">${rs.map(r=>`<option value="${r.id}" ${r.id===cur?'selected':''}>${esc(r.n)}</option>`).join('')}</optgroup>`:''}).join('')}${stRows().some(r=>!ZN[r.zone])?`<optgroup label="Другое">${stRows().filter(r=>!ZN[r.zone]).map(r=>`<option value="${r.id}" ${r.id===cur?'selected':''}>${esc(r.n)}</option>`).join('')}</optgroup>`:''}</select>`;
+const stCard=r=>r?`<div class="comp" style="margin-top:8px"><b>${esc(ZN[r.zone]||'Хранение')}</b>${r.temp?` · ${esc(r.temp)} °C`:''}${r.cond?` · ${esc(r.cond)}`:''}<br>
+ До вскрытия: ${esc(r.t1||'—')} · После вскрытия / приготовления: <b>${esc(r.t2||'—')}</b>${r.h!=null?` <span class="tag ok">этикетка ${hTxt(r.h)} ${BASEL[r.base]||''}</span>`:''}<br>Маркировка: ${esc(r.mark||'не нужна')}</div>`:'';
+/* Everything a rule is linked to (ingredients, semis, dishes sold as goods). */
+const stLinked=id=>[...D.ing.filter(x=>!x.del&&x.st===id),...D.semis.filter(x=>x.st===id),...D.prods.filter(x=>!x.del&&x.st===id)];
+const stHint=()=>stRows().length?'':`<p class="note" style="margin:6px 0 0">Правил хранения ещё нет: загрузите таблицу в разделе «Сроки хранения».</p>`;
+function keepView(){
+ const rows=stRows().filter(r=>!F.q||r.n.toLowerCase().includes(F.q.toLowerCase())||stLinked(r.id).some(x=>x.n.toLowerCase().includes(F.q.toLowerCase())));
+ const nIng=D.ing.filter(x=>!x.del&&x.st).length,dis=isHQ()?'':'disabled';
+ $('#main').innerHTML=`<h1 class="h">Сроки хранения</h1><p class="sub">Где хранится продукт, при какой температуре, сколько живёт до и после вскрытия и что писать на этикетке. Правило привязано к ингредиентам, полуфабрикатам и товарам и видно в их техкартах. Касса печатает этикетку «вскрыто / годен до» и предупреждает, когда срок подходит к концу.</p>${lockBanner()}
+ <div class="card" style="padding:14px 16px;margin-bottom:16px"><div class="sw" style="margin:0"><div style="flex:1"><b>Таблица Caffelito «Сроки и условия хранения 20.10.2026»</b><span class="note">51 продукт по зонам: морозильная камера, холодильная камера, витрина. Сразу привяжем к ингредиентам и товарам по названию. Сначала покажем, что изменится.</span>
+ ${D.storage&&D.storage.ver?`<span class="note">Сейчас загружена версия ${esc(D.storage.ver)}: ${stRows().length} правил, привязано ингредиентов: ${nIng}.</span>`:''}</div><button class="btn" data-act="stImp" ${dis}>${D.storage&&D.storage.ver?'Загрузить заново':'Загрузить таблицу'}</button></div></div>
+ <div class="bar"><input type="search" id="q" placeholder="Поиск по продукту" value="${esc(F.q)}" aria-label="Поиск по продукту"><span style="flex:1"></span><button class="btn" data-act="stNew" ${dis}>Создать правило</button></div>
+ ${stRows().length?[...Object.keys(ZN),''].map(z=>{const rs=rows.filter(r=>z?r.zone===z:!ZN[r.zone]);if(!rs.length)return '';
+  return `<h2 class="h" style="font-size:20px;margin:18px 0 8px">${z?ZN[z]:'Другое'}</h2><div class="card scroll"><table><thead><tr><th>Продукт</th><th>До вскрытия</th><th>После вскрытия / приготовления</th><th class="num">°C</th><th class="hide-s">Условия</th><th>Маркировка</th><th></th></tr></thead><tbody>
+  ${rs.map(r=>{const L=stLinked(r.id);return `<tr><td><b>${esc(r.n)}</b>${L.length?`<br><span class="u">${L.map(x=>esc(x.n)).join(', ')}</span>`:'<br><span class="u">ни к чему не привязано</span>'}</td><td>${esc(r.t1||'—')}</td><td>${esc(r.t2||'—')}${r.h!=null?`<br><span class="tag ok">этикетка ${hTxt(r.h)}</span>`:''}</td><td class="num" style="white-space:nowrap">${esc(r.temp||'—')}</td><td class="hide-s">${esc(r.cond||'—')}</td><td>${esc(r.mark||'—')}</td>
+  <td class="num"><button class="btn2" data-act="stE" data-id="${r.id}">${isHQ()?'Ред.':'Просм.'}</button></td></tr>`}).join('')}</tbody></table></div>`}).join('')
+ :'<div class="card"><p class="empty">Правил хранения пока нет. Загрузите таблицу Caffelito или создайте правило.</p></div>'}
+ ${D.storage&&(D.storage.notes||[]).length?`<div class="box">${D.storage.notes.map(n=>`<p class="note" style="margin:4px 0">${esc(n)}</p>`).join('')}</div>`:''}`;
+ const q=$('#q');q.oninput=()=>{F.q=q.value;keepView();const n=$('#q');n.focus();n.setSelectionRange(F.q.length,F.q.length)};
+}
+function editKeep(orig){
+ const ro=!isHQ(),dis=ro?'disabled':'';
+ const r=orig?{...orig}:{id:uid('k'),n:'',zone:'fridge',t1:'',t2:'',h:null,base:'open',temp:'',cond:'',mark:''};
+ const L=orig?stLinked(r.id):[];
+ const inp=(id,lab,v,span)=>`<div ${span?'style="grid-column:span 2"':''}><label for="${id}">${lab}</label><input id="${id}" value="${esc(v??'')}" ${dis}></div>`;
+ $('#sheet').innerHTML=`<h2 class="h">${orig?(ro?'Правило хранения':'Редактирование правила'):'Новое правило хранения'}</h2>
+ <div class="box"><div class="f">${inp('kn','Продукт',r.n,1)}
+ <div><label for="kz">Зона хранения</label><select id="kz" ${dis}>${Object.entries(ZN).map(([k,n])=>`<option value="${k}" ${k===r.zone?'selected':''}>${n}</option>`).join('')}</select></div>${inp('kt','Температура, °C',r.temp)}
+ ${inp('k1','Первичный срок (до вскрытия)',r.t1)}${inp('k2','Вторичный срок (после вскрытия / приготовления)',r.t2)}
+ <div><label for="kh">Этикетка действует, часов</label><input id="kh" type="number" min="0" step="1" value="${r.h??''}" placeholder="нет этикетки" ${dis}></div>
+ <div><label for="kb">Отсчёт от</label><select id="kb" ${dis}>${[['open','вскрытия упаковки'],['prep','приготовления'],['delivery','поставки'],['','—']].map(([k,n])=>`<option value="${k}" ${k===(r.base||'')?'selected':''}>${n}</option>`).join('')}</select></div>
+ ${inp('kc','Условия хранения',r.cond)}${inp('km','Маркировка',r.mark)}</div>
+ <p class="note" style="margin:10px 0 0">48 ч = 2 суток, 168 ч = 7 суток, 720 ч ≈ 1 месяц. Если поле пустое, касса печатает этикетку только с датой, без «годен до».</p></div>
+ <div class="box"><div class="hd"><span class="h">Привязано</span><span class="note">${L.length}</span></div>${L.map(x=>`<span class="pill" style="margin:0 6px 6px 0">${esc(x.n)}</span>`).join('')||'<p class="note">Пока ни к чему. Выберите это правило в карточке ингредиента, полуфабриката или блюда (вкладка «Состав / Техкарты»).</p>'}</div>
+ <div class="sbar">${orig&&!ro?`<button class="btn2" data-act="del" style="margin-right:auto;color:var(--bad)">Удалить</button>`:''}<button class="btn2" data-act="cx">${ro?'Закрыть':'Отмена'}</button>${ro?'':'<button class="btn" data-act="ok">Сохранить</button>'}</div>`;
+ openSheet();$('#sheet').onchange=null;$('#sheet').oninput=null;
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.act;
+  if(a==='cx')closeSheet();
+  if(a==='del'){D.storage.rows=stRows().filter(x=>x.id!==r.id);[...D.ing,...D.semis,...D.prods].forEach(x=>{if(x.st===r.id)delete x.st});save();closeSheet();render();toast('Удалено')}
+  if(a==='ok'){const v=id=>$('#'+id).value.trim();Object.assign(r,{n:v('kn'),zone:v('kz'),temp:v('kt'),t1:v('k1'),t2:v('k2'),h:v('kh')===''?null:Math.max(0,Math.round(+v('kh'))),base:v('kb'),cond:v('kc'),mark:v('km')});
+   if(!r.n)return toast('Нужно название');D.storage=D.storage||{ver:'',rows:[],notes:[]};const i=D.storage.rows.findIndex(x=>x.id===r.id);if(i>=0)D.storage.rows[i]=r;else D.storage.rows.push(r);save();closeSheet();render();toast('Сохранено. Нажмите «Отправить в кассы»')}};
+}
+/* Load the official table (caffelito-storage.js): rules replace the old ones; items are linked by name. Shows the plan first. */
+function stImport(){
+ const go=()=>{const T=window.CF_STORAGE;if(!T)return toast('Не удалось открыть таблицу');
+  const pool=[...D.ing.filter(x=>!x.del).map(x=>['Ингредиент',x]),...D.semis.map(x=>['Полуфабрикат',x]),...D.prods.filter(x=>!x.del&&x.wo==='product').map(x=>['Товар',x])];
+  const plan=[],taken=new Set();
+  T.rows.forEach(r=>{const res=(r.m||[]).map(p=>new RegExp(p,'i'));pool.forEach(([k,x])=>{if(!taken.has(x)&&res.some(re=>re.test(x.n))){taken.add(x);plan.push({k,x,r})}})});
+  const changed=plan.filter(p=>{const o=stOf(p.x);return !o||o.n!==p.r.n||o.h!==p.r.h});
+  const free=pool.filter(([k,x])=>k!=='Товар'&&!taken.has(x)&&!/стакан|крышк|трубочк|баллон|салфет|пакет\b/i.test(x.n));
+  $('#sheet').innerHTML=`<h2 class="h" style="font-size:22px">Таблица «${esc(T.src||T.ver)}»</h2>
+  <p class="sub">${T.rows.length} правил хранения. Привяжем ${plan.length} позиций${changed.length!==plan.length?`, из них новое или другое правило у ${changed.length}`:''}. Старые правила таблицы заменятся; привязку можно поменять в карточке позиции.</p>
+  <div class="card scroll" style="max-height:46vh"><table><thead><tr><th>Позиция</th><th>Правило</th><th>Этикетка</th></tr></thead><tbody>
+  ${plan.map(p=>`<tr><td>${esc(p.x.n)} <span class="u">${p.k}</span></td><td>${esc(p.r.n)}<br><span class="u">${esc(ZN[p.r.zone]||'')} ${esc(p.r.temp||'')}</span></td><td>${p.r.h!=null?hTxt(p.r.h)+' '+(BASEL[p.r.base]||''):esc(p.r.t2||'—')}</td></tr>`).join('')}</tbody></table></div>
+  ${free.length?`<p class="note">Нет в таблице (останутся без правила): ${free.map(([k,x])=>esc(x.n)).join(', ')}.</p>`:''}
+  <div class="sbar"><button class="btn2" id="kcx">Отмена</button><button class="btn" id="kgo">Загрузить и привязать</button></div>`;openSheet();
+  $('#kcx').onclick=closeSheet;
+  $('#kgo').onclick=()=>{const fromT=id=>/^st\d+$/.test(id||'');
+   D.storage={ver:T.ver,src:T.src,rows:[...T.rows.map(({m,...r})=>r),...stRows().filter(r=>!fromT(r.id))],notes:T.notes||[]};
+   pool.forEach(([k,x])=>{if(fromT(x.st)&&!stBy(x.st))delete x.st});
+   plan.forEach(p=>{p.x.st=p.r.id});save();closeSheet();view='keep';render();toast(`Загружено: ${T.rows.length} правил, привязано ${plan.length}. Теперь «Отправить в кассы»`)}};
+ if(window.CF_STORAGE)return go();const sc=document.createElement('script');sc.src='caffelito-storage.js';sc.onload=go;sc.onerror=()=>toast('Не удалось открыть таблицу сроков');document.head.appendChild(sc)}
+/* Storage of what a dish is made of: every ingredient / semi of its tech cards and modifiers that has a rule. */
+function dishStorage(p){const seen=new Map();
+ const addRef=(k,id)=>{const x=k==='ingredient'?ingBy(id):k==='semi'?semiBy(id):null;if(x&&!seen.has(x))seen.set(x,stOf(x))};
+ p.tks.forEach(t=>t.lines.forEach(l=>addRef(l.k,l.id)));
+ p.groups.forEach(g=>g.items.forEach(i=>{const m=modBy(i.mod);if(!m)return;if(m.ing)addRef('ingredient',m.ing);(m.tk||[]).forEach(l=>addRef(l.k,l.id))}));
+ const withR=[...seen].filter(([x,r])=>r),without=[...seen].filter(([x,r])=>!r&&!/стакан|крышк|трубочк|баллон/i.test(x.n));
+ return {withR,without}}
 
 /* ---------- Блюда в продаже (касса / предзаказы) ---------- */
 function sale(ch){
@@ -868,10 +958,10 @@ function tk(){
 function costTable(p){
  return (p.sizes.length?p.sizes:[{id:'',code:'Порция'}]).map(s=>{const c=costOf(p,s.id,tkDate);
   return `<div class="comp"><b>${esc(s.code)} ${s.vol??''}</b> · плановая себестоимость порции на ${tkDate.split('-').reverse().join('.')}
-  <table style="margin-top:6px"><thead><tr><th>Компонент</th><th>Откуда</th><th class="num">Кол-во</th><th class="num">Цена за ед.</th><th class="num">Стоимость</th><th>Источник цены</th></tr></thead><tbody>
-  ${c.rows.map(r=>`<tr><td>${esc(refName(r))}</td><td>${esc(r.from)}</td><td class="num">${dec(r.q)} ${refUnit(r)}</td><td class="num">${so(r.price)}</td><td class="num">${so(r.cost)}</td><td>${r.price===undefined?'<span class="tag w">'+r.src+'</span>':esc(r.src)}</td></tr>`).join('')}
-  ${c.unknown.map(u=>`<tr><td colspan="6"><span class="tag w">${esc(u)}</span></td></tr>`).join('')}
-  <tr><td colspan="4"><b>${c.complete?'Итого на порцию':'Известная часть'}</b></td><td class="num"><b>${so(c.known)}</b></td><td></td></tr></tbody></table></div>`}).join('');
+  <table style="margin-top:6px"><thead><tr><th>Компонент</th><th>Откуда</th><th class="num">Кол-во</th><th class="num">Цена за ед.</th><th class="num">Стоимость</th><th>Источник цены</th><th class="hide-s">Хранение</th></tr></thead><tbody>
+  ${c.rows.map(r=>{const st=stOf(r.k==='ingredient'?ingBy(r.id):r.k==='semi'?semiBy(r.id):prodBy(r.id));return `<tr><td>${esc(refName(r))}</td><td>${esc(r.from)}</td><td class="num">${dec(r.q)} ${refUnit(r)}</td><td class="num">${so(r.price)}</td><td class="num">${so(r.cost)}</td><td>${r.price===undefined?'<span class="tag w">'+r.src+'</span>':esc(r.src)}</td><td class="hide-s">${st?esc(stShort(st)):'<span class="u">—</span>'}</td></tr>`}).join('')}
+  ${c.unknown.map(u=>`<tr><td colspan="7"><span class="tag w">${esc(u)}</span></td></tr>`).join('')}
+  <tr><td colspan="4"><b>${c.complete?'Итого на порцию':'Известная часть'}</b></td><td class="num"><b>${so(c.known)}</b></td><td></td><td class="hide-s"></td></tr></tbody></table></div>`}).join('');
 }
 
 /* ---------- Стоп-листы ---------- */
@@ -942,7 +1032,9 @@ function cfMenu(){const go=()=>{const N=JSON.parse(JSON.stringify(window.CF_MENU
   <p class="note">Бонус продавцу 5%: все снеки, кофе в зёрнах и дрип-пакеты. После загрузки нажмите «Отправить в кассы».</p>
   <div class="sbar"><button class="btn2" id="cfx">Отмена</button><button class="btn" id="cgo">Заменить меню</button></div>`;openSheet();
  $('#cfx').onclick=closeSheet;$('#cgo').onclick=()=>{try{localStorage.setItem(KEY+'-backup',JSON.stringify(D))}catch(e){}
-  N.mode=D.mode;if(D.settings&&D.settings.bonus)N.settings.bonus=D.settings.bonus;D=N;save();closeSheet();view='dishes';render();toast(`Загружено: ${D.prods.length} блюд. Теперь «Отправить в кассы»`)}};
+  N.mode=D.mode;if(D.settings&&D.settings.bonus)N.settings.bonus=D.settings.bonus;
+  if(D.storage){N.storage=D.storage;const lk=new Map([...D.ing,...D.semis,...D.prods].filter(x=>x.st).map(x=>[x.n,x.st]));[...N.ing,...N.semis,...N.prods].forEach(x=>{if(lk.has(x.n))x.st=lk.get(x.n)})}
+  D=N;save();closeSheet();view='dishes';render();toast(`Загружено: ${D.prods.length} блюд. Теперь «Отправить в кассы»`)}};
  if(window.CF_MENU)return go();const sc=document.createElement('script');sc.src='caffelito-menu.js';sc.onload=go;sc.onerror=()=>toast('Не удалось открыть файл меню');document.head.appendChild(sc)}
 
 /* ---------- Настройки меню ---------- */
@@ -969,6 +1061,7 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-act],[da
   case 'newSemi':editSemi(null);break; case 'semi':editSemi(semiBy(id));break;
   case 'tkOpen':tkOpen[id]=!tkOpen[id];tk();break;
   case 'goImport':view='import';render();break;
+  case 'stImp':stImport();break; case 'stNew':editKeep(null);break; case 'stE':editKeep(stBy(id));break;
   case 'catAdd':{const k=b.dataset.kind;const v=document.querySelector(`[data-newcat="${k}"]`).value.trim();if(!v)return;D.cats.push({id:uid('c'),n:v,kind:k});save();render();toast('Добавлено');break}
   case 'catDel':D.cats=D.cats.filter(c=>c.id!==id);save();render();break;
   case 'impClear':rows=[];importView();break;
