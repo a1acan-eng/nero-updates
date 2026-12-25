@@ -212,7 +212,9 @@ function ownAdd(e){if(SRC==='local'){const T=local();if(!T)return;T.expenses=T.e
 function ctrlView(c){const dif=x=>x.counted==null?null:x.counted-(x.should+(x.fix||[]).reduce((a,f)=>a+f.a,0));
  const sh=S.shifts.filter(x=>(x.t1||0)>=c.a&&(x.t1||0)<c.b),bad=sh.filter(x=>dif(x)),sumD=bad.reduce((a,x)=>a+dif(x),0),sus=(SRC==='cloud'?S.susp||[]:S.audit).filter(a=>a.ts>=c.a&&a.ts<c.b&&NR.suspicious(a));
  const hang=NR.hanging(RL,S.shift);
- return `<h2 class="cd">Контроль кассы</h2>${hang?`<p class="note" style="color:var(--out)"><b>Смена №${S.shift.id} висит:</b> открыта ${esc(S.shift.at||'')}, больше ${RL.hang} ч. Попросите закрыть её Z-отчётом.</p>`:''}
+ /* Counted goods of the shop with less than one average shift left (the main kasa sends them: name [1], unit [3], f [4], amount [5], per shift [6]). */
+ const low=(S.stk||[]).filter(x=>x[5]<=0||x[5]<x[6]),am=x=>(Math.max(0,x[5])/x[4]).toLocaleString('ru-RU',{maximumFractionDigits:x[4]===1?0:2})+' '+x[3];
+ return `<h2 class="cd">Контроль кассы</h2>${hang?`<p class="note" style="color:var(--out)"><b>Смена №${S.shift.id} висит:</b> открыта ${esc(S.shift.at||'')}, больше ${RL.hang} ч. Попросите закрыть её Z-отчётом.</p>`:''}${low.length?`<p class="note"><b>Заканчивается на точке:</b> ${low.slice(0,8).map(x=>esc(x[1]+' '+am(x))).join(', ')}${low.length>8?` и ещё ${low.length-8}`:''}.</p>`:''}
  <div class="two"><section><table><thead><tr><th>Смена</th><th class="n">Выручка</th><th class="n">Разница</th><th>Принята</th></tr></thead><tbody>
  ${sh.slice(-20).reverse().map(x=>{const d=dif(x);return `<tr><td><b>№${x.id}</b> · ${esc(x.bday||'')}<div class="lbl">${esc(x.by)}${x.fix&&x.fix.length?' · исправлений '+x.fix.length:''}</div></td><td class="n">${so(x.net)}</td><td class="n ${d?'neg':''}">${d==null?'—':d?(d>0?'+':'')+so(d):'0'}</td><td>${x.acc?esc(x.acc.by):'<span class="neg">нет</span>'}</td></tr>`}).join('')||'<tr><td colspan="4" class="lbl">Закрытых смен в этом месяце нет</td></tr>'}</tbody></table>
  ${bad.length?`<p class="note">Смен с разницей: ${bad.length}, итого ${sumD>0?'+':''}${so(sumD)}.</p>`:''}</section>

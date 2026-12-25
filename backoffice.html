@@ -329,6 +329,8 @@ const rowsAt=(p,br,ch='pos')=>p.prices.filter(x=>x.br===br&&x.ch===ch);
 const sellAt=(p,br,size,ch='pos')=>{const R=rowsAt(p,br,ch);if(!R.length)return ch==='pos'?+p.price||0:0;const r=R.find(x=>(x.size||'')===(size||''))||R.find(x=>!x.size);return r?+r.price||0:0};
 const soldAny=p=>(p.sizes.length?p.sizes:[{id:''}]).some(z=>sellAt(p,D.branches[0]?.id,z.id)>0);
 const priceAt=(p,br,size,ch='pos')=>p.prices.find(x=>x.br===br&&x.size===(size||'')&&x.ch===ch)?.price;
+/* Remarks that came with the imported menu («нет цены», «нет рецептуры…») are shown only while they are still true. */
+const noteOf=p=>String(p.note||'').split(';').map(t=>t.trim()).filter(t=>t&&!(/^нет цены/.test(t)&&soldAny(p))&&!(/^нет рецептуры/.test(t)&&p.tks.length)&&!(/^себестоимость не известна/.test(t)&&p.cost>0)).join('; ');
 function dishIssues(p){const out=[];if(!p.cat)out.push('нет категории');if(p.wo==='techcard'&&!p.tks.length)out.push('нет техкарты');if(!soldAny(p))out.push('нет цены: на кассу не идёт');return out}
 
 /* ---------- Navigation ---------- */
@@ -350,7 +352,7 @@ const MENU=[['dishes','Блюда',()=>D.prods.filter(p=>!p.del).length],['mods'
 const OWN=['«Владелец»','sahip.html'],SKL=['«Склад центра и заказы»','sklad.html'],KAS=p=>['на кассе: '+p,''];
 const WHERE={'Сводка':['Выручка, чистая прибыль, расходы и часы пик за месяц',...OWN],'Операции':['Все чеки по датам, возврат, повторная печать',...KAS('«Чеки»')],'Смены':['Смены с расхождениями и приёмкой','«Кассовые смены»','#Кассовые смены'],
  'Чеки':['Чеки за день, неделю, месяц или свои даты, чеки с риском',...KAS('«Чеки»')],'Финансовые отчёты':['Отчёт за месяц: прибыль, зарплаты, расходы',...OWN],
- 'Рабочий стол':['Заказы филиалов, сборка и накладные',...SKL],'Документы':['Поставки от поставщиков и накладные филиалам',...SKL],'Остатки':['Остатки склада центра, минимумы, цены',...SKL],'Себестоимость':['Себестоимость каждого блюда и размера','«Техкарты и себестоимость»','@tk'],
+ 'Рабочий стол':['Заказы филиалов, сборка и накладные',...SKL],'Документы':['Поставки от поставщиков и накладные филиалам',...SKL],'Себестоимость':['Себестоимость каждого блюда и размера','«Техкарты и себестоимость»','@tk'],
  'Контрагенты':['Поставщики и долги перед ними',...SKL],'Прейскурант цен':['Цена каждого товара склада',...SKL],
  'Кассы и инкассации':['Внесение, изъятие, X-отчёт, сколько должно быть в кассе',...KAS('«Ещё» → «Касса»')],'Задолженность':['Долги поставщикам',...SKL],'Регистр операционных расходов':['Расходы за месяц по статьям',...OWN],'Прибыль и убытки':['Выручка, себестоимость, зарплаты, расходы, чистая прибыль',...OWN],
  'Специальные предложения':['«Счастливые часы»: скидка сама включается в выбранные часы и категории',...KAS('«Ещё» → «Настройки»')],'Скидки':['Скидка на заказ, по праву или с PIN старшего',...KAS('кнопка «Скидка» в заказе')],
@@ -358,7 +360,7 @@ const WHERE={'Сводка':['Выручка, чистая прибыль, ра�
  'Расписание и табель':['Отработанные часы каждого. Расписания смен пока нет',...OWN],'Зарплата':['Зарплата и бонус каждого за месяц; премии и штрафы ставятся на кассе',...OWN],
  'Журнал действий':['Удаления, скидки, возвраты, ящик за смену',...KAS('«Ещё» → «Журнал»')],
  'Точки и реквизиты':['Реквизиты точки для чека',...KAS('«Ещё» → «Настройки»')],'Печатные формы':['Шапка, низ и вид чека, ширина бумаги',...KAS('«Ещё» → «Настройки»')],'Интеграции':['Отчёты кассы в Telegram-группу',...OWN]};
-const READY=['Бонус за продажи','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия'];
+const READY=['Остатки','Бонус за продажи','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия'];
 let view='dishes',openGrp='menu',soon=null;
 let F={q:'',cat:'',wo:'',del:false,open:{}};
 function side(){
@@ -382,15 +384,30 @@ function ingNames(lines,seen){const out=new Set();(lines||[]).forEach(l=>{if(l.k
 const costFor=(p,size)=>{const c=costOf(p,size);return c.complete&&c.known>0?{cost:c.known}:{}};
 const optCost=(p,i,m)=>{const z=p.sizes[Math.floor((p.sizes.length-1)/2)]?.id||'',L=i.fromTk||m.wo==='techcard'?m.tk||[]:m.ing?[{k:'ingredient',id:m.ing,q:i.cons?.[z]??Object.values(i.cons||{})[0]??0}]:[];
  const c=Math.round(L.reduce((a,l)=>a+(unitPrice(l).p||0)*l.q,0));return c?{cost:c}:{}};
+/* What one sale takes from the shop's stock. doc.stk lists the goods [id, name, unit, group]; every size and option carries [[number in stk, amount]],
+   amounts in г / мл / шт: the tech card with semis opened up, or the bought product itself. The kasa turns them into its «Склад».
+   doc.semi = [name, unit, amounts per 1 unit]: a prepared batch that is thrown away takes its goods from the stock too. */
+const STB={kg:1000,l:1000};
+function stkBook(){const list=[],at=new Map();
+ const num=x=>{if(!at.has(x.id)){at.set(x.id,list.length);list.push([x.id,x.n,x.u||'pcs',catN(x.cat)||''])}return at.get(x.id)};
+ const flat=(lines,k,out,seen)=>{(lines||[]).forEach(l=>{const q=(+l.q||0)*k;if(!(q>0))return;
+   if(l.k==='semi'){const m=semiBy(l.id);if(m&&!seen.includes(m.id))flat(m.tk,q,out,[...seen,m.id]);return}
+   const x=l.k==='ingredient'?ingBy(l.id):prodBy(l.id);if(x){const i=num(x);out[i]=(out[i]||0)+q*(STB[x.u]||1)}});return out};
+ const use=lines=>Object.entries(flat(lines,1,{},[])).map(([i,q])=>[+i,Math.round(q*100)/100]);
+ return{list,use,
+  size:(p,z)=>use(p.wo==='product'?[{k:'product',id:p.id,q:1}]:tkOn(p.tks||[],z,today())?.lines),
+  /* An option: the same for every size, or a list per size. */
+  opt(p,i,m,Z){const A=(Z.length?Z.map(z=>z.id):['']).map(z=>use(i.fromTk||m.wo==='techcard'?m.tk:m.ing?[{k:'ingredient',id:m.ing,q:i.cons?.[z]??(z?0:Object.values(i.cons||{})[0]??0)}]:[]));
+   if(!A.some(a=>a.length))return{};return A.every(a=>JSON.stringify(a)===JSON.stringify(A[0]))?{u:A[0]}:{us:A}}}}
 const tkIngs=(p,size)=>{const t=tkOn(p.tks||[],size,today());return t?ingNames(t.lines):[]};
 const modIng=m=>m.ing?(ingBy(m.ing)?.n||''):ingNames(m.tk||[])[0]||'';
 function menuDoc(){const br=D.branches[0]?.id;
- const priceOf=(p,size)=>sellAt(p,br,size);
- const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&soldAny(p)).map(p=>({id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',mxik:p.mxik||'',
-  sizes:p.sizes.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id),ing:tkIngs(p,z.id),...costFor(p,z.id)})).filter(z=>z.price>0),ing:p.sizes.length?[]:tkIngs(p,''),...(p.sizes.length?{}:costFor(p,'')),
+ const priceOf=(p,size)=>sellAt(p,br,size),B=stkBook();
+ const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&soldAny(p)).map(p=>{const Z=p.sizes.filter(z=>priceOf(p,z.id)>0);return{id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',mxik:p.mxik||'',
+  sizes:Z.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id),ing:tkIngs(p,z.id),u:B.size(p,z.id),...costFor(p,z.id)})),ing:p.sizes.length?[]:tkIngs(p,''),...(p.sizes.length?{}:{u:B.size(p,''),...costFor(p,'')}),
   bon:bonOf(p),...(p.cup!=null&&p.cup!==''?{cup:+p.cup}:{}),
-  groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||'',ing:modIng(m),...optCost(p,i,m)}:null}).filter(Boolean)}))})).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
- return{v:1,at:new Date().toISOString(),modStock:D.settings.modStock!==false,prods,ings:D.ing.filter(x=>!x.del).map(x=>({n:x.n,c:catN(x.cat)})),bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{}),...(stRows().length?{storage:storageDoc()}:{})}}
+  groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||'',ing:modIng(m),...optCost(p,i,m),...B.opt(p,i,m,Z)}:null}).filter(Boolean)}))}}).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
+ return{v:1,at:new Date().toISOString(),modStock:D.settings.modStock!==false,prods,stk:B.list,semi:D.semis.map(s=>[s.n,s.u,B.use([{k:'semi',id:s.id,q:1}])]).filter(x=>x[2].length),ings:D.ing.filter(x=>!x.del).map(x=>({n:x.n,c:catN(x.cat)})),bonus:{v:2,syrup:bonSet().syrup,cup:cupSet()},...(D.settings.rulesOn?{rules:NR.norm(D.rules)}:{}),...(stRows().length?{storage:storageDoc()}:{})}}
 /* Storage rules for the kasa's «Маркировка»: each rule with the names linked to it (labels are printed per product). */
 const storageDoc=()=>({ver:D.storage.ver||'',notes:D.storage.notes||[],rows:stRows().map(r=>({id:r.id,n:r.n,zone:ZN[r.zone]||'',t1:r.t1||'',t2:r.t2||'',h:r.h??null,base:r.base||'',temp:r.temp||'',cond:r.cond||'',mark:r.mark||'',items:stLinked(r.id).map(x=>x.n)}))});
 /* Guard (2026-12-20): an Office with the built-in example menu once replaced the shop's real Caffelito menu in every kasa.
@@ -417,7 +434,7 @@ $('#pubBtn').onclick=()=>publish();
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;D.mode=b.dataset.mode;save();render();toast(isHQ()?'Вы в центре сети: меняете общее меню':'Вы в точке: общие позиции только для просмотра')};
 function crumb(t){$('#crumb').innerHTML=`${esc((soon&&GROUPS.find(g=>(g[3]||[]).includes(soon))||GROUPS.find(g=>g[0]==='menu'))[1])} · <b>${esc(t)}</b>`;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===D.mode))}
 function renderSoon(t){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();
- if(t==='Правила касс'||t==='Способы оплаты'||t==='Типы расходов')return rulesView(t);if(t==='Кассовые смены'||t==='Подозрительные действия')return ctrlView(t);
+ if(t==='Правила касс'||t==='Способы оплаты'||t==='Типы расходов')return rulesView(t);if(t==='Кассовые смены'||t==='Подозрительные действия')return ctrlView(t);if(t==='Остатки')return restView();
  const w=WHERE[t],stage=GROUPS.find(g=>(g[3]||[]).includes(t))?.[2];
  $('#main').innerHTML=`<h1 class="h">${esc(t)}</h1>${w?`<p class="sub">Отдельной страницы в офисе пока нет, но это уже работает.</p>
  <div class="soon"><b>${esc(w[0])}</b><p style="margin:10px 0 0">${w[2]?'Где: ':''}${w[2]?`<button class="btn" id="goW">${esc(w[1])} →</button>`:esc(w[1][0].toUpperCase()+w[1].slice(1))}</p></div>`
@@ -559,6 +576,24 @@ function rulesView(t){const ro=!isHQ(),dis=ro?'disabled':'',E=D.rules;
   if(a==='pAdd')E.pays.push({n:'Новый способ',t:'qr',fee:0,on:true});if(a==='pDel')E.pays.splice(b.dataset.i,1);if(a==='eAdd')E.exps.push({n:'Новая статья',kasa:true,note:false});if(a==='eDel')E.exps.splice(b.dataset.i,1);
   keep();draw()}}
 
+/* ---------- Склад → Остатки: what is left in the shop, from the main kasa's summary. Sales take it away by the tech cards (menuDoc: stk, u);
+   the kasa sends only the goods somebody counted: [key, name, group, unit, f, amount in г/мл/шт, average per shift, counted at]. ---------- */
+async function restView(){const t='Остатки',head='<h1 class="h">Остатки на точке</h1>';$('#main').innerHTML=head+'<p class="sub">Загрузка…</p>';
+ const ctr='<p class="sub">Остатки, минимумы и цены склада центра: <a class="lnk" href="sklad.html">«Склад центра и заказы»</a>.</p>';
+ let r;try{r=window.NC&&NC.place?await NC.walletGet():null}catch(e){r=null}if(soon!==t)return;const d=r&&r.data;
+ const no=m=>{$('#main').innerHTML=head+`<div class="soon">${m}</div>`+ctr};
+ if(!d)return no('Нет данных кассы. Войдите в облако: кнопка «Отправить в кассы» спросит вход.');
+ if(!Array.isArray(d.stk))return no('Касса ещё не присылает остатки: обновите Nero на кассе до последней версии.');
+ const src=`${esc(d.branch||'')} · данные кассы на ${new Date(r.updated_at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
+ if(!d.stk.length)return no(`${src}. Товары ещё не считали. На кассе откройте «Ещё» → «Склад» → «Пересчитать всё» и впишите, сколько есть. Дальше продажи списываются сами по техкартам.`);
+ const f1=(n,f)=>(n/f).toLocaleString('ru-RU',{maximumFractionDigits:f===1?0:Math.abs(n/f)<1?3:Math.abs(n/f)<10?2:1});
+ /* Money: purchase price of the ingredient or of the bought product; cups by name. */
+ const price=x=>{const id=x[0][1]===':'?x[0].slice(2):'',i=id?ingBy(id):D.ing.find(g=>/^c\d/.test(x[0])&&new RegExp('^\\s*стакан\\s*'+x[0].slice(1),'i').test(g.n));return i?i.price||0:id?prodBy(id)?.cost||0:0};
+ const L=d.stk.map(x=>({x,low:x[5]<=0||x[5]<x[6],sum:Math.round(price(x)*Math.max(0,x[5])/x[4])})),gs=[...new Set(L.map(l=>l.x[2]))],nl=L.filter(l=>l.low).length;
+ $('#main').innerHTML=head+`<p class="sub">${src}. Посчитано ${L.length} из ${d.stkN||L.length} товаров${nl?`, <span class="warn">заканчивается: ${nl}</span>`:''}. На сумму около <b>${so(L.reduce((a,l)=>a+l.sum,0))} сум</b> по закупочным ценам.</p>
+ <div class="card scroll"><table><thead><tr><th>Товар</th><th class="num">Остаток</th><th class="num">Уходит за смену</th><th class="num">Хватит</th><th class="num">Сумма</th><th>Считали</th></tr></thead><tbody>
+ ${gs.map(g=>`<tr><td colspan="6"><b>${esc(g||'Другое')}</b></td></tr>`+L.filter(l=>l.x[2]===g).map(({x,low,sum})=>`<tr><td>${esc(x[1])}${low?` <span class="tag bad">${x[5]<=0?'закончился':'заканчивается'}</span>`:''}</td><td class="num">${f1(x[5],x[4])} ${esc(x[3])}</td><td class="num">${x[6]?f1(x[6],x[4])+' '+esc(x[3]):'—'}</td><td class="num">${x[6]&&x[5]>0?'≈ '+(x[5]/x[6]<10?Math.floor(x[5]/x[6]*10)/10:Math.floor(x[5]/x[6])).toLocaleString('ru-RU')+' смен':'—'}</td><td class="num">${sum?so(sum)+' сум':'—'}</td><td>${new Date(x[7]).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}</td></tr>`).join('')).join('')}</tbody></table></div>`+ctr}
+
 /* ---------- Финансы → Кассовые смены, Контроль → Подозрительные действия ----------
    Data: the main kasa's summary in the cloud (signed in), or else the kasa of this browser. The office can accept a shift; the kasa applies it. */
 let CTRL=null;
@@ -589,7 +624,7 @@ function dishes(){
   <label class="pill" style="margin:0"><input type="checkbox" id="fdel" ${F.del?'checked':''}> удалённые</label><span style="flex:1"></span><button class="btn" data-act="newDish">Создать позицию</button>`)}
  <div class="card scroll"><table><thead><tr><th>ID</th><th>Наименование</th><th class="hide-s">Категория</th><th class="num">Цена</th><th class="hide-s">Метод списания</th><th>Состав</th><th></th></tr></thead><tbody>
  ${list.map(p=>{const iss=dishIssues(p);const sz=p.sizes[0]?.id||'';const c=costOf(p,sz);
-  return `<tr><td class="id">${p.id.slice(1)}</td><td><b>${esc(p.n)}</b> <span class="u">(${uS(p.u)})</span>${netTag(p)}${p.del?' <span class="tag bad">удалено</span>':''}${p.season?` <span class="tag">${esc(p.season)}</span>`:''}${p.note?` <span class="tag w">${esc(p.note)}</span>`:''}<br><span class="u">${p.sizes.map(s=>s.code+' '+(s.vol??'')).join(' · ')||'без размеров'}</span>${iss.map(t=>` <span class="tag w">${t}</span>`).join('')}
+  return `<tr><td class="id">${p.id.slice(1)}</td><td><b>${esc(p.n)}</b> <span class="u">(${uS(p.u)})</span>${netTag(p)}${p.del?' <span class="tag bad">удалено</span>':''}${p.season?` <span class="tag">${esc(p.season)}</span>`:''}${noteOf(p)?` <span class="tag w">${esc(noteOf(p))}</span>`:''}<br><span class="u">${p.sizes.map(s=>s.code+' '+(s.vol??'')).join(' · ')||'без размеров'}</span>${iss.map(t=>` <span class="tag w">${t}</span>`).join('')}
   ${F.open[p.id]?compBlock(p):''}</td>
   <td class="hide-s">${esc(catN(p.cat))||'<span class="tag w">—</span>'}</td><td class="num">${so(p.price)} сум</td><td class="hide-s">${WO[p.wo]}</td>
   <td><button class="lnk" data-act="comp" data-id="${p.id}">${F.open[p.id]?'Скрыть':'Показать'}</button></td>
