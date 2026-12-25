@@ -1,15 +1,20 @@
 /* Nero HR (iiko «Начисления и удержания», «Типы явок», «Чемпион продаж»).
    Shared by kasa.html (edits), wallet.html and sahip.html (read). Stored in S.hr:
-   {v:1, acc:[{n,s}], ded:[{n,s}], att:[{k,n,c}], ops:[{id,k:'acc'|'ded',t,n,d,s,note,by,ts,del}]}
+   {v:2, acc:[{n,s}], ded:[{n,s}], att:[{k,n,c}], ops:[{id,k:'acc'|'ded',t,n,d,s,note,by,ts,del}]}
    Attendance: the coefficient is written on the work record itself (w.att, w.k) so pay.js needs no dictionary. */
 window.NHR=(()=>{
  const DEF={
   acc:[{n:'Бонус за наставничество 1',s:120000},{n:'Бонус за наставничество 2',s:260000},{n:'Бонус за наставничество 3',s:380000},{n:'Премия',s:0},{n:'Доплата',s:0},{n:'Компенсация',s:0}],
-  ded:[{n:'Опоздание до 5 мин',s:50000},{n:'Опоздание до 15 мин',s:250000},{n:'Опоздание до 30 мин',s:700000},{n:'Ранний уход',s:0},{n:'Предупреждение',s:0},{n:'Небрежность',s:0},{n:'Нарушение',s:0},{n:'Строгий выговор',s:0},{n:'Недостача по инвентаризации',s:0},{n:'Удаление напечатанных позиций',s:0}],
+  ded:[{n:'Опоздание больше 5 мин',s:50000},{n:'Опоздание больше 15 мин',s:250000},{n:'Опоздание больше 30 мин',s:700000},{n:'Пропуск смены',s:1000000},{n:'Ранний уход',s:0},{n:'Предупреждение',s:0},{n:'Небрежность',s:0},{n:'Нарушение',s:0},{n:'Строгий выговор',s:0},{n:'Недостача по инвентаризации',s:0},{n:'Удаление напечатанных позиций',s:0}],
   att:[{k:'work',n:'Явка',c:1},{k:'night',n:'Ночная смена',c:1.2},{k:'holiday',n:'Праздник',c:2},{k:'sick',n:'Больничный',c:0.8},{k:'vac',n:'Отпуск',c:1},{k:'noshow',n:'Неявка',c:0}]};
  const clone=o=>JSON.parse(JSON.stringify(o));
+ /* v2: the deduction is for being late by MORE than 5 / 15 / 30 min (the old names said «до»), and a missed shift has its own line.
+    Renamed once in the list; operations already written keep their text. */
  function norm(h){h=h&&typeof h==='object'?h:{};['acc','ded','att'].forEach(k=>{if(!Array.isArray(h[k])||!h[k].length)h[k]=clone(DEF[k])});
-  h.ops=Array.isArray(h.ops)?h.ops:[];h.v=1;return h}
+  h.ops=Array.isArray(h.ops)?h.ops:[];
+  if((h.v||1)<2){let at=-1;h.ded.forEach((x,i)=>{if(/^Опоздание до (5|15|30) мин$/.test(x.n)){x.n=x.n.replace(' до ',' больше ');at=i}});
+   if(at>=0&&!h.ded.some(x=>x.n==='Пропуск смены'))h.ded.splice(at+1,0,{n:'Пропуск смены',s:1000000});h.v=2}
+  return h}
  const live=(h,t0,t1)=>((h&&h.ops)||[]).filter(o=>!o.del&&o.d>=t0&&o.d<t1);
  /* Totals per person for a period: {name:{acc,ded}} */
  function totals(h,t0,t1){const r={};live(h,t0,t1).forEach(o=>{const x=r[o.n]=r[o.n]||{acc:0,ded:0};x[o.k]+=+o.s||0});return r}

@@ -142,6 +142,7 @@ label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="rules.js"></script>
+<script src="photos.js"></script>
 <script>window.NERO_DEVICE_KIND='office'</script>
 <script src="vendor/supabase.js"></script>
 <script src="store.js"></script>
@@ -229,6 +230,13 @@ let D=load();const loaded=!!D;if(!D){try{const x=localStorage.getItem(KEY);if(x)
  if(!Array.isArray(D.prods)||D.prods.some(p=>p.n===to))return;const i=D.prods.findIndex(p=>p.n===from&&!p.del);if(i<0)return;
  const c=JSON.parse(JSON.stringify(D.prods[i]));c.id=uid('p');c.n=to;c.price=pr;c.photo='';c.cost=0;(c.prices||[]).forEach(x=>x.price=pr);(c.tks||[]).forEach(t=>t.id=uid('t'));
  D.prods.splice(i+1,0,c)});
+/* The three lemonades had no recipe in the menu files. Recipe of the shop (2026-12-25), the same for all three, only the purée differs.
+   Fills an empty tech card once, and only when every ingredient is in this menu under its name. */
+[['Лимонад ягодный','Пюре ягодное'],['Лимонад облепиховый','Пюре облепиховое'],['Лимонад имбирный','Пюре имбирное']].forEach(([n,puree])=>{
+ const p=(D.prods||[]).find(x=>x.n===n&&!x.del);if(!p||p.wo!=='techcard'||(p.tks||[]).length||p.filled)return;
+ const lines=[[puree,.05],['Нарезка лимона',.02,1],['Мята (заготовка)',.01,1],['Сахарный сироп',.04,1],['Вода с газом',.2],['Лёд',.15],['Стакан купол 400',1],['Крышка купол 300/400',1],['Трубочка 7 мм',1]].map(([nm,q,semi])=>{
+  const x=((semi?D.semis:D.ing)||[]).find(y=>y.n===nm&&!y.del);return x&&{k:semi?'semi':'ingredient',id:x.id,q:x.u==='g'||x.u==='ml'?q*1000:q}});
+ if(lines.every(Boolean)){p.tks=[{id:uid('t'),n:'',size:p.sizes.length===1?p.sizes[0].id:'',from:'2026-10-05',to:'',lines}];p.filled=1}});
 /* Rules for the kasas (business day, payment methods, expense categories, PIN list) and shared modifier sets (Poster «наборы»). */
 D.rules=NR.norm(D.rules);D.sets=Array.isArray(D.sets)?D.sets:[];
 /* Saving must never fail silently. The browser gives this page about 5 MB: when it is full, old menu copies move to the big storage (store.js) and we try again. */
@@ -403,7 +411,7 @@ const tkIngs=(p,size)=>{const t=tkOn(p.tks||[],size,today());return t?ingNames(t
 const modIng=m=>m.ing?(ingBy(m.ing)?.n||''):ingNames(m.tk||[])[0]||'';
 function menuDoc(){const br=D.branches[0]?.id;
  const priceOf=(p,size)=>sellAt(p,br,size),B=stkBook();
- const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&soldAny(p)).map(p=>{const Z=p.sizes.filter(z=>priceOf(p,z.id)>0);return{id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',mxik:p.mxik||'',
+ const prods=D.prods.filter(p=>!p.del&&p.wo!=='semi'&&soldAny(p)).map(p=>{const Z=p.sizes.filter(z=>priceOf(p,z.id)>0);return{id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',...(p.own&&p.photo?{own:1}:{}),mxik:p.mxik||'',
   sizes:Z.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id),ing:tkIngs(p,z.id),u:B.size(p,z.id),...costFor(p,z.id)})),ing:p.sizes.length?[]:tkIngs(p,''),...(p.sizes.length?{}:{u:B.size(p,''),...costFor(p,'')}),
   bon:bonOf(p),...(p.cup!=null&&p.cup!==''?{cup:+p.cup}:{}),
   groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||'',ing:modIng(m),...optCost(p,i,m),...B.opt(p,i,m,Z)}:null}).filter(Boolean)}))}}).filter(p=>p.price>0||p.sizes.some(z=>z.price>0));
@@ -653,6 +661,8 @@ function editDish(orig){
  const dis=ro?'disabled':'',dis0=dis;
  const draw=()=>{
   const sizes=p.sizes;
+  /* The photo the kasa shows: the one uploaded by hand, else the ready Caffelito photo, else the one that came with the import. */
+  const stock=window.NPHOTO&&NPHOTO.prod(p.n),ph=(p.own&&p.photo)||stock||p.photo||'';
   const sizeOpts=(sel)=>`<option value="">Без размера</option>`+sizes.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.code)} ${s.vol??''}</option>`).join('');
   const refOpts=sel=>`<optgroup label="Ингредиенты">${D.ing.map(x=>`<option value="ingredient:${x.id}" ${sel==='ingredient:'+x.id?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</optgroup><optgroup label="Полуфабрикаты">${D.semis.map(x=>`<option value="semi:${x.id}" ${sel==='semi:'+x.id?'selected':''}>${esc(x.n)} (${uS(x.u)})</option>`).join('')}</optgroup><optgroup label="Блюда">${D.prods.filter(x=>x.id!==p.id&&x.wo==='product').map(x=>`<option value="product:${x.id}" ${sel==='product:'+x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</optgroup>`;
   const costs=(sizes.length?sizes:[{id:'',code:'Порция'}]).map(s=>{const c=costOf(p,s.id);const pr=priceAt(p,D.branch,s.id)??p.price;const mg=pr?Math.round(100-c.known/pr*100):null;
@@ -672,8 +682,8 @@ function editDish(orig){
     <p class="note" style="margin:10px 0 0">«По тех-карте» — то, что готовят: склад списывает состав. «По продукту» — готовый товар (вода, снеки): склад списывает сам товар.</p></div>
     <div class="box"><div class="hd"><span class="h">Фото и видео</span><span class="note">фото видно на кассе в режиме «С фото», целиком, без обрезки</span></div>
     <div class="media">
-     <div class="mbox" data-drop="ph">${p.photo?`<img src="${esc(p.photo)}" alt="Фото: ${esc(p.n)}">`:'<span class="note">Фото нет</span>'}
-      ${ro?'':`<div class="acts"><label class="up">${p.photo?'Заменить фото':'Загрузить фото'}<input type="file" id="fph" accept="image/*"></label>${p.photo?'<button class="btn2" data-act="phDel">Убрать</button>':''}</div><span class="note">JPG, PNG, WebP или с камеры телефона. Можно перетащить сюда.</span>`}</div>
+     <div class="mbox" data-drop="ph">${ph?`<img src="${esc(ph)}" alt="Фото: ${esc(p.n)}">`:'<span class="note">Фото нет</span>'}
+      ${ro?'':`<div class="acts"><label class="up">${ph?'Заменить фото':'Загрузить фото'}<input type="file" id="fph" accept="image/*"></label>${ph&&ph!==stock?'<button class="btn2" data-act="phDel">Убрать</button>':''}</div><span class="note">${ph&&ph===stock?'Сейчас готовое фото Caffelito. Загрузите своё, и касса покажет его. ':''}JPG, PNG, WebP или с камеры телефона. Можно перетащить сюда.</span>`}</div>
      <div class="mbox" data-drop="vd">${p.video?`<video id="dvid" controls muted loop playsinline aria-label="Видео: ${esc(p.n)}"></video>`:'<span class="note">Видео нет</span>'}
       ${ro?'':`<div class="acts"><label class="up">${p.video?'Заменить видео':'Загрузить видео'}<input type="file" id="fvd" accept="video/mp4,video/webm,video/quicktime"></label>${p.video?'<button class="btn2" data-act="vdDel">Убрать</button>':''}</div><span class="note">MP4 или WebM, до 30 МБ. Для экрана покупателя и онлайн-меню.</span>`}</div>
     </div>${ro&&orig&&orig.net?`<div class="note" style="margin:10px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Сейчас вы в режиме «Точка»: фото и видео общих позиций меняет центр сети.<button class="btn2" data-act="toHQ">Перейти в «Центр сети» и изменить</button></div>`:''}</div>
@@ -741,7 +751,7 @@ function editDish(orig){
  const valid=()=>{if(!p.n.trim()){tab='main';return 'Нужно название'}const bad=p.groups.find(g=>g.max<g.min);if(bad){tab='mods';return 'Максимум меньше минимума'}if(p.tks.some(t=>overlap(p.tks,t))){tab='tk';return 'Версии техкарты пересекаются по датам'}return ''};
  const drawM=()=>{draw();if(p.video)mediaGet(p.video).then(b=>{const v=$('#dvid');if(v&&b)v.src=URL.createObjectURL(b)})};
  const takeFile=(f,kind)=>{if(!f)return;
-  if(kind==='ph'){if(!f.type.startsWith('image/'))return toast('Это не фото');shrink(f).then(u=>{p.photo=u;drawM();toast('Фото загружено')}).catch(()=>toast('Не удалось прочитать фото'))}
+  if(kind==='ph'){if(!f.type.startsWith('image/'))return toast('Это не фото');shrink(f).then(u=>{p.photo=u;p.own=1;drawM();toast('Фото загружено')}).catch(()=>toast('Не удалось прочитать фото'))}
   else{if(!f.type.startsWith('video/'))return toast('Это не видео');if(f.size>30e6)return toast('Видео больше 30 МБ');const k='v-'+p.id;mediaPut(k,f).then(()=>{p.video=k;drawM();toast('Видео загружено')}).catch(()=>toast('Не удалось сохранить видео'))}};
  drawM();openSheet();
  $('#sheet').ondragover=e=>{const z=e.target.closest('[data-drop]');if(z&&!ro){e.preventDefault();z.classList.add('drag')}};
@@ -751,7 +761,7 @@ function editDish(orig){
  $('#sheet').oninput=e=>{if(e.target.matches('input[type=number],input:not([type])'))sync()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sync();const a=b.dataset.act,d=b.dataset;
   if(a==='toHQ'){D.mode='hq';save();render();const o=D.prods.find(x=>x.id===orig.id);toast('Вы в центре сети: меняете общее меню');if(o)editDish(o);return}
-  if(a==='phDel'){p.photo='';drawM();return}if(a==='vdDel'){p.video='';drawM();return}
+  if(a==='phDel'){p.photo='';delete p.own;drawM();return}if(a==='vdDel'){p.video='';drawM();return}
   if(d.tab){tab=d.tab;draw();return}if(d.ch){ch=d.ch;draw();return}
   const G=()=>p.groups[d.g];
   switch(a){

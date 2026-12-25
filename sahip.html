@@ -13,21 +13,21 @@
    PICTURE: the profit cascade: one bar per step, ending in the big net profit.
    COLOUR and TYPE: near-black, neon lime for money kept, soft red for money out; Inter, calm sentence case.
    LAYOUT: title + month switch, big profit + cascade, then staff, expenses, month-end report; one column on phones. */
-:root{color-scheme:dark;--bg:#0b0b0c;--card:#161719;--card2:#1e1f22;--ink:#f4f4f1;--mute:#9b9c97;--line:#27282b;--acc:#d4ff3a;--out:#ff7a6b}
-:root[data-theme=light]{color-scheme:light;--bg:#f3f3ef;--card:#fff;--card2:#ecece6;--ink:#111;--mute:#62635e;--line:#e2e2dc;--acc:#4f6b00;--out:#c2412f}
+:root{--on:#0b0b0c;color-scheme:dark;--bg:#0b0b0c;--card:#161719;--card2:#1e1f22;--ink:#f4f4f1;--mute:#9b9c97;--line:#27282b;--acc:#d4ff3a;--out:#ff7a6b}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f3ef;--card:#fff;--card2:#ecece6;--ink:#111;--mute:#62635e;--line:#e2e2dc;--acc:#4f6b00;--on:#fff;--out:#c2412f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1120px;margin:0 auto;padding:20px max(4vw,16px) 60px}
 .cd{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.02}
-.home{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap;flex:none}.home:hover,.home:focus-visible{background:var(--acc);color:#0b0b0c;outline:none}
+.home{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap;flex:none}.home:hover,.home:focus-visible{background:var(--acc);color:var(--on);outline:none}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .mark{font-size:22px;color:inherit;text-decoration:none}.mark b{color:var(--acc)}
 .sp{flex:1}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
-.seg button{padding:0 16px;border-radius:999px;font-weight:600;min-height:38px}.seg button.on{background:var(--acc);color:#0b0b0c}
-.demo{font-size:13px;color:#0b0b0c;background:var(--acc);border-radius:10px;padding:6px 10px;display:inline-block;font-weight:600;margin-bottom:14px}
+.seg button{padding:0 16px;border-radius:999px;font-weight:600;min-height:38px}.seg button.on{background:var(--acc);color:var(--on)}
+.demo{font-size:13px;color:var(--on);background:var(--acc);border-radius:10px;padding:6px 10px;display:inline-block;font-weight:600;margin-bottom:14px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px}
 .lbl{color:var(--mute);font-size:14px}
@@ -54,7 +54,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .paper table td{border-color:#dddbd0;padding:7px 0}.paper td.n{font-weight:600}
 .paper .net td{font-weight:800;font-size:18px;border-bottom:0}
 .paper .tip{margin-top:14px;background:#e9f5b8;border-radius:12px;padding:12px 14px;font-size:14px}
-.btn{height:48px;padding:0 20px;border-radius:14px;background:var(--acc);color:#0b0b0c;font-weight:700;margin-top:14px}
+.btn{height:48px;padding:0 20px;border-radius:14px;background:var(--acc);color:var(--on);font-weight:700;margin-top:14px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 @media(max-width:860px){.hero,.two{grid-template-columns:1fr}}
 @media(max-width:600px){.casc .r{grid-template-columns:minmax(0,1fr) auto}.casc .r .track{grid-column:1/-1;grid-row:2}table{font-size:12px}th,td{padding-left:4px!important;padding-right:4px!important}.paper{padding:18px}}
@@ -62,7 +62,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .chat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
 .chat .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--card2);color:var(--mute)}
-.chip.ok{background:var(--acc);color:#0b0b0c}
+.chip.ok{background:var(--acc);color:var(--on)}
 .evs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .ev{min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);font-size:14px;font-weight:500}
 .ev.on{border-color:var(--acc);color:var(--acc)}
