@@ -92,6 +92,11 @@ window.NC=(()=>{
    const {data,error}=await q.order('happened_at',{ascending:false}).order('client_id').range(i*N,i*N+N-1);if(error){lastErr=error.message;if(expired(error))renew();return undefined}
    n=data.length;data.forEach(r=>out.set(r.client_id,r))}
   return Object.assign([...out.values()],{more:n===N})}
+ /* Office «Состояние касс»: every kasa of the business. st: what a kasa says about itself (document 'kst-<device>', since 0.4.51); bk: only the time of its backup, which older versions send too;
+    menu: version of the menu sent last. undefined = no connection. */
+ async function fleet(){if(!sb||!place||!await live())return undefined;const q=(f,l)=>sb.from('device_snapshots').select(f).eq('tenant_id',place.tenant_id).like('device',l).order('updated_at',{ascending:false}).limit(200);
+  const [a,b,m]=await Promise.all([q('device,data,updated_at','kst-%'),q('device,branch_id,updated_at','kasa-%'),sb.from('menu_docs').select('version,updated_at').order('updated_at',{ascending:false}).limit(1)]),e=a.error||b.error;
+  if(e){lastErr=e.message;if(expired(e))renew();return undefined}return{st:a.data||[],bk:b.data||[],menu:m.data&&m.data[0]||null}}
  /* Wallet on a phone, owner page, office: newest summary of this shop's main kasa. */
  const walletGet=async known=>await getDoc('wallet',known)||null;
  /* Events other devices wrote for this branch (expenses and orders from phones, accepted shifts). from: 'wallet-' = only from phones. */
@@ -131,6 +136,6 @@ window.NC=(()=>{
  /* Office pages (Telegram settings): plain table reads and RPCs with the shared sign-in. */
  const db=async(f)=>{if(!sb||!place)throw new Error('Сначала войдите в облако на кассе');if(!await live())throw new Error(SIGNIN_MSG);
   let r=await f(sb);if(r.error&&expired(r.error)&&await renew())r=await f(sb);if(r.error)throw r.error;return r.data};
- return{db,queue,queueAll,safe:f=>safe=f,waiting:()=>outbox().map(e=>e.client_id),getDoc,putDoc,docs,events,newest,lastEvent,flush,snapshot,wallet,walletGet,remoteEvents,signIn,signOut,menu,publishMenu,on:f=>subs.push(f),device,
+ return{db,queue,queueAll,safe:f=>safe=f,waiting:()=>outbox().map(e=>e.client_id),getDoc,putDoc,docs,fleet,events,newest,lastEvent,flush,snapshot,wallet,walletGet,remoteEvents,signIn,signOut,menu,publishMenu,on:f=>subs.push(f),device,
   get ready(){return !!sb},get place(){return place},get state(){return state},get error(){return lastErr},get lastOk(){return lastOk},pending:()=>outbox().length}
 })();

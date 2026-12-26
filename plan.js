@@ -11,7 +11,7 @@ window.NPLAN=(()=>{
  const DAY=86400000,MIN=60000,KEEP=4;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const num=(n,d=0)=>(n<0?'−':'')+Math.abs(n).toLocaleString('ru-RU',{maximumFractionDigits:d}).replace(/,(?=\d{3})/g,' ');
- const so=n=>num(Math.round(n))+' сум',pc=v=>num(v*100,v<.1?1:0)+'%',p2=n=>String(n).padStart(2,'0');
+ const so=n=>num(Math.round(n))+' сум',pc=(v,d=v<.1?1:0)=>num(v*100,d)+'%',p2=n=>String(n).padStart(2,'0');
  /* Days are keys 'YYYY-MM-DD', months 'YYYY-MM' (in the plan 'YYMM'). */
  const key=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
  const noon=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d||1,12)};
@@ -144,7 +144,7 @@ window.NPLAN=(()=>{
 
  /* ---------- Screens ---------- */
  const BAD='var(--bad,var(--out,#ff5a4f))',HUE=['#e3a008','#4b7fe0','#2fa36b','#a262d6','#d9568b','#3aa6b9'];
- const SMALL='.npl .nw,.npl .nx{display:none}.npl .npl-only{display:block}.npl-k{grid-template-columns:repeat(2,minmax(0,1fr))}.npl-k b{font-size:clamp(15.5px,5cqw,18px)}.npl-g .nm{width:104px;min-width:104px;padding:4px 6px}.npl-g.w table{min-width:880px}.npl-g.m table{min-width:1240px}.npl-top h3{width:100%}.npl-top .npl-sp{flex:0 0 100%;height:0;margin-top:-8px}.npl-per{min-width:0;flex:1 1 0;white-space:nowrap}.npl-need input{width:40px}';
+ const SMALL='.npl .nw,.npl .nx{display:none}.npl .npl-only{display:block}.npl-k{grid-template-columns:repeat(2,minmax(0,1fr))}.npl-k b{font-size:clamp(15.5px,5cqw,18px)}.npl-g .nm{width:104px;min-width:104px;padding:4px 6px}.npl-g.w table{min-width:880px}.npl-g.m table{min-width:1240px}.npl-top h3{width:100%}.npl-top .npl-sp{flex:0 0 100%;height:0;margin-top:-8px}.npl-per{min-width:max-content;flex:1 1 auto;white-space:nowrap;font-size:17px}.npl-td{order:1}.npl-g .ft .nm{white-space:normal;line-height:1.15}.npl-need input{width:40px}';
  const css=`.npl{font-variant-numeric:tabular-nums;container:npl/inline-size}.npl button{font:inherit;cursor:pointer}.npl button:disabled{opacity:.4;cursor:default}
 .npl button:focus-visible,.npl input:focus-visible,.npl select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .npl h3{margin:0;font-size:24px;letter-spacing:-.02em}.npl h4{margin:0 0 8px;font-size:16px;font-weight:700}
@@ -204,7 +204,7 @@ window.NPLAN=(()=>{
   const crew=(k,C)=>{const c=D.plan.tpl.map(()=>0);let own=0;people(k,k).forEach(n=>{const v=val(D.plan,n,k),i=tplOf(D.plan,v);if(i>=0)c[i]++;else if(shift(k,v))own++});return{n:c.reduce((a,x)=>a+x,own),own,L:D.plan.tpl.map((t,i)=>({c:C[i],n:c[i],need:+((D.plan.need||{})[t.id]||[])[wd(k)]||0}))}};
   function money(a,b){const F=byDay(D,a,b),t=today();return span(a,b).map(k=>{const f=F.get(k),est=k>=t,p=est?planDay(D,k):null;return{k,est,h:est?p.h:f.h,sum:est?p.sum:f.sum,rev:est?expect(D,k):f.rev}})}
   const pct=(s,r)=>{if(!(r>0)||!s)return'—';const g=D.plan.goal,v=s/r;return`<b class="${g&&v*100>g+.5?'bad':''}">${pc(v)}</b>`};
-  const sumUp=(M,what)=>{const s=M.reduce((x,d)=>x+d.sum,0),r=M.reduce((x,d)=>x+d.rev,0),g=D.plan.goal;if(!(r>0))return'';const d=s-r*g/100;return`<p class="npl-note">${what}: зарплата <b>${so(s)}</b> при выручке <b>${so(r)}</b>, это <b>${pc(s/r)}</b>.${g?` Норма ${num(g,1)}%: ${d>0?`<span class="bad">больше на ${so(d)}</span>`:`в пределах, запас ${so(-d)}`}.`:opt.edit?' Норму в процентах можно задать в «Настройках графика».':''}${M.some(x=>x.est)?' Со знаком ≈ расчёт: часы по плану и средняя выручка таких же дней недели.':''}</p>`};
+  const sumUp=(M,what)=>{const s=M.reduce((x,d)=>x+d.sum,0),r=M.reduce((x,d)=>x+d.rev,0),g=D.plan.goal;if(!(r>0))return'';const d=s-r*g/100;return`<p class="npl-note">${what}: зарплата <b>${so(s)}</b> при выручке <b>${so(r)}</b>, это <b>${pc(s/r,g&&Math.abs(s/r*100-g)<1?1:0)}</b>.${g?` Норма ${num(g,1)}%: ${d>0?`<span class="bad">больше на ${so(d)}</span>`:`в пределах, запас ${so(-d)}`}.`:opt.edit?' Норму в процентах можно задать в «Настройках графика».':''}${M.some(x=>x.est)?' Со знаком ≈ расчёт: часы по плану и средняя выручка таких же дней недели.':''}</p>`};
   function week(a,b){const K=span(a,b),t=today(),C=codes(),L=people(a,b),M=opt.money?money(a,b):null,T=new Map(L.map(n=>[n,track(D.plan,n,D.work,a,b,D.now,D.cut,D.since)])),cls=k=>k===t?'now':'';
    const head=`<tr><th class="nm"></th>${K.map(k=>`<th class="${cls(k)} ${wd(k)>4?'we':''}">${WD[wd(k)]}<b>${dm(k)}</b></th>`).join('')}<th class="tt">Часы<b>за неделю</b></th></tr>`;
    const rows=L.map(n=>{const R=T.get(n),u=who(D,n),pl=K.reduce((x,k)=>x+(R[k].s?R[k].s.h:0),0),f=K.reduce((x,k)=>x+factH(n,k),0);return`<tr><td class="nm">${opt.edit&&!u.gone?`<button data-fill="${esc(n)}" title="Заполнить сразу много дней">${esc(n)}</button>`:`<b>${esc(n)}</b>`}</td>${K.map(k=>`<td class="${cls(k)}">${cellW(n,k,R[k])}</td>`).join('')}<td class="tt"><b>${num(pl,1)}</b>${f>=.05?`<br><small style="color:var(--mute)">факт ${num(f,1)}</small>`:''}</td></tr>`}).join('');
@@ -256,7 +256,7 @@ window.NPLAN=(()=>{
 
   let seen='';
   function draw(){D=get();const [a,b]=range(),t=today(),y=el.scrollTop;
-   paint(el,`<div class="npl-row npl-top">${st.set?`<button class="npl-c" data-ok="1">← К графику</button><h3>Настройки графика</h3>`:opt.title?`<h3>${esc(opt.title)}</h3><span class="npl-sp"></span>`:''}${st.set?'':`<button class="npl-c i" data-go="-1" aria-label="Раньше">←</button><b class="npl-per">${st.view==='w'?(a.slice(5,7)===b.slice(5,7)?+a.slice(8)+' – '+dl(b):dl(a)+' – '+dl(b)):mName(a)}</b><button class="npl-c i" data-go="1" aria-label="Позже">→</button>${t<a||t>b?'<button class="npl-c" data-go="0">Сегодня</button>':''}
+   paint(el,`<div class="npl-row npl-top">${st.set?`<button class="npl-c" data-ok="1">← К графику</button><h3>Настройки графика</h3>`:opt.title?`<h3>${esc(opt.title)}</h3><span class="npl-sp"></span>`:''}${st.set?'':`<button class="npl-c i" data-go="-1" aria-label="Раньше">←</button><b class="npl-per">${st.view==='w'?(a.slice(5,7)===b.slice(5,7)?+a.slice(8)+' – '+dl(b):dl(a)+' – '+dl(b)):mName(a)}</b><button class="npl-c i" data-go="1" aria-label="Позже">→</button>${t<a||t>b?'<button class="npl-c npl-td" data-go="0">Сегодня</button>':''}
     <span class="npl-sp"></span><div class="npl-seg" role="group" aria-label="Вид">${[['w','Неделя'],['m','Месяц'],...(opt.plain?[]:[['f','Табель']])].map(([v,n])=>{const on=v==='w'?st.view==='w':st.view==='m'&&st.fact===(v==='f');return`<button class="${on?'on':''}" data-v="${v}" aria-pressed="${on}">${n}</button>`}).join('')}</div>
     <button class="npl-c" data-print="1">Печать</button>${opt.xls?'<button class="npl-c" data-xls="1">Excel</button>':''}${opt.edit?'<button class="npl-c" data-set="1">Настройки</button>':''}`}</div>
     ${st.set?settings():tools(a)+(st.view==='w'?week(a,b):monthV(a,b))}`);el.scrollTop=y;

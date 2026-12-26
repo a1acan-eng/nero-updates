@@ -19,7 +19,7 @@ window.NPEAK=(()=>{
 .npk .npk-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
 .npk .npk-kpi button{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit;min-height:64px}
 .npk .npk-kpi button.on{border-color:var(--acc)}.npk .npk-kpi small{display:block;color:var(--mute);font-size:13px}
-.npk .npk-kpi b{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.npk .npk-kpi{container-type:inline-size}.npk .npk-kpi b{font-size:clamp(15px,4.9cqw,20px);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .npk .npk-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
 .npk h4{margin:0 0 10px;font-size:16px;font-weight:700}
 .npk .npk-hm{display:grid;gap:var(--npk-gap);align-items:center}

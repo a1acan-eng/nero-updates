@@ -35,7 +35,7 @@ window.NTG=(()=>{
     ${ad?`<div class="chat"><b>Новый чат</b><p class="lbl" style="margin:12px 0 6px">Название (для себя)</p><input class="inp" id="gname" value="${esc(ad.name)}" placeholder="напр. Смена C5">
      <div style="display:flex;gap:8px"><button class="btn" id="gadd">Получить код</button><button class="btn2" id="gcx" style="margin-top:14px">Отмена</button></div></div>`
     :G.chats?`<button class="btn" id="gnew">+ Подключить группу или чат</button>`:''}</div>
-   <div><div class="lbl" style="margin-bottom:8px">Так выглядит сообщение</div><div class="msg">${esc('🔴 Caffelito Minor · смена закрыта · 19.12 23:05\n\nСМЕННЫЙ ОТЧЁТ №12\nНаличные: 1 620 000 сум\nТерминал: 2 140 000 сум\nВыручка: 4 380 000 сум (126 чеков)\n…\n\n⚠️ Caffelito Minor · удаление с бара · заказ №58\nКапучино 400 мл · 34 000 сум\nПричина: Гость передумал\nKarina · подтвердил Hüseyin · 19.12 14:20')}</div>
+   <div><div class="lbl" style="margin-bottom:8px">Так выглядит сообщение</div><div class="msg">${esc('🔴 Caffelito Minor · смена закрыта · 19.12 23:05\n\nСМЕННЫЙ ОТЧЁТ №12\nНаличные: 1 620 000 сум\nТерминал: 2 140 000 сум\nВыручка: 4 380 000 сум (126 чеков)\n…\n\n⚠️ Caffelito Minor · удаление с бара · заказ №58\nКапучино 400 мл · 34 000 сум\nПричина: Гость передумал\nБариста · подтвердил управляющий · 19.12 14:20')}</div>
    <p class="note">Отключить можно в любой момент: бот перестанет писать в этот чат. Удалите бота из группы в Telegram, если он там больше не нужен.</p></div></div>`}
  async function act(e){const b=e.target.closest('button');if(!b||!el.contains(b))return;const d=b.dataset;
   try{

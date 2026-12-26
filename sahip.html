@@ -57,7 +57,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .btn{height:48px;padding:0 20px;border-radius:14px;background:var(--acc);color:var(--on);font-weight:700;margin-top:14px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 @media(max-width:860px){.hero,.two{grid-template-columns:1fr}}
-@media(max-width:600px){.casc .r{grid-template-columns:minmax(0,1fr) auto}.casc .r .track{grid-column:1/-1;grid-row:2}table{font-size:12px}th,td{padding-left:4px!important;padding-right:4px!important}.paper{padding:18px}}
+@media(max-width:600px){#repv .seg{width:100%;gap:0}#repv .seg button{flex:1 1 auto;padding:0 6px;font-size:14px}} /* five reports in one row of a phone */
+@media(max-width:600px){.casc .r{grid-template-columns:minmax(0,1fr) auto}.casc .r .track{grid-column:1/-1;grid-row:2}table{font-size:12px}td .lbl{font-size:12px}th,td{padding-left:4px!important;padding-right:4px!important}.paper{padding:18px}}
 .tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .chat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
 .chat .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -89,6 +90,9 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="cloud.js"></script>
 <script src="telegram.js"></script>
 <script src="report.js"></script>
+<script src="stock.js"></script>
+<script src="money.js"></script>
+<script src="med.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -100,7 +104,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let S={},SRC='',SAT='',RL,cErr='';
 /* Expenses the owner writes here (rent, electricity…): not from the drawer. They go to the main kasa through the cloud and come back with its summary; until then they wait in this list. */
 let OWN=[];try{OWN=JSON.parse(localStorage.getItem('nero-own-exp')||'[]')||[]}catch(e){}
-const OE={on:false,cat:'',amt:'',d:'',note:'',all:false,sure:0},PAYOUT=/^(зарплат|аванс)/i;
+const OE={on:false,cat:'',amt:'',d:'',note:'',acc:'',all:false,sure:0},PAYOUT=/^(зарплат|аванс)/i;
 const norm=T=>{S=T||{};S.sales=S.sales||[];S.shifts=S.shifts||[];S.audit=S.audit||[];S.work=S.work||[];S.expenses=S.expenses||[];S.pay=NPAY.norm(S.pay);S.staff=Array.isArray(S.staff)?S.staff.map(x=>({...x,role:x.rk||x.role})):[];RL=NR.norm(S.rules);NPAY.setCap(RL.hang);OWN=OWN.filter(e=>!S.expenses.some(x=>x.ts===e.ts&&x.amount===e.amount));try{localStorage.setItem('nero-own-exp',JSON.stringify(OWN))}catch(e){}};
 const local=()=>{try{return JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){return null}};
 {const T=local();norm(T);if(T&&T.sales&&T.sales.length)SRC='local'}
@@ -115,7 +119,13 @@ let mo=0;
 async function pull(){if(!window.NC||!NC.place)return;const r=await NC.walletGet(SRC==='cloud'&&!cErr?SAT:null);if(r&&r.same)return;
  if(!r||!r.data){const e=NC.error||'Касса ещё не отправила данные: войдите в облако на кассе';if(e!==cErr){cErr=e;view()}return}
  cErr='';const first=SRC!=='cloud';SRC='cloud';SAT=r.updated_at;const th=r.data.theme;norm(r.data);if(th)S.theme=th;if(first&&!has(0)&&has(1))mo=1;if(HUI)HUI.refresh();
- if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#tgv,#oef'))return;view()}
+ mnGet();if(typing())return;view()}
+/* The kasa's money book of this and last month (money.js). With it the profit here is the same number as on the page «Деньги»: with write-offs, missing goods
+   and drawer differences, wages day by day. An older kasa does not send it: then the page adds up the summary itself. */
+const MN={docs:[],k:'',t:0,busy:false};
+async function mnGet(force){if(!SRC||MN.busy)return;const b=NR.bdayKey(Date.now(),RL.cut),a=NMON.first(NMON.prevM(NREP.ym(b))),k=SRC+b;if(!force&&MN.k===k&&Date.now()-MN.t<300000)return;MN.busy=true;
+ try{const r=await NMON.load(a,b),was=MN.docs.map(d=>d.at).join();MN.docs=r.docs||[];MN.k=k;MN.t=Date.now();if(MN.docs.map(d=>d.at).join()!==was&&!typing())view()}catch(e){}MN.busy=false}
+const typing=()=>!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#tgv,#oef'));
 /* Is there anything sold in that month? */
 const has=o=>{const [a,b]=range(o);return SRC==='cloud'?daysOf(a,b).some(d=>d.n):S.sales.some(x=>x.ts>=a&&x.ts<b)};
 /* Days of the kasa summary; an older kasa version sends single sales instead of days. */
@@ -153,10 +163,17 @@ function calc(){
  Object.entries(NHR.totals(S.hr,a,b)).forEach(([n,v])=>{st[n]=st[n]||{days:new Set(),h:0,pay:0,bon:0};st[n].pay+=v.acc-v.ded});
  /* Wages paid out in cash are the same money as the earned wages: counted once. */
  const paid=exp.filter(e=>PAYOUT.test(e.cat)).reduce((x,e)=>x+e.amount,0),sal=Math.max(paid,Object.values(st).reduce((x,v)=>x+v.pay,0)),bon=Object.values(st).reduce((x,v)=>x+v.bon,0);
- const cats={};exp.filter(e=>!PAYOUT.test(e.cat)).forEach(e=>cats[e.cat]=(cats[e.cat]||0)+e.amount);const ex=Object.values(cats).reduce((x,v)=>x+v,0);
+ /* Goods bought from the drawer (milk) stand in the cost price of what was sold: taken away once. Only while most cost prices are unknown they count as an expense. */
+ const isG=e=>cov>=.5&&NR.goods(RL,e),buy=exp.filter(e=>!PAYOUT.test(e.cat)&&isG(e)).reduce((x,e)=>x+e.amount,0);
+ const cats={};exp.filter(e=>!PAYOUT.test(e.cat)&&!isG(e)).forEach(e=>cats[e.cat]=(cats[e.cat]||0)+e.amount);const ex=Object.values(cats).reduce((x,v)=>x+v,0);
  const fee=Math.round(cl?sum('fee'):NR.fee(RL,sales));
  const gross=rev-cogs,net=gross-sal-bon-ex-fee;
- return {demo,ad,rev,cogs,cov:Math.max(0,Math.min(1,cov)),gross,sal,bon,ex,fee,net,st,cats,exp,paid,n:cl?sum('n'):sales.filter(s=>!s.refund).length,a,b};
+ const R={demo,ad,rev,cogs,cov:Math.max(0,Math.min(1,cov)),gross,sal,bon,ex,fee,net,lost:0,dif:0,st,cats,exp,paid,buy,n:cl?sum('n'):sales.filter(s=>!s.refund).length,a,b};
+ /* A money book that is far behind (not sent for a day) is worse than the summary. */
+ const m=!demo&&MN.docs.length?NMON.profit(MN.docs,NR.bdayKey(a,RL.cut),NR.bdayKey(b-2,RL.cut),RL.cut):null;if(!m||!m.d||m.rev<rev*.9)return R;
+ /* What was written here a moment ago and does not stand in the book yet. */
+ const have=new Set(MN.docs.flatMap(d=>d.ops.map(o=>o[0]+'|'+o[4])));exp.filter(e=>e.own&&!e.id&&!have.has(Math.round(e.ts)+'|'+Math.round(e.amount))).forEach(e=>{if(PAYOUT.test(e.cat))m.paid+=e.amount;else if(m.cv>=.5&&NR.goods(RL,e))m.buy+=e.amount;else{const x=m.cats.get(e.cat)||[0];x[0]+=e.amount;m.cats.set(e.cat,x)}});NMON.total(m);
+ return{...R,rev:m.rev,cogs:m.cost,cov:m.cv,gross:m.gross,sal:m.sal,bon:m.bon,ex:m.ex,fee:m.fee,net:m.net,lost:m.wo-m.stk,dif:-m.dif,cats:Object.fromEntries([...m.cats].map(([k,v])=>[k,v[0]])),paid:m.paid,buy:m.buy,n:m.n};
 }
 /* Hours, wages, plan and payouts for plan.js. An older kasa does not send the plan: then only hours and wages are shown. */
 const staffData=()=>NPLAN.from({...S,hr:SRC==='cloud'?NPLAN.queue.join(S.hr||{}):S.hr||{}},SRC==='cloud'&&NPLAN.cloud.at?NPLAN.cloud.plan:undefined);
@@ -166,42 +183,45 @@ function staffTable(c){const old=Object.entries(c.st).sort((a,b)=>b[1].pay-a[1].
  const f=n=>so(n).replace(' сум',''),R=NPLAN.month(staffData(),NPLAN.key(c.a).slice(0,7)).rows.filter(r=>r.sum||r.end||r.h).sort((a,b)=>b.sum-a.sum),t=k=>R.reduce((a,r)=>a+r[k],0);
  return `<table><thead><tr><th>Сотрудник</th><th class="n">Часы</th><th class="n">Заработано</th><th class="n">Выдано</th><th class="n">К выдаче</th></tr></thead><tbody>
   ${R.map(r=>`<tr><td><b>${esc(r.n)}</b>${r.bon?`<div class="lbl">бонус ${f(r.bon)}</div>`:''}${odd(c.st[r.n])}</td><td class="n">${Math.round(r.h)}</td><td class="n">${f(r.sum)}</td><td class="n">${r.adv+r.paid?f(r.adv+r.paid):'—'}</td><td class="n"><b class="${r.end<0?'neg':''}">${f(r.end)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="lbl">В этом месяце смен нет</td></tr>'}
-  ${R.length>1?`<tr><td><b>Итого</b></td><td class="n">${Math.round(t('h'))}</td><td class="n">${f(t('sum'))}</td><td class="n">${f(t('adv')+t('paid'))}</td><td class="n"><b>${f(t('end'))}</b></td></tr>`:''}</tbody></table>`}
+  ${R.length>1?`<tr><td><b>Итого</b></td><td class="n">${Math.round(t('h'))}</td><td class="n">${f(t('sum'))}</td><td class="n">${t('adv')+t('paid')?f(t('adv')+t('paid')):'—'}</td><td class="n"><b>${f(t('end'))}</b></td></tr>`:''}</tbody></table>`}
 function view(){
  const c=calc(),M=c.ad.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
  const max=Math.max(c.rev,1),w=v=>Math.max(0,v)/max*100;
- let left=c.rev;const step=(t,v,cls)=>{const from=left-v,x=w(from),r=`<div class="r"><span class="t">${t}</span><div class="track"><i style="left:${x}%;width:${v?Math.max(.8,w(left)-x):0}%;background:var(--out)"></i></div><span class="v neg">−${so(v)}</span></div>`;left=from;return r};
- const casc=`<div class="r"><span class="t">Выручка (${c.n} чеков)</span><div class="track"><i style="left:0;width:100%;background:#8a8b86"></i></div><span class="v">${so(c.rev)}</span></div>
+ /* What is taken away between gross and net profit; a minus here is money that was found, not lost. */
+ const OUT=[...(Math.round(c.lost)?[[c.lost>0?'Списания и недостача товара':'Излишки товара',c.lost]]:[]),['Зарплаты',c.sal],['Бонусы за продажи',c.bon],['Расходы',c.ex],...(c.fee?[['Комиссия банков и платёжек',c.fee]]:[]),...(Math.round(c.dif)?[[c.dif>0?'Недостача в кассе':'Лишние деньги в кассе',c.dif]]:[])],minus=v=>(Math.round(v)>0?'−':Math.round(v)<0?'+':'')+so(Math.abs(v));
+ let left=c.rev;const step=(t,v)=>{const to=left-v,x=Math.min(w(left),w(to)),r=`<div class="r"><span class="t">${t}</span><div class="track"><i style="left:${x}%;width:${Math.round(v)?Math.max(.8,Math.abs(w(left)-w(to))):0}%;background:var(--${v<0?'acc':'out'})"></i></div><span class="v ${Math.round(v)<0?'pos':Math.round(v)?'neg':''}">${minus(v)}</span></div>`;left=to;return r};
+ const casc=`<div class="r"><span class="t">Выручка<div class="lbl" style="font-size:12px">чеков: ${c.n.toLocaleString('ru-RU')}</div></span><div class="track"><i style="left:0;width:${c.rev?100:0}%;background:#8a8b86"></i></div><span class="v">${so(c.rev)}</span></div>
   ${step('Себестоимость',c.cogs)}<div class="r tot"><span class="t">Валовая прибыль</span><div class="track"><i style="left:0;width:${w(c.gross)}%;background:var(--acc);opacity:.55"></i></div><span class="v">${so(c.gross)}</span></div>
-  ${step('Зарплаты',c.sal)}${step('Бонусы за продажи',c.bon)}${step('Расходы',c.ex)}${c.fee?step('Комиссия банков и платёжек',c.fee):''}
+  ${OUT.map(([n,v])=>step(n,v)).join('')}
   <div class="r tot"><span class="t">Чистая прибыль</span><div class="track"><i style="left:0;width:${w(c.net)}%;background:${c.net<0?'var(--out)':'var(--acc)'}"></i></div><span class="v ${c.net<0?'neg':'pos'}">${so(c.net)}</span></div>`;
  const cats=Object.entries(c.cats).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),cmax=Math.max(1,...cats.map(x=>x[1]));
- const biggest=cats[0];
- const tip=c.net<0?`В этом месяце вы в убытке. Самый большой расход: ${biggest?esc(biggest[0])+' ('+so(biggest[1])+')':'—'}.`:biggest&&biggest[1]>c.rev*.1?`Самый большой расход: ${esc(biggest[0])}, ${Math.round(biggest[1]/c.rev*100)}% выручки. Проверьте эту статью.`:`Бонус за продажи: ${(c.bon/Math.max(c.rev,1)*100).toFixed(1)}% выручки; чем больше продаётся снеков, тем выше прибыль.`;
- const report=[`${M.toUpperCase()} · ${shop().toUpperCase()}`,'',`Выручка: ${so(c.rev)} (${c.n} чеков)`,`Себестоимость: −${so(c.cogs)}`,`Валовая прибыль: ${so(c.gross)}`,`Зарплаты: −${so(c.sal)}`,`Бонусы за продажи: −${so(c.bon)}`,`Расходы: −${so(c.ex)}`,...(c.fee?[`Комиссия банков и платёжек: −${so(c.fee)}`]:[]),...cats.map(([k,v])=>`  ${k}: ${so(v)}`),'',`ЧИСТАЯ ПРИБЫЛЬ: ${so(c.net)}`].join('\n');
+ /* The biggest place the money went to, wages included, not only the expense items. */
+ const biggest=cats[0],most=[...OUT.filter(x=>x[0]!=='Расходы'),...cats].sort((a,b)=>b[1]-a[1])[0],pct=x=>c.rev?`, ${Math.round(x/c.rev*100)}% выручки`:'';
+ const tip=c.net<0?`Месяц в убытке. Больше всего ушло на статью «${most?esc(most[0]):'—'}»: ${so(most?most[1]:0)}${pct(most?most[1]:0)}.`:biggest&&biggest[1]>c.rev*.1?`Самый большой расход: ${esc(biggest[0])}${pct(biggest[1])}. Проверьте эту статью.`:`Бонус за продажи: ${(c.bon/Math.max(c.rev,1)*100).toFixed(1).replace('.',',')}% выручки; чем больше продаётся снеков, тем выше прибыль.`;
+ const report=[`${M.toUpperCase()} · ${shop().toUpperCase()}`,'',`Выручка: ${so(c.rev)}, чеков: ${c.n}`,`Себестоимость: ${minus(c.cogs)}`,`Валовая прибыль: ${so(c.gross)}`,...OUT.flatMap(([n,v])=>[`${n}: ${minus(v)}`,...(n==='Расходы'?cats.map(([k,v])=>`  ${k}: ${so(v)}`):[])]),...(c.buy?[`Закупка товара: ${so(c.buy)} (уже в себестоимости)`]:[]),'',`ЧИСТАЯ ПРИБЫЛЬ: ${so(c.net)}`].join('\n');
  $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a><a class="cd mark" href="index.html">Nero <b>Владелец</b></a><span class="lbl">${esc(shop())}</span><span class="sp"></span>
   <div class="seg">${[[0,'Этот месяц'],[1,'Прошлый месяц']].map(([k,n])=>`<button class="${mo===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div></header>
  ${c.demo?'<span class="demo">Пример: это не ваши цифры</span>':''}
- ${SRC==='cloud'?`<p class="note" style="margin:0 0 12px">Данные кассы на ${new Date(SAT).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${cErr?' · <span style="color:var(--out)">'+esc(cErr)+'</span>':''} · <button class="chip" id="rf">Обновить</button> <button class="chip" id="so">Выйти</button></p>`
-  :window.NC&&NC.place?`<p class="note" style="margin:0 0 12px">${cErr?'<span style="color:var(--out)">'+esc(cErr)+'</span>':'Загружаем данные кассы…'} <button class="chip" id="rf">Обновить</button> <button class="chip" id="so">Выйти</button></p>`
+ ${SRC==='cloud'?`<p class="note" style="margin:0 0 12px">Данные кассы на ${new Date(SAT).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${cErr?' · <span style="color:var(--out)">'+esc(cErr)+'</span>':''} · <button class="chip" id="rf">Обновить</button> <button class="chip" id="so" style="margin-left:4px">Выйти</button></p>`
+  :window.NC&&NC.place?`<p class="note" style="margin:0 0 12px">${cErr?'<span style="color:var(--out)">'+esc(cErr)+'</span>':'Загружаем данные кассы…'} <button class="chip" id="rf">Обновить</button> <button class="chip" id="so" style="margin-left:4px">Выйти</button></p>`
   :`<section class="card" style="margin-bottom:16px"><b>Войдите, чтобы увидеть свою точку</b><p class="lbl" style="margin:4px 0 10px">Почта и пароль заведения, те же, что на кассе в «Облаке». Один раз на этом устройстве.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="le" type="email" placeholder="почта" autocomplete="username" style="flex:1 1 200px"><input class="inp" id="lp" type="password" placeholder="пароль" autocomplete="current-password" style="flex:1 1 160px"><button class="btn" id="lgo" style="margin:0">Войти</button></div><p class="note" id="lerr" style="color:var(--out)"></p></section>`}
- <div class="hero"><section class="card"><div class="lbl">Чистая прибыль: ${esc(M)}</div><div class="cd big ${c.net<0?'neg':'pos'}">${mln(c.net)}</div><div class="lbl">сум · ${c.rev?Math.round(c.net/c.rev*100):0}% выручки</div>
+ <div class="hero"><section class="card"><div class="lbl">Чистая прибыль: ${esc(M)}</div><div class="cd big ${c.net<0?'neg':'pos'}">${mln(c.net)}</div><div class="lbl">сум${c.rev?` · ${String(Math.round(c.net/c.rev*100)).replace('-','−')}% выручки`:''}</div>
    ${!c.demo&&c.rev&&c.cov<.95?`<p class="note" style="color:var(--out)">${c.cov<.01?'Себестоимость ещё не посчитана, поэтому прибыль показана больше настоящей.':`Себестоимость известна для ${Math.round(c.cov*100)}% выручки: настоящая прибыль меньше.`} В Офисе проверьте цены ингредиентов и нажмите «Отправить в кассы».</p>`:''}
-   <p class="note">Себестоимость считает офис по техкартам; расходы из кассы записывает сотрудник на смене, аренду и другое записываете вы: ниже, в «Расходах».</p></section>
+   <p class="note">Себестоимость считает офис по техкартам; расходы из кассы записывает сотрудник на смене, аренду и другое записываете вы: ниже, в «Расходах».</p>${SRC?`<button class="btn2" data-rp="mon" style="margin-top:14px">${RPV.mon[0]}</button>`:''}</section>
   <section class="card casc">${casc}</section></div>
  <div class="two"><section><h2 class="cd">Сотрудники</h2>${staffTable(c)}${SRC?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn2" data-rp="pay">${RPV.pay[0]}</button><button class="btn2" data-rp="plan">${RPV.plan[0]}</button></div>`:''}</section>
-  <section><h2 class="cd">Расходы</h2>${cats.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span class="v">${so(v)}</span><span class="bar"><i style="width:${v/cmax*100}%"></i></span></div>`).join('')||'<p class="lbl">В этом месяце расходов нет.</p>'}${c.paid?`<p class="note">Выплачено зарплаты из кассы: ${so(c.paid)}. Она уже входит в строку «Зарплаты».</p>`:''}${ownView(c)}</section></div>
- ${SRC?`<h2 class="cd">Продажи подробно</h2><p class="lbl" style="margin:0 0 12px">Любые даты: что продаётся лучше, что не продаётся, кто сколько продал, каждый чек.</p>
+  <section><h2 class="cd">Расходы</h2>${cats.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span class="v">${so(v)}</span><span class="bar"><i style="width:${v/cmax*100}%"></i></span></div>`).join('')||'<p class="lbl">В этом месяце расходов нет.</p>'}${c.paid?`<p class="note">Выплачено зарплаты из кассы: ${so(c.paid)}. Она уже входит в строку «Зарплаты».</p>`:''}${c.buy?`<p class="note">Закупка товара: ${so(c.buy)}. Второй раз не вычитается: этот товар уже посчитан в строке «Себестоимость». Какая статья «Товар», отмечают в правилах кассы.</p>`:''}${ownView(c)}</section></div>
+ ${SRC?`<h2 class="cd">Продажи и склад подробно</h2><p class="lbl" style="margin:0 0 12px">Любые даты: что продаётся лучше, что не продаётся, кто сколько продал, каждый чек. На складе: что пришло, ушло и пропало, как меняются закупочные цены.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap">${Object.entries(RPV).filter(([,x])=>!x[3]).map(([k,x])=>`<button class="btn2" data-rp="${k}">${x[0]}</button>`).join('')}</div>`:''}
  <h2 class="cd">Часы пик</h2><div id="pkv"></div>
  ${ctrlView(c)}
  <h2 class="cd">Отчёт за месяц</h2>
  <div class="paper"><h3>${esc(M)}</h3><div class="s">${esc(shop())} · Nero</div>
-  <table><tr><td>Выручка</td><td class="n">${so(c.rev)}</td></tr><tr><td>Себестоимость</td><td class="n">−${so(c.cogs)}</td></tr><tr><td>Валовая прибыль</td><td class="n">${so(c.gross)}</td></tr><tr><td>Зарплаты</td><td class="n">−${so(c.sal)}</td></tr><tr><td>Бонусы за продажи</td><td class="n">−${so(c.bon)}</td></tr><tr><td>Расходы</td><td class="n">−${so(c.ex)}</td></tr>${c.fee?`<tr><td>Комиссия банков и платёжек</td><td class="n">−${so(c.fee)}</td></tr>`:''}<tr class="net"><td>Чистая прибыль</td><td class="n">${so(c.net)}</td></tr></table>
+  <table><tr><td>Выручка</td><td class="n">${so(c.rev)}</td></tr><tr><td>Себестоимость</td><td class="n">${minus(c.cogs)}</td></tr><tr><td>Валовая прибыль</td><td class="n">${so(c.gross)}</td></tr>${OUT.map(([n,v])=>`<tr><td>${n}</td><td class="n">${minus(v)}</td></tr>`).join('')}<tr class="net"><td>Чистая прибыль</td><td class="n">${so(c.net)}</td></tr></table>
   <div class="tip">${tip}</div></div>
  <button class="btn" id="cp">Скопировать отчёт</button>
- <p class="note">Отчёт за месяц пока копируется кнопкой выше; смены, Z-отчёты и тревоги кассы приходят в Telegram (ниже).</p>
+ <p class="note">Смены, Z-отчёты и тревоги кассы приходят в Telegram, подключение ниже.</p>
  <div id="tgv"></div>`;
  $('#app').dataset.rep=report;
  NPEAK.mount($('#pkv'),peakSales,SRC==='cloud'?{state:PKS}:{state:PKS,catOf:pid=>PCAT[pid]||''});
@@ -218,51 +238,55 @@ async function staffPage(el,k){const cl=SRC==='cloud',C=NPLAN.cloud;el.innerHTML
  HUI=k==='plan'?NPLAN.sched(el.lastElementChild,{...o,edit:can,money:true,changed:()=>C.push()})
   :NPLAN.wages(el.lastElementChild,{...o,kinds:['adv','pay','acc','ded','bal'],src:[['safe','Из сейфа'],['card','На карту']],...(can?{give:(x,done)=>{[].concat(x).forEach(op=>NPLAN.queue.add({...op,by:'Владелец'}));done();say('Записано, касса получит сама')}}:{})})}
 /* Sales report, receipts and journal (report.js) open instead of the page, in an element of their own: the page behind goes on renewing itself. */
-const RPV={plan:['График смен','График',el=>staffPage(el,'plan'),1],pay:['Зарплата и авансы','Зарплата',el=>staffPage(el,'pay'),1],rep:['Отчёт о продажах','Продажи',(el,o)=>NREP.mount(el,o)],checks:['Чеки','Чеки',(el,o)=>NREP.checks(el,o)],log:['Журнал действий','Журнал',(el,o)=>NREP.journal(el,o)]},RPS={rep:{},checks:{},log:{}};let repY=0;
-function repOpen(k){const r=$('#repv');HUI=null;if(!k){view();r.hidden=true;r.innerHTML='';$('#app').hidden=false;scrollTo(0,repY);return}
- if(r.hidden)repY=scrollY;$('#app').hidden=true;r.hidden=false;r.innerHTML=`<header><button class="home" data-rp="">← Назад</button><span class="cd mark">Nero <b>Владелец</b></span><span class="lbl">${esc(shop())}</span><span class="sp"></span>
-  <div class="seg">${Object.entries(RPV).filter(([,x])=>x[3]===RPV[k][3]).map(([n,x])=>`<button class="${n===k?'on':''}" data-rp="${n}" aria-pressed="${n===k}">${x[1]}</button>`).join('')}</div></header><div></div>`;
+const RPV={plan:['График смен','График',el=>staffPage(el,'plan'),1],pay:['Зарплата и авансы','Зарплата',el=>staffPage(el,'pay'),1],rep:['Отчёт о продажах','Продажи',(el,o)=>NREP.mount(el,o)],checks:['Чеки','Чеки',(el,o)=>NREP.checks(el,o)],log:['Журнал действий','Журнал',(el,o)=>NREP.journal(el,o)],stk:['Склад: движение и цены','Склад',(el,o)=>NSTK.mount(el,o)],lbl:['Сроки хранения','Сроки',(el,o)=>NREP.labels(el,{...o,now:()=>S.lab?{at:0,L:S.lab}:null})],
+ mon:['Деньги подробно','Деньги',(el,o)=>{MUI=NMON.mount(el,{...o,by:'Владелец',cats:()=>[...new Set([...RL.exps.filter(x=>!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])],...(SRC==='cloud'?{add:x=>{NMON.queue.add(x);MN.t=0},wait:L=>NMON.queue.left(L)}:{})})},2]},RPS={rep:{},checks:{},log:{},stk:{},lbl:{},mon:{}};let repY=0,MUI=null;
+function repOpen(k){const r=$('#repv');HUI=MUI=null;if(!k){mnGet();view();r.hidden=true;r.innerHTML='';$('#app').hidden=false;scrollTo(0,repY);return}
+ const G=Object.entries(RPV).filter(([,x])=>x[3]===RPV[k][3]);if(r.hidden)repY=scrollY;$('#app').hidden=true;r.hidden=false;r.innerHTML=`<header><button class="home" data-rp="">← Назад</button><span class="cd mark">Nero <b>Владелец</b></span><span class="lbl">${esc(shop())}</span><span class="sp"></span>
+  ${G.length>1?`<div class="seg">${G.map(([n,x])=>`<button class="${n===k?'on':''}" data-rp="${n}" aria-pressed="${n===k}">${x[1]}</button>`).join('')}</div>`:''}</header><div></div>`;
  scrollTo(0,0);RPV[k][2](r.lastElementChild,{state:RPS[k],cut:()=>RL.cut})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b)repOpen(b.dataset.rp)});
 /* The owner's own expenses: form and the list of everything spent this month. */
+const ACC=[['','Свои деньги'],['b','Банк'],['s','Сейф']],accN=e=>({b:' · из банка',s:' · из сейфа',p:' · под отчётом'}[e.acc]||'');
 const expOff=(e,L)=>e.rev||L.some(r=>r.rev===e.ts&&r.amount===-e.amount);
 function ownView(c){if(!SRC)return '';const L=c.exp.slice().sort((a,b)=>b.ts-a.ts),cs=[...new Set([...RL.exps.filter(x=>!x.kasa&&!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])],iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  if(!cs.includes(OE.cat))OE.cat=cs[0];
  return `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${OE.on?'':'<button class="btn" id="oeN" style="margin:0">+ Расход не из кассы</button>'}${L.length?`<button class="chip" id="oeL" style="padding:8px 14px">${OE.all?'Скрыть список':'Все расходы · '+L.length}</button>`:''}</div>
- ${OE.on?`<div class="card" id="oef" style="margin-top:10px"><b>Расход не из кассы</b><p class="note" style="margin:4px 0 10px">Аренда, свет, налоги: всё, что вы платите сами. На деньги в кассе это не влияет, только на прибыль.</p>
+ ${OE.on?`<div class="card" id="oef" style="margin-top:10px"><b>Расход не из кассы</b><p class="note" style="margin:4px 0 10px">Аренда, свет, налоги: всё, что платят не из кассы. На деньги в кассе это не влияет, только на прибыль.</p>
   <div style="display:flex;gap:6px;flex-wrap:wrap">${cs.map(n=>`<button class="chip${n===OE.cat?' ok':''}" data-oc="${esc(n)}" style="padding:8px 14px">${esc(n)}</button>`).join('')}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="inp" id="oeA" inputmode="numeric" placeholder="сумма, сум" aria-label="Сумма" value="${esc(OE.amt)}" style="flex:1 1 150px"><input class="inp" id="oeD" type="date" aria-label="Дата" value="${OE.d||iso(Math.min(Date.now(),c.b-1))}" max="${iso(Date.now())}" style="flex:1 1 150px"></div>
+  ${MN.docs.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="lbl">Чем заплатили:</span>${ACC.map(([k,n])=>`<button class="chip${OE.acc===k?' ok':''}" data-oa="${k}" aria-pressed="${OE.acc===k}" style="padding:8px 14px">${n}</button>`).join('')}</div>`:''}
   <input class="inp" id="oeT" placeholder="заметка" aria-label="Заметка" value="${esc(OE.note)}" style="margin-top:8px"><p class="note" id="oeE" style="color:var(--out)"></p>
   <div style="display:flex;gap:8px"><button class="btn" id="oeS" style="margin:0">Сохранить</button><button class="chip" id="oeX" style="padding:8px 14px">Отмена</button></div></div>`:''}
- ${OE.all?L.map(e=>`<div class="row"><span>${expOff(e,L)?'<s>':''}${esc(e.cat)}${e.note?' · '+esc(e.note):''}${expOff(e,L)?'</s>':''}<div class="lbl">${new Date(e.ts).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})} · ${esc(e.by||'')}${OWN.includes(e)?' · отправляется на кассу':''}</div></span><span class="v">${so(e.amount)}${e.own&&!expOff(e,L)?`<br><button class="chip" data-of="${e.ts}|${e.amount}">${OE.sure===e.ts?'Точно отменить?':'Отменить'}</button>`:''}</span></div>`).join(''):''}`}
+ ${OE.all?L.map(e=>`<div class="row"><span>${expOff(e,L)?'<s>':''}${esc(e.cat)}${e.note?' · '+esc(e.note):''}${expOff(e,L)?'</s>':''}<div class="lbl">${new Date(e.ts).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})} · ${esc(e.by||'')}${accN(e)}${OWN.includes(e)?' · отправляется на кассу':''}</div></span><span class="v">${so(e.amount)}${e.own&&!expOff(e,L)?`<br><button class="chip" data-of="${e.ts}|${e.amount}">${OE.sure===e.ts?'Точно отменить?':'Отменить'}</button>`:''}</span></div>`).join(''):''}`}
 function ownAdd(e){if(SRC==='local'){const T=local();if(!T)return;T.expenses=T.expenses||[];T.expenses.push(e);localStorage.setItem('cfl-pos',JSON.stringify(T));S.expenses.push(e);return}
- NC.queue('expense_own',e,Date.now(),'o'+e.ts+(e.rev?'r':''));OWN.push(e);try{localStorage.setItem('nero-own-exp',JSON.stringify(OWN))}catch(x){}}
+ MN.t=0;NC.queue('expense_own',e,Date.now(),'o'+e.ts+(e.rev?'r':''));OWN.push(e);try{localStorage.setItem('nero-own-exp',JSON.stringify(OWN))}catch(x){}}
 /* Control (best of three): cash shifts with book vs counted (Poster), manager acceptance (iiko), shifts left open and suspicious actions (COYOTE). */
 function ctrlView(c){const dif=x=>x.counted==null?null:x.counted-(x.should+(x.fix||[]).reduce((a,f)=>a+f.a,0));
  const sh=S.shifts.filter(x=>(x.t1||0)>=c.a&&(x.t1||0)<c.b),bad=sh.filter(x=>dif(x)),sumD=bad.reduce((a,x)=>a+dif(x),0),sus=(SRC==='cloud'?S.susp||[]:S.audit).filter(a=>a.ts>=c.a&&a.ts<c.b&&NR.suspicious(a));
  const hang=NR.hanging(RL,S.shift);
  /* Counted goods of the shop with less than one average shift left (the main kasa sends them: name [1], unit [3], f [4], amount [5], per shift [6]). */
  const low=(S.stk||[]).filter(x=>x[5]<=0||x[5]<x[6]),am=x=>(Math.max(0,x[5])/x[4]).toLocaleString('ru-RU',{maximumFractionDigits:x[4]===1?0:2})+' '+x[3];
- return `<h2 class="cd">Контроль кассы</h2>${hang?`<p class="note" style="color:var(--out)"><b>Смена №${S.shift.id} висит:</b> открыта ${esc(S.shift.at||'')}, больше ${RL.hang} ч. Попросите закрыть её Z-отчётом.</p>`:''}${low.length?`<p class="note"><b>Заканчивается на точке:</b> ${low.slice(0,8).map(x=>esc(x[1]+' '+am(x))).join(', ')}${low.length>8?` и ещё ${low.length-8}`:''}.</p>`:''}
+ const med=S.med?NMED.alerts(NMED.norm(S.med),S.staff.map(u=>u.n)):[];
+ return `<h2 class="cd">Контроль кассы</h2>${med.length?`<p class="note"><b>Медкнижки:</b> ${med.slice(0,6).map(x=>esc(x.n+', '+NMED.say(x))).join('; ')}${med.length>6?` и ещё ${med.length-6}`:''}.</p>`:''}${hang?`<p class="note" style="color:var(--out)"><b>Смена №${S.shift.id} висит:</b> открыта ${esc(S.shift.at||'')}, больше ${RL.hang} ч. Попросите закрыть её Z-отчётом.</p>`:''}${low.length?`<p class="note"><b>Заканчивается на точке:</b> ${low.slice(0,8).map(x=>esc(x[1]+' '+am(x))).join(', ')}${low.length>8?` и ещё ${low.length-8}`:''}.</p>`:''}
  <div class="two"><section><table><thead><tr><th>Смена</th><th class="n">Выручка</th><th class="n">Разница</th><th>Принята</th></tr></thead><tbody>
- ${sh.slice(-20).reverse().map(x=>{const d=dif(x);return `<tr><td><b>№${x.id}</b> · ${esc(x.bday||'')}<div class="lbl">${esc(x.by)}${x.fix&&x.fix.length?' · исправлений '+x.fix.length:''}</div></td><td class="n">${so(x.net)}</td><td class="n ${d?'neg':''}">${d==null?'—':d?(d>0?'+':'')+so(d):'0'}</td><td>${x.acc?esc(x.acc.by):'<span class="neg">нет</span>'}</td></tr>`}).join('')||'<tr><td colspan="4" class="lbl">Закрытых смен в этом месяце нет</td></tr>'}</tbody></table>
+ ${sh.slice(-20).reverse().map(x=>{const d=dif(x);return `<tr><td><b>№${x.id}</b> · ${esc(String(x.bday||'').replace(/^\d+-(\d+)-(\d+)$/,'$2.$1'))}<div class="lbl">${esc(x.by)}${x.fix&&x.fix.length?' · исправлений '+x.fix.length:''}</div></td><td class="n">${so(x.net)}</td><td class="n ${d?'neg':''}">${d==null?'—':d?(d>0?'+':'')+so(d):'0'}</td><td>${x.acc?esc(x.acc.by):'<span class="neg">нет</span>'}</td></tr>`}).join('')||'<tr><td colspan="4" class="lbl">Закрытых смен в этом месяце нет</td></tr>'}</tbody></table>
  ${bad.length?`<p class="note">Смен с разницей: ${bad.length}, итого ${sumD>0?'+':''}${so(sumD)}.</p>`:''}</section>
  <section>${sus.slice(-25).reverse().map(a=>`<div class="row"><span>${esc(NR.describeSusp(a))}</span><span class="v lbl">${new Date(a.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div>`).join('')||'<p class="lbl">Подозрительных действий нет.</p>'}</section></div>`}
 $('#app').addEventListener('input',e=>{const t=e.target;if(t.id==='oeA'){t.value=t.value.replace(/\D/g,'');OE.amt=t.value}if(t.id==='oeD')OE.d=t.value;if(t.id==='oeT')OE.note=t.value});
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='oeN'||b.id==='oeX'){OE.on=b.id==='oeN';OE.amt=OE.note=OE.d='';return view()}if(b.id==='oeL'){OE.all=!OE.all;return view()}if(b.dataset.oc){OE.cat=b.dataset.oc;return view()}
+ if(b.id==='oeN'||b.id==='oeX'){OE.on=b.id==='oeN';OE.amt=OE.note=OE.d='';return view()}if(b.id==='oeL'){OE.all=!OE.all;return view()}if(b.dataset.oc){OE.cat=b.dataset.oc;return view()}if(b.dataset.oa!==undefined){OE.acc=b.dataset.oa;return view()}
  if(b.id==='oeS'){const A=+OE.amt,d=$('#oeD').value,n=Date.now(),t=d?new Date(d+'T12:00:00').getTime():n;if(!A)return void($('#oeE').textContent='Введите сумму');if(!t||t>n+43200000)return void($('#oeE').textContent='Проверьте дату');
   /* noon of the chosen day + the current milliseconds: two equal bills on one day stay two records */
-  ownAdd({ts:Math.min(n,t+n%3600000),by:'Владелец',shift:null,own:1,cat:OE.cat,note:OE.note.trim(),amount:A,from:'owner'});OE.on=false;OE.amt=OE.note=OE.d='';OE.all=true;return view()}
- if(b.dataset.of){const [ts,am]=b.dataset.of.split('|').map(Number);if(OE.sure!==ts){OE.sure=ts;return view()}const x=S.expenses.concat(OWN).find(z=>z.ts===ts&&z.amount===am);if(x)ownAdd({ts:ts+1,by:'Владелец',shift:null,own:1,cat:x.cat,note:'отмена: '+(x.note||so(x.amount)),amount:-x.amount,from:'owner',rev:ts});OE.sure=0;return view()}
+  ownAdd({ts:Math.min(n,t+n%3600000),by:'Владелец',shift:null,own:1,cat:OE.cat,note:OE.note.trim(),amount:A,from:'owner',...(OE.acc&&MN.docs.length?{acc:OE.acc}:{})});OE.on=false;OE.amt=OE.note=OE.d='';OE.all=true;return view()}
+ if(b.dataset.of){const [ts,am]=b.dataset.of.split('|').map(Number);if(OE.sure!==ts){OE.sure=ts;return view()}const x=S.expenses.concat(OWN).find(z=>z.ts===ts&&z.amount===am);if(x)ownAdd({ts:ts+1,by:'Владелец',shift:null,own:1,cat:x.cat,note:'отмена: '+(x.note||so(x.amount)),amount:-x.amount,from:'owner',rev:ts,...(x.acc?{acc:x.acc}:{}),...(x.id?{id:x.id}:{})});OE.sure=0;return view()}
  if(b.dataset.m){mo=+b.dataset.m;view()}
- if(b.id==='rf')pull();
+ if(b.id==='rf'){pull();mnGet(true)}
  if(b.id==='so'){(async()=>{await NC.signOut();SRC='';norm(null);location.reload()})();return}
  if(b.id==='lgo'){const em=$('#le').value,pw=$('#lp').value;if(!em||!pw){$('#lerr').textContent='Введите почту и пароль';return}b.disabled=true;
   NC.signIn(em,pw).then(()=>{view();return pull()}).catch(x=>{b.disabled=false;$('#lerr').textContent=x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message});return}
  if(b.id==='cp'){const t=$('#app').dataset.rep;navigator.clipboard?.writeText(t).then(()=>{b.textContent='Скопировано'},()=>{b.textContent='Не удалось скопировать'})}});
-view();pull();setInterval(()=>{if(document.hidden)return;pull();if(HUI&&SRC==='cloud')NPLAN.cloud.take()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
-if(SRC==='local'&&window.NST){const T=local();NST.hydrate(T,62).then(()=>{if(SRC==='local'){norm(T);if(!has(0)&&has(1))mo=1;view()}})}
+view();pull();mnGet();setInterval(()=>{if(document.hidden)return;pull();mnGet();if(HUI&&SRC==='cloud')NPLAN.cloud.take();if(MUI&&SRC==='cloud'&&!RPS.mon.form&&NMON.queue.all().length)MUI.reload()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+if(SRC==='local'&&window.NST){const T=local();NST.hydrate(T,62).then(()=>{if(SRC==='local'){norm(T);if(!has(0)&&has(1))mo=1;view();mnGet(true)}})}
 }
 </script>
 </body>

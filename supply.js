@@ -61,5 +61,16 @@ window.NS=(()=>{
  const afterCut=()=>{const [h,m]=(D.deadline||'14:00').split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()>h*60+(m||0)};
  function send(br,by,from,lines,note){load();const o={id:uid(),no:D.no++,br,by,from,ts:Date.now(),status:'new',note:note||'',lines:lines.filter(l=>l.q>0).map(l=>{const i=D.items.find(x=>x.id===l.id);return{id:l.id,n:i.n,u:i.u,q:l.q,ship:null,recv:null}}),hist:[{ts:Date.now(),st:'new',by}]};D.orders.push(o);save();return o}
  const fmt=n=>(Math.round(n*100)/100).toLocaleString('ru-RU');
- return{get D(){return D},load,save,send,pack,merge,takeStock,isSeed,receive,payRc,paidOf,debtOf,debts,ST,CATS,BR,dayLabel,afterCut,uid,fmt,reset:()=>{D=seed();save()}};
+ /* ---- How much to order (iiko «Автозаказ») ----
+    x = what the kasa knows about a good, in the good's own unit: {have, today: used today, w:[use per day, Mon … Sun]}. t: now, moved back by the hour the business day begins.
+    Enough for the rest of today and n whole days, plus a reserve in percent, minus what is there and what is already ordered (a week back); rounded up to whole packs. */
+ const wd=t=>(new Date(t).getDay()+6)%7,way=(i,br,t)=>D.orders.filter(o=>o.br===br&&RANK[o.status]<3&&t-o.ts<6048e5).reduce((a,o)=>a+o.lines.reduce((b,l)=>b+(l.id===i.id||l.n===i.n?+(l.ship??l.q)||0:0),0),0);
+ function suggest(i,x,n,res,br,t){let q=Math.max(0,x.w[wd(t)]-x.today);for(let k=1;k<=n;k++)q+=x.w[(wd(t)+k)%7];q=q*(1+res/100)-x.have-way(i,br,t);const p=+i.pack||1;return q>1e-6?Math.round(Math.ceil(q/p-1e-6)*p*100)/100:0}
+ /* Whole days after today the good still lasts, with what is on the way; -1 = not even today. */
+ function lasts(i,x,br,t){let q=x.have+way(i,br,t)-Math.max(0,x.w[wd(t)]-x.today),k=0;if(q<-1e-6)return-1;for(;k<90;k++){q-=x.w[(wd(t)+k+1)%7];if(q<-1e-6)break}return k}
+ const f1=n=>fmt(n>=10?Math.round(n):Math.round(n*10)/10),dn=n=>{const a=n%100,b=n%10;return n+' '+(a>10&&a<20||b>4||!b?'дней':b===1?'день':'дня')};
+ /* The same in words: [text, true = runs out today]. */
+ function hint(i,x,br,t){const a=x.w?x.w.reduce((s,v)=>s+v,0)/7:0,y=way(i,br,t),d=a>0?lasts(i,x,br,t):null;
+  return[[`у нас ${f1(x.have)} ${i.u}`,y?`едет ${f1(y)}`:'',a>0?`уходит ${f1(a)} в день`:'',d===null||d>=60?'':d<0?'на сегодня не хватит':d===0?'хватит только на сегодня':'хватит на '+dn(d)].filter(Boolean).join(', '),d!==null&&d<1]}
+ return{suggest,lasts,way,hint,get D(){return D},load,save,send,pack,merge,takeStock,isSeed,receive,payRc,paidOf,debtOf,debts,ST,CATS,BR,dayLabel,afterCut,uid,fmt,reset:()=>{D=seed();save()}};
 })();

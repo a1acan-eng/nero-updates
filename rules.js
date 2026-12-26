@@ -27,24 +27,36 @@ window.NR=(()=>{
   ['staff','Сотрудники, PIN, права и правила','manager'],
   ['cloud','Облако: вход, выход, отправка','manager'],
   ['report','Отчёт о продажах и часы пик','senior'],
+  ['money','Деньги: прибыль, движение, кассовая книга','manager'],
   ['log','Журнал и кассовые смены','senior'],
   ['susp','Подозрительные действия','senior'],
   ['bonusAll','Зарплата и бонус всех сотрудников','senior'],
-  ['plan','Составлять график смен','manager']];
+  ['plan','Составлять график смен','manager'],
+  ['stkFix','Отменить чужой документ склада','senior']];
  const PAYDEF=[['Наличные','cash'],['Humo','card'],['Uzcard','card'],['Visa / MC','card'],['Yagona QR','qr'],['Click','qr'],['Payme','qr'],['Uzum','qr',0]];
- const EXPDEF=[['Молоко',1,0],['Уборка',1,0],['Вода',1,0],['Доставка / такси',1,0],['Ремонт',1,0],['Другое',1,1],['Аренда',0,0],['Электричество / вода',0,0],['Зарплата',0,0]];
+ /* [name, on the kasa, note needed, purchase of goods] */
+ const EXPDEF=[['Молоко',1,0,1],['Уборка',1,0],['Вода',1,0],['Доставка / такси',1,0],['Ремонт',1,0],['Другое',1,1],['Аренда',0,0],['Электричество / вода',0,0],['Зарплата',0,0]];
+ /* Money spent on goods for sale is not an expense of the month: the goods stand in the cost price of what was sold. */
+ const BUY=/^(молок|закуп)/i,goods=(r,e)=>{const x=r&&r.exps&&r.exps.find(y=>y.n===e.cat);return !!(e.goods||(x?x.st:BUY.test(e.cat||'')))};
+ /* Money put into the drawer and taken out of it: [id, in | out | z, name, where it comes from or goes to, note needed, ask who].
+    Accounts (money.js): s safe, b bank, p on account with a person, o the owner, sup a supplier, '' somewhere else. z = what is handed over when a shift is closed. */
+ const CASHDEF=[['bank','out','Инкассация в банк','b'],['safe','out','В сейф, управляющему','s'],['acc','out','Под отчёт','p',1,1],['sup','out','Поставщику','sup',1],['own','out','Забрал владелец','o'],['oth','out','Другое','',1],
+  ['chg','in','Размен из сейфа','s'],['back','in','Вернули подотчёт','p',0,1],['ownin','in','Деньги владельца','o'],['othin','in','Другое','',1],['z','z','Сдача после смены','s']],CTO={s:'сейф',b:'банк',p:'под отчёт',o:'владелец',sup:'поставщик','':'другое'};
  const TYPE={cash:'Наличный',card:'Карта (терминал)',qr:'QR / онлайн',other:'Другой'};
- function def(){return{v:2,cut:5,hang:16,
+ function def(){return{v:2,cut:5,hang:16,tol:3,blind:false,
   pays:PAYDEF.map(([n,t,on])=>({n,t,fee:0,on:on!==0})),
-  exps:EXPDEF.map(([n,k,c])=>({n,kasa:!!k,note:!!c})),
+  exps:EXPDEF.map(([n,k,c,g])=>({n,kasa:!!k,note:!!c,st:!!g})),
+  cash:CASHDEF.map(([id,d,n,to,c,w])=>({id,d,n,to,note:!!c,who:!!w,max:0,on:true})),
   pin:Object.fromEntries(ACT.map(a=>[a[0],a[2]]))}}
  /* Accept anything (old copy, office copy, junk) and return a complete, safe rule set. */
  function norm(r){const d=def();if(!r||typeof r!=='object')return d;
-  const o={v:2,cut:Number.isFinite(+r.cut)?Math.min(12,Math.max(0,Math.round(+r.cut))):d.cut,hang:+r.hang>0?Math.min(72,+r.hang):d.hang,from:r.from||''};
+  const o={v:2,cut:Number.isFinite(+r.cut)?Math.min(12,Math.max(0,Math.round(+r.cut))):d.cut,hang:+r.hang>0?Math.min(72,+r.hang):d.hang,tol:r.tol!=null&&r.tol!==''&&+r.tol>=0?Math.min(50,+r.tol):d.tol,blind:!!r.blind,from:r.from||''};
   o.pays=Array.isArray(r.pays)&&r.pays.length?r.pays.filter(p=>p&&String(p.n||'').trim()).map(p=>({n:String(p.n).trim().slice(0,40),t:TYPE[p.t]?p.t:'other',fee:Math.min(30,Math.max(0,+p.fee||0)),on:p.on!==false})):d.pays;
   if(!o.pays.some(p=>p.t==='cash'&&p.on)){const c=o.pays.find(p=>p.n==='Наличные');if(c){c.on=true;c.t='cash'}else o.pays.unshift({n:'Наличные',t:'cash',fee:0,on:true})}
-  o.exps=Array.isArray(r.exps)&&r.exps.length?r.exps.filter(e=>e&&String(e.n||'').trim()).map(e=>({n:String(e.n).trim().slice(0,40),kasa:e.kasa!==false,note:!!e.note})):d.exps;
+  o.exps=Array.isArray(r.exps)&&r.exps.length?r.exps.filter(e=>e&&String(e.n||'').trim()).map(e=>({n:String(e.n).trim().slice(0,40),kasa:e.kasa!==false,note:!!e.note,st:e.st==null?BUY.test(e.n):!!e.st})):d.exps;
   if(!o.exps.some(e=>e.kasa))o.exps.push({n:'Другое',kasa:true,note:true});
+  o.cash=Array.isArray(r.cash)&&r.cash.length?r.cash.filter(c=>c&&['in','out','z'].includes(c.d)&&String(c.n||'').trim()).map((c,i)=>({id:String(c.id||'c'+i),d:c.d,n:String(c.n).trim().slice(0,40),to:CTO[c.to]!=null?c.to:'',note:!!c.note,who:c.to==='p',max:Math.max(0,+c.max||0),on:c.on!==false})):d.cash;
+  ['in','out'].forEach(k=>{if(!o.cash.some(c=>c.d===k&&c.on))o.cash.push({id:'x'+k,d:k,n:'Другое',to:'',note:true,who:false,max:0,on:true})});if(!o.cash.some(c=>c.d==='z'))o.cash.push({...d.cash.at(-1)});
   o.pin={};ACT.forEach(([k,,dv])=>{let v=r.pin&&r.pin[k];
    if(!(r.v>1)&&v==='manager'&&(k==='susp'||k==='bonusAll'))v=dv;                      // until 0.4.46 locked for the seniors too; now a barista does not even see them
    o.pin[k]=LEVEL[v]?v:dv});o.pin.staff='manager';
@@ -66,17 +78,30 @@ window.NR=(()=>{
  const RISK={cut:'Убрали с бара перед оплатой',disc:'Ручная скидка',reprint:'Чек печатали повторно',refund:'Был возврат',late:'Продажа в смене, которая висит'};
  const risks=s=>{const r=[...(s.risk||[])];if((s.prints||0)>1&&!r.includes('reprint'))r.push('reprint');if(s.ref&&!r.includes('refund'))r.push('refund');return r};
  /* Journal: names of all actions a kasa writes down, and those a manager should look at first. */
- const EV={label:'Этикетка',label_used:'Этикетка: использовано',label_waste:'Списано по сроку',stock_waste:'Списано со склада',shift_cnt:'Подсчёт смены',del_line:'Удалена позиция',del_order:'Удалён заказ',disc:'Скидка',disc_off:'Скидка снята',refund:'Возврат',cash_in:'Внесение',cash_out:'Изъятие',drawer:'Открыт ящик',stop_on:'В стоп-лист',stop_off:'Из стоп-листа',x:'X-отчёт',shift_open:'Смена открыта',z:'Смена закрыта (Z)',supply:'Заказ на склад',supply_got:'Приёмка товара',clock_in:'Начал работу',clock_out:'Закончил работу',staff:'Изменены сотрудники',rename:'Сотрудник под новым именем',reprint:'Повторная печать чека',z_diff:'Расхождение в кассе',shift_fix:'Исправлена касса смены',shift_acc:'Смена принята',stock:'Склад',exp_off:'Расход отменён',open_diff:'Деньги между сменами не сошлись',plan:'График смен',fine:'Удержание по графику',pay:'Выдана зарплата'};
- const EVR=['label_waste','stock_waste','del_line','del_order','refund','cash_out','drawer','disc','reprint','z_diff','shift_fix','open_diff','exp_off'];
+ const EV={label:'Этикетка',label_used:'Этикетка: использовано',label_waste:'Списано по сроку',stock_waste:'Списано со склада',stock_diff:'Недостача на складе',stock_off:'Отменён документ склада',shift_cnt:'Подсчёт смены',del_line:'Удалена позиция',del_order:'Удалён заказ',disc:'Скидка',disc_off:'Скидка снята',refund:'Возврат',cash_in:'Внесение',cash_out:'Изъятие',drawer:'Открыт ящик',stop_on:'В стоп-лист',stop_off:'Из стоп-листа',x:'X-отчёт',shift_open:'Смена открыта',z:'Смена закрыта (Z)',supply:'Заказ на склад',supply_got:'Приёмка товара',clock_in:'Начал работу',clock_out:'Закончил работу',staff:'Изменены сотрудники',rename:'Сотрудник под новым именем',reprint:'Повторная печать чека',z_diff:'Расхождение в кассе',shift_fix:'Исправлена касса смены',shift_acc:'Смена принята',stock:'Склад',exp_off:'Расход отменён',open_diff:'Деньги между сменами не сошлись',plan:'График смен',price:'Новые цены',fine:'Удержание по графику',pay:'Выдана зарплата',money:'Деньги не из кассы'};
+ const EVR=['label_waste','stock_waste','stock_diff','stock_off','del_line','del_order','refund','cash_out','drawer','disc','reprint','z_diff','shift_fix','open_diff','exp_off'];
  /* Suspicious actions from the journal (shown to the owner and the manager in Wallet / Офис). */
- const SUSP={del_line:'Удалена позиция',del_order:'Удалён заказ',refund:'Возврат',disc:'Ручная скидка',drawer:'Ящик без продажи',cash_out:'Изъятие',reprint:'Повторная печать чека',shift_fix:'Исправлена касса смены',z_diff:'Расхождение в кассе',open_diff:'Деньги между сменами не сошлись',stock_waste:'Списано со склада'};
+ const SUSP={del_line:'Удалена позиция',del_order:'Удалён заказ',refund:'Возврат',disc:'Ручная скидка',drawer:'Ящик без продажи',cash_out:'Изъятие',reprint:'Повторная печать чека',shift_fix:'Исправлена касса смены',z_diff:'Расхождение в кассе',open_diff:'Деньги между сменами не сошлись',stock_waste:'Списано со склада',stock_diff:'Недостача на складе'};
  /* Opening the drawer to count it at the end of a shift (cnt) is part of the job. */
  const suspicious=a=>!!SUSP[a.type]&&!(a.type.startsWith('del_')&&!a.sent)&&!a.cnt;
  const so=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('ru-RU').replace(/,/g,' ')+' сум';
- const describeSusp=a=>[SUSP[a.type]||a.type,a.order?'№'+a.order:'',a.item||'',a.items&&a.items.join?a.items.join(', '):'',a.sum?so(a.sum):'',a.reason?'«'+a.reason+(a.comment?': '+a.comment:'')+'»':'',a.by?'· '+a.by:'',a.ok&&a.ok!==a.by?'· подтвердил '+a.ok:''].filter(Boolean).join(' ');
+ const describeSusp=a=>[SUSP[a.type]||a.type,a.order?'№'+a.order:'',[a.item||'',a.items&&a.items.join?a.items.join(', '):'',a.sum?so(a.sum):''].filter(Boolean).join(', '),a.reason?'«'+a.reason+(a.comment?': '+a.comment:'')+'»':'',a.by?'· '+a.by:'',a.ok&&a.ok!==a.by?'· подтвердил '+a.ok:''].filter(Boolean).join(' ');
  /* A size of an office dish on the kasa, by volume: 100 / 200 / 300 / 400 / 500 ml; without a volume by its place in the list. */
  const size=(z,i)=>z.vol&&z.vol<=100?'xs':z.vol&&z.vol<=200?'d':z.vol&&z.vol<=300?'s':z.vol&&z.vol<=400?'m':z.vol?'l':['s','m','l'][i]||'l';
  /* Shift that should have been closed: open longer than `hang` hours. */
  const hanging=(r,sh,now)=>!!(sh&&sh.t0&&((now||Date.now())-sh.t0)>r.hang*3600000);
- return{ACT,LEVEL,RANK,TYPE,RISK,EV,EVR,SUSP,size,def,norm,can,bday,bdayKey,bmonth,names,typeOf,fee,feeBy,risks,suspicious,describeSusp,hanging}
+
+ /* ---------- When a bonus is paid (iiko «Мотивация»: conditions of a program) ----------
+    Two programs: 'snack' = percent for goods, 'cup' = team bonus for cups. The Office sends the conditions with the menu (bonus.mot); a kasa without an Office keeps its own (S.mot).
+    from, to: dates; d: week days 1 Mon … 7 Sun; a, b: hours, also over midnight; pays: payment methods; ot: order types; cc: concepts; roles: whose sales count (goods only);
+    thr: sales of the shift from which it begins; info: only shown in Nero Wallet, not paid. Empty = no limit. The page needs price.js for days and hours. */
+ const MOTL=['pays','ot','cc','roles'],ROLEN={barista:'бариста',senior:'старший бариста',manager:'управляющий'};
+ function mot(o){o=o&&typeof o==='object'?o:{};const D=x=>/^\d{4}-\d\d-\d\d$/.test(x||'')?x:'',H=x=>/^\d\d:\d\d$/.test(x||'')?x:'',c={from:D(o.from),to:D(o.to),d:[...new Set((Array.isArray(o.d)?o.d:[]).map(Number).filter(x=>x>=1&&x<=7))].sort(),a:H(o.a),b:H(o.b),thr:Math.max(0,Math.round(+o.thr)||0),info:!!o.info};
+  MOTL.forEach(k=>c[k]=(Array.isArray(o[k])?o[k]:[]).map(String).filter(Boolean));if(c.d.length===7)c.d=[];return c}
+ /* x = {ts, pays: names, or null while nobody has paid yet, ot, cc, role, net: sales of the shift with this one}. */
+ const motOn=(c,x)=>NPRC.live({d:c.d,a:c.a,b:c.b,f:c.from,t:c.to},x.ts)&&!(c.pays.length&&x.pays&&!x.pays.some(p=>c.pays.includes(p)))&&!(c.ot.length&&!c.ot.includes(x.ot))&&!(c.cc.length&&!c.cc.includes(x.cc))&&!(c.roles.length&&x.role&&!c.roles.includes(x.role))&&!(c.thr>0&&(x.net||0)<c.thr);
+ function motText(c){const d=k=>k.slice(8)+'.'+k.slice(5,7)+'.'+k.slice(2,4),h=NPRC.hours(c),L=[];if(c.from||c.to)L.push([c.from?'с '+d(c.from):'',c.to?'по '+d(c.to):''].filter(Boolean).join(' '));if(c.d.length)L.push(NPRC.days(c.d));if(h!=='весь день')L.push(h);
+  if(c.pays.length)L.push('оплата '+c.pays.join(', '));if(c.ot.length)L.push('заказ «'+c.ot.join('», «')+'»');if(c.cc.length)L.push(c.cc.join(', '));if(c.roles.length)L.push('получает '+c.roles.map(r=>ROLEN[r]||r).join(', '));if(c.thr)L.push('когда смена продала на '+c.thr.toLocaleString('ru-RU')+' сум');
+  const t=L.length?L.join(' · '):'всегда, с каждой продажи';return t[0].toUpperCase()+t.slice(1)+(c.info?' · только показывается, не платится':'')}
+ return{mot,motOn,motText,ROLEN,ACT,LEVEL,RANK,TYPE,CTO,goods,RISK,EV,EVR,SUSP,size,def,norm,can,bday,bdayKey,bmonth,names,typeOf,fee,feeBy,risks,suspicious,describeSusp,hanging}
 })();
