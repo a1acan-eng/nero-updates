@@ -49,22 +49,33 @@ html,body{height:100%;background:var(--bg);color:var(--ink);font:400 18px/1.35 I
 .sum .t{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;margin-top:1.4vh;padding-top:2vh;border-top:1px solid var(--line)}
 .sum .t span:first-child{font-size:clamp(20px,2vw,32px);color:var(--mute)}
 .sum .t b{font-size:clamp(34px,4vw,72px);white-space:nowrap;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+/* Queue (kasa: «Экран бара и очередь»): between two orders the guests see whose drink is ready. The shop's picture stays beside it. */
+#que{gap:0}
+#que .qp{flex:1 1 50%;position:relative;overflow:hidden;background:#000}#que .qp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#que.own .qp img{object-fit:contain}
+#que .qp .lg{position:absolute;left:0;right:0;bottom:0;padding:5vh 3vw 4vh;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:clamp(28px,4vw,64px);font-weight:700}#que.own .qp .lg{display:none}
+#que .qs{flex:1 1 50%;min-width:0;display:flex;flex-direction:column;padding:4vh 3vw;border-left:1px solid var(--line);background:var(--card)}
+#que h2{font-size:clamp(22px,2.6vw,42px);font-weight:600;color:var(--mute);margin-bottom:1.6vh}#que h2.r{color:var(--acc)}
+#que .nn{display:flex;flex-wrap:wrap;gap:1vh 2.6vw;overflow:hidden;align-content:flex-start}#que .nn div{font-weight:700;font-size:clamp(26px,3.6vw,60px);line-height:1.12;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#que #qd{flex:1 1 auto;min-height:0}#que #qd div{font-size:clamp(48px,7.4vw,120px);font-weight:700}#que #qd p{color:var(--mute);font-size:clamp(17px,1.9vw,30px)}#que #qcb{flex:0 1 auto;min-height:0;overflow:hidden;border-top:1px solid var(--line);margin-top:2.4vh;padding-top:2.4vh}
+#que .nn small{display:block;font-size:max(15px,.24em);font-weight:500;color:var(--mute);letter-spacing:0;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rdy{color:var(--acc);font-weight:600;font-size:clamp(17px,1.7vw,28px);padding-top:1.4vh;border-top:1px solid var(--line);display:none}.rdy.on{display:block}
 /* Thanks */
 #thx{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2vh;background:radial-gradient(circle at 50% 40%,#2a1a0a,var(--bg) 70%)}
 #thx h1{font-size:clamp(48px,8vw,130px);font-weight:700}
 #thx .tt{font-size:clamp(22px,2.6vw,40px);color:var(--mute)}
 #thx .ch{font-size:clamp(30px,4vw,64px);font-weight:700;color:var(--acc)}
 #thx .ft{font-size:clamp(18px,2vw,30px);color:var(--mute);margin-top:2vh}
-@media (max-aspect-ratio:1/1){#ord{flex-direction:column}.side{flex:0 0 auto;max-width:none;border-left:0;border-top:1px solid var(--line)}.side .ph{display:none}}
+@media (max-aspect-ratio:1/1){#que{flex-direction:column}#que .qs{border-left:0;border-top:1px solid var(--line)}#ord{flex-direction:column}.side{flex:0 0 auto;max-width:none;border-left:0;border-top:1px solid var(--line)}.side .ph{display:none}}
 </style>
 </head>
 <body>
 <div class="scr on" id="idle"><img id="idleImg" src="img/login-coffee.jpg" alt=""><div class="cap"><h1 id="idleName">Caffe<b>lito</b></h1><p id="idleHi">Добро пожаловать!</p></div></div>
 <div class="scr" id="ord">
- <div class="list"><div class="hd"><h2>Ваш заказ</h2><span id="oNo"></span></div><div class="rows"><div class="in" id="rows"></div></div></div>
+ <div class="list"><div class="hd"><h2>Ваш заказ</h2><span id="oNo"></span></div><div class="rows"><div class="in" id="rows"></div></div><div class="rdy" id="rdy"></div></div>
  <div class="side"><div class="ph" id="sidePh"><img id="sideImg" src="img/login-coffee.jpg" alt=""><div class="lg" id="sideName">Caffe<b>lito</b></div></div>
   <div class="sum" id="sum"></div></div>
 </div>
+<div class="scr" id="que"><div class="qp"><img id="queImg" src="img/login-coffee.jpg" alt=""><div class="lg" id="queName"></div></div><div class="qs"><h2 class="r">Готово, забирайте</h2><div class="nn" id="qd"></div><div id="qcb"><h2>Готовится</h2><div class="nn" id="qc"></div></div></div></div>
 <div class="scr" id="thx"><h1>Спасибо!</h1><div class="tt" id="tTot"></div><div class="ch" id="tCh"></div><div class="ft" id="tFt"></div></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -72,15 +83,20 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const so=n=>Math.round(n||0).toLocaleString('ru-RU').replace(/\u00a0/g,' ')+' сум';
 /* "Caffelito" → Caffe<b>lito</b>, like the kasa logo; any other name stays plain. */
 const logo=n=>{n=String(n||'').trim()||'Caffelito';const m=n.match(/^(caffe)(lito.*)$/i);return m?esc(m[1])+'<b>'+esc(m[2])+'</b>':esc(n)};
-let last='',lastIds=[],img='';
+let last='',lastQ='',lastIds=[],img='',Q=null;
+/* The kasa's time: when the computer's clock is wrong, the kasa counts with the right one (clock.js) and leaves the difference here. */
+const nowK=()=>{let o=0;try{if(localStorage.getItem('nero-clk-off')!=='1')o=+(JSON.parse(localStorage.getItem('nero-clk')||'null')||{}).o||0}catch(e){}return Date.now()+o};
 function setImg(){let u='';try{u=localStorage.getItem('nero-cust-img')||''}catch(e){}if(u===img)return;img=u;
- const src=u||'img/login-coffee.jpg';$('#idleImg').src=src;$('#sideImg').src=src;$('#idle').classList.toggle('own',!!u);$('#sidePh').classList.toggle('own',!!u)}
+ const src=u||'img/login-coffee.jpg';$('#idleImg').src=src;$('#sideImg').src=src;$('#queImg').src=src;$('#que').classList.toggle('own',!!u);$('#idle').classList.toggle('own',!!u);$('#sidePh').classList.toggle('own',!!u)}
 function show(id){document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id===id))}
+/* Nothing is being ordered: the queue if somebody waits, otherwise the picture. */
+function idle(){lastIds=[];const c=Q&&Q.cook||[],r=Q&&Q.done||[];if(!c.length&&!r.length)return show('idle');const n=x=>`<div>${esc(x.no)}${x.nm?`<small>${esc(x.nm)}</small>`:''}</div>`;
+ $('#qd').innerHTML=r.slice(0,9).map(n).join('')||'<p>Скоро позовём</p>';$('#qc').innerHTML=c.slice(0,18).map(n).join('');$('#qcb').style.display=c.length?'':'none';show('que')}
 function draw(d){
  setImg();
- const nm=logo(d&&d.shop);$('#idleName').innerHTML=nm;$('#sideName').innerHTML=nm;$('#idleHi').textContent=(d&&d.hi)||'Добро пожаловать!';
- if(!d||d.st==='idle'||(d.st==='order'&&!(d.lines||[]).length)){lastIds=[];return show('idle')}
- if(d.st==='thanks'){if(d.until&&Date.now()>d.until){lastIds=[];return show('idle')}
+ const nm=logo(d&&d.shop);$('#idleName').innerHTML=nm;$('#sideName').innerHTML=nm;$('#queName').innerHTML=nm;$('#idleHi').textContent=(d&&d.hi)||'Добро пожаловать!';
+ if(!d||d.st==='idle'||(d.st==='order'&&!(d.lines||[]).length))return idle();
+ if(d.st==='thanks'){if(d.until&&nowK()>d.until)return idle();
   $('#tTot').textContent='Оплачено '+so(d.total);$('#tCh').textContent=d.change?'Сдача: '+so(d.change):'';$('#tFt').textContent=d.foot||'Ждём вас снова';return show('thx')}
  const L=d.lines||[],max=9,shown=L.slice(-max),ids=L.map(l=>l.k);
  $('#oNo').textContent=(d.no?'№'+d.no:'')+(d.type?' · '+d.type:'');
@@ -89,12 +105,14 @@ function draw(d){
  const cnt=L.reduce((a,l)=>a+l.q,0);
  $('#sum').innerHTML=(d.disc||d.svc?`<div class="l"><span>Сумма · ${cnt} шт.</span><span>${so(d.sub)}</span></div>${d.disc?`<div class="l d"><span>${esc(d.disc.n)}</span><span>−${so(d.disc.a)}</span></div>`:''}${d.svc?`<div class="l"><span>${esc(d.svc.n)}</span><span>+${so(d.svc.a)}</span></div>`:''}`:`<div class="l"><span>Позиций</span><span>${cnt} шт.</span></div>`)
   +`<div class="t"><span>Итого</span><b>${so(d.total)}</b></div>`;
+ {const r=Q&&Q.done||[];$('#rdy').classList.toggle('on',!!r.length);$('#rdy').textContent='Готовы: '+r.slice(0,6).map(x=>'№'+x.no).join(', ')}
  show('ord')}
-function pull(){let s='';try{s=localStorage.getItem('nero-cust')||''}catch(e){}
+function pull(){let s='',k='';try{s=localStorage.getItem('nero-cust')||'';k=localStorage.getItem('nero-queue')||''}catch(e){}
+ if(k!==lastQ){lastQ=k;last=null;try{Q=JSON.parse(k||'null')}catch(e){Q=null}if(Q&&nowK()-Q.at>144e5)Q=null}
  if(s!==last){last=s;let d=null;try{d=JSON.parse(s)}catch(e){}draw(d)}
- else{try{const d=JSON.parse(s);if(d&&d.st==='thanks'&&d.until&&Date.now()>d.until){draw(d)}}catch(e){}setImg()}}
+ else{try{const d=JSON.parse(s);if(d&&d.st==='thanks'&&d.until&&nowK()>d.until){draw(d)}}catch(e){}setImg()}}
 try{new BroadcastChannel('nero-cust').onmessage=()=>pull()}catch(e){}
-addEventListener('storage',e=>{if(!e.key||e.key.startsWith('nero-cust'))pull()});
+addEventListener('storage',e=>{if(!e.key||e.key.startsWith('nero-cust')||e.key==='nero-queue')pull()});
 setInterval(pull,400);pull();
 </script>
 </body>

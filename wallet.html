@@ -78,7 +78,9 @@ html,body{touch-action:pan-x pan-y}button,a,input{touch-action:manipulation}</st
 <script>window.NERO_DEVICE_KIND='wallet'</script>
 <script src="vendor/supabase.js"></script>
 <script src="store.js"></script>
+<script src="clock.js"></script>
 <script src="cloud.js"></script>
+<script src="press.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -112,7 +114,7 @@ const sNow=()=>Date.now()-(+(S.rules&&S.rules.cut)||5)*36e5,sInf=i=>{const x=S.s
 let ARC={n:0,a:[]};const arcGet=T=>{const n=!REMOTE&&T.arc&&T.arc.sales||0;if(n!==ARC.n&&window.NST){ARC={n,a:[]};NST.tail(T.sid,'sales',n,now-62*D).then(r=>{if(ARC.n===n&&r.items.length){ARC.a=r.items;view()}}).catch(()=>{})}return ARC.a};
 /* «Часы пик»: the kasa summary carries sums per hour. */
 const peakRows=()=>S.hrs?S.hrs.map(h=>({ts:h[0],total:h[1],k:h[2],n:h[3]})):S.sales||[];
-const reload=()=>{let T=null;try{T=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(T){const old=arcGet(T);S.sales=old.length?old.concat(T.sales||[]):T.sales||[];S.hrs=T.hrs||null;S.work=T.work||[];S.expenses=T.expenses||[];S.shift=T.shift;S.pay=T.pay||S.pay;S.rules=T.rules||S.rules;S.shifts=T.shifts||[];S.hr=T.hr;S.plan=T.plan;S.days=T.days;
+const reload=()=>{let T=null;try{T=REMOTE?(snapGet()?.data||null):JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}if(T){const old=arcGet(T);S.sales=old.length?old.concat(T.sales||[]):T.sales||[];S.hrs=T.hrs||null;S.work=T.work||[];S.expenses=T.expenses||[];S.shift=T.shift;S.pay=T.pay||S.pay;S.rules=T.rules||S.rules;S.shifts=T.shifts||[];S.hr=T.hr;S.plan=T.plan;S.prd=T.prd;S.days=T.days;
  S.susp=REMOTE?(T.susp||[]):(T.audit||[]).filter(a=>a.ts>=Date.now()-31*D&&NR.suspicious(a));S.hang=REMOTE?!!T.hang:NR.hanging(NR.norm(T.rules),T.shift);NPAY.setCap(NR.norm(T.rules).hang)}};
 const RL=()=>NR.norm(S.rules);
 const onShift=()=>S.work.find(w=>w.n===user&&!w.out);
@@ -142,7 +144,7 @@ function days(d){
   const pay=!x.w.length?0:NPAY.wage(S.pay,STAFF.find(s=>s.n===user)||{},x.w,now).total;return {...x,h,pay}});
 }
 async function pull(){if(!REMOTE||!window.NC||!NC.place)return;const r=await NC.walletGet(cloudErr?null:snapAt);if(r&&r.same)return;if(!r){cloudErr=NC.error||'Касса ещё не отправила данные';return view()}
- cloudErr='';const old=snapGet();const loc=(old?.data?.expenses||[]).filter(e=>e.local);r.data.expenses=[...(r.data.expenses||[]),...loc.filter(e=>!(r.data.expenses||[]).some(x=>x.ts===e.ts&&x.by===e.by))];
+ cloudErr='';const old=snapGet();const loc=(old?.data?.expenses||[]).filter(e=>e.local);r.data.expenses=[...(r.data.expenses||[]),...loc.filter(e=>!(r.data.expenses||[]).some(x=>(x.ots||x.ts)===e.ts&&x.by===e.by))];
  try{localStorage.setItem(WK,JSON.stringify({at:r.updated_at,data:r.data}))}catch(e){}if(r.data.branch)BRANCH=r.data.branch;supApply(r.data.supply);snapAt=r.updated_at;if(r.data.staff)STAFF=r.data.staff;S=Object.assign(S||{},r.data);view()}
 /* Phone: the shop's warehouse list and orders come from the kasa summary; orders sent from this phone stay marked until the kasa has taken them. */
 function supApply(sp){if(!sp||!Array.isArray(sp.items)||!window.NS)return;let old=null;try{old=JSON.parse(localStorage.getItem('nero-supply')||'null')}catch(e){}
@@ -156,7 +158,7 @@ function pinView(){if(REMOTE&&(!window.NC||!NC.place))return loginView();
  $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a></header><div class="pin"><div><div class="cd mark" style="font-size:34px">Nero <b>Wallet</b></div><p class="note">Смотри свой заработок, бонус и часы.</p>
   <div class="dots">${[0,1,2,3].map(i=>`<span class="dot ${i<pin.length?'f':''}"></span>`).join('')}</div>
   <div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-k="${k}">${k}</button>`).join('')}</div>
-  <p class="note" style="margin-top:18px">Тот же PIN, что и на кассе.${REMOTE?'':' Пример: 1111 (Hüseyin), 2222 (Бариста 2)'}</p>${REMOTE&&NC.place?`<p class="note">${esc(NC.place.branch||NC.place.tenant)}</p>`:''}</div></div>`;
+  <p class="note" style="margin-top:18px">Тот же PIN, что и на кассе.${REMOTE?'':' Пример: 1111 (Hüseyin), 2222 (Бариста 2)'}</p>${REMOTE&&NC.place?NC.many?`<button class="chip" id="plc" style="margin-top:14px;min-height:44px;border:1px solid var(--line)">${esc(NC.place.branch)} · другая точка</button>`:`<p class="note">${esc(NC.place.branch||NC.place.tenant)}</p>`:''}</div></div>`;
 }
 function view(){
  if(!user||(REMOTE&&(!window.NC||!NC.place)))return pinView();
@@ -190,7 +192,7 @@ function view(){
   ${[['Начисления и удержания',['acc','ded']],['Выплаты',['pay','bal']]].map(([h,K])=>{const L=myOps.filter(o=>K.includes(o.k));return L.length?`<h2 class="cd">${h}</h2>${L.map(o=>`<div class="row"><div><b>${esc(o.k==='bal'?NPLAN.opText(o):o.t)}</b><div class="s">${dt(o.d)}${o.k==='pay'&&NPLAN.SRC[o.src]?' · '+NPLAN.SRC[o.src]:''}${o.note?' · '+esc(o.note):''}</div></div><div class="r" style="${o.k==='ded'?'color:#ff6b6b':''}">${o.k==='pay'?so(o.s):(o.k==='ded'||o.s<0?'−':'+')+so(Math.abs(o.s))}</div></div>`).join('')}`:''}).join('')}
   <div class="grid">
    <div class="tile"><div class="n">Сегодня</div><div class="cd v">${td?hm(td.h):'0 ч'}</div><div class="note">${open?`<span class="live"></span>работаешь с ${tm(open.in)}`:td?'Смена закончена':'Сегодня не было входа'}</div></div>
-   <div class="tile"><div class="n">Бонус сегодня</div><div class="cd v acc">${pls(td?td.b:0)}</div><div class="note">${td&&td.items.length?td.items.length+' продаж с бонусом':'Продаж с бонусом пока нет'}</div></div>
+   <div class="tile"><div class="n">Бонус сегодня</div><div class="cd v acc">${pls(td?td.b:0)}</div><div class="note">${td&&td.items.length?(n=>n+' '+(n%100>10&&n%100<20||n%10>4||!(n%10)?'продаж':n%10===1?'продажа':'продажи')+' с бонусом')(td.items.length):'Продаж с бонусом пока нет'}</div></div>
    <div class="tile"><div class="n">Отработано за месяц</div><div class="cd v">${Math.round(hrs)} ч</div><div class="note">${ds.filter(x=>x.w.length).length} дн.</div></div>
    <div class="tile"><div class="n">Оплата</div><div class="cd v" style="font-size:17px">${fix?'Оклад + часы':NPAY.rateOf(S.pay,me||{})?'Почасово':NPAY.posOf(S.pay,NPAY.roleKey(me?.rk||me?.role)).sh?'За смену':'Не задана'}</div><div class="note">${esc(NPAY.describe(S.pay,me||{}))}</div></div>
   </div>
@@ -230,7 +232,7 @@ function view(){
   <label class="note" for="on" style="display:block;margin-top:16px">Комментарий для офиса</label><input class="in" id="on" style="font-weight:400;font-size:16px" value="${esc(ord.note)}" placeholder="напр. молоко до 10 утра">
   <button class="go" id="osend" ${n?'':'disabled'}>Отправить заказ</button>${list}`:lock('Отправлять заказы')+list}
  $('#app').innerHTML=`<header><a class="home" href="index.html" aria-label="Вернуться на главную Nero">←</a><div class="cd mark">Nero <b>Wallet</b></div><span class="sp"></span><button class="chip" id="out">${esc(user)} · выйти</button></header>
-  ${REMOTE?`<div class="note" style="margin:-6px 0 8px">${cloudErr?'<span style="color:#ff6b6b">'+esc(cloudErr)+'</span>':snapAt?'Данные кассы на '+tm(new Date(snapAt).getTime()):'Загрузка…'} · <button class="chip" id="rf" style="padding:2px 10px">Обновить</button></div>`:''}${demo?'<span class="demo">Демо-данные: на кассе пока нет твоих продаж</span>':''}<div class="note" style="margin:-6px 0 12px">${esc(NPAY.ROLES[me?.role]||me?.role||'')} · Caffelito · ${sh?`<span class="live"></span>на смене с ${tm(sh.in)}: расходы и заказы открыты`:'не на смене: только просмотр'}</div>${body}
+  ${REMOTE?`<div class="note" style="margin:-6px 0 8px">${cloudErr?'<span style="color:#ff6b6b">'+esc(cloudErr)+'</span>':snapAt?'Данные кассы на '+tm(new Date(snapAt).getTime()):'Загрузка…'} · <button class="chip" id="rf" style="padding:2px 10px">Обновить</button></div>`:''}${demo?'<span class="demo">Демо-данные: на кассе пока нет твоих продаж</span>':''}<div class="note" style="margin:-6px 0 12px">${esc(NPAY.ROLES[me?.role]||me?.role||'')} · ${esc(REMOTE&&NC.many?NC.place.branch:'Caffelito')} · ${sh?`<span class="live"></span>на смене с ${tm(sh.in)}: расходы и заказы открыты`:'не на смене: только просмотр'}</div>${body}
   <nav${boss?' class="many"':''} aria-label="Разделы">${[['ozet','Обзор'],['bonus','Бонус'],['mesai','Часы'],...(boss?[[shop,'Филиал'+(newSusp&&tab!=='kon'?' · '+newSusp:'')]]:[]),['gider','Расход'],['zakaz','Заказ']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</nav>`;
  if(tab==='pik'){const el=document.getElementById('pkv');if(el)NPEAK.mount(el,peakRows,{state:PKS})}
  const pv=document.getElementById('plv');if(pv)NPLAN.sched(pv,{data:()=>PD,state:PLS.st,plain:true})
@@ -243,6 +245,8 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  if(b.dataset.pl){PLS[b.dataset.pl]=!PLS[b.dataset.pl];return view()}
  if(b.dataset.c){ex.cat=b.dataset.c;view()}
  if(b.id==='lgo'){(async()=>{try{await NC.signIn($('#le').value,$('#lp').value);await pull();view()}catch(x){loginView(x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message)}})();return}
+ /* Another branch has its own people and PINs: whoever was signed in signs in there again. */
+ if(b.id==='plc'){NC.pick().then(x=>{if(x){try{sessionStorage.removeItem('nw-user')}catch(e){}location.reload()}});return}
  if(b.id==='rf'){pull();return}
  if(b.id==='wsave'&&RL().exps.find(x=>x.n===ex.cat)?.note&&!ex.note.trim()){$('#wn').focus();$('#wn').placeholder='Для этой статьи нужна заметка';return}
  if(b.id==='wsave'&&REMOTE){reload();if(!onShift())return view();if(!+ex.amt){$('#wa').focus();return}
@@ -263,7 +267,8 @@ $('#app').addEventListener('input',e=>{if(e.target.id==='on')ord.note=e.target.v
 addEventListener('storage',e=>{if(user&&(e.key==='cfl-pos'||e.key==='nero-supply'))view()});
 if(REMOTE)supApply(S.supply);
 view();
-if(REMOTE){pull();setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+if(REMOTE){pull();/* Is there a second branch? Then the PIN page lets one choose. */if(window.NC&&NC.place){const m=NC.many;NC.places().then(()=>{if(NC.many!==m)view()}).catch(()=>{})}
+ setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 }
 </script>
 </body>

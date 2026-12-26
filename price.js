@@ -2,7 +2,7 @@
    - Planned change (iiko «Приказ об изменении прейскуранта»): a dish, a size or an option gets a new price from a business day, for good or until a
      date. It travels with the menu as nx = [[from, to | '', price], …]; the kasa switches by itself, also without the internet.
    - Price period (iiko «Ценовые категории и периоды»): on chosen days and hours a category or single dishes cost less, more, or a fixed price.
-     It travels as per = [{id, n, d: [1 Mon … 7 Sun], a: '08:00', b: '11:00', f, t: first and last day, c: [category names], p: [dish ids], k: 'pct' | 'sum' | 'fix', v, r: rounding}]. */
+     It travels as per = [{id, n, d: [1 Mon … 7 Sun], a: '08:00', b: '11:00', f, t: first and last day, c: [category names], p: [dish ids], k: 'pct' | 'sum' | 'fix', v, r: rounding, w: [branch ids] when it is not for all}]. */
 window.NPRC=(()=>{
  const p2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
  /* The change that began last wins; of two from the same day, the later one in the list. */

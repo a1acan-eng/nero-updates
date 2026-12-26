@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Nero Бар</title>
+<meta name="description" content="Экран бара Nero: заказы, которые надо приготовить, на планшете у бариста, и номера готовых заказов для гостей на телевизоре.">
+<link rel="icon" href="wallet-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm shift lead who reads the next order aloud.
+   IDEA: a rail of tickets above the coffee machine: the oldest hangs first, a finished one is taken off.
+   LAYOUT: tickets as big cards, one press each; the guest view is two columns of numbers that can be read from the door. */
+:root{color-scheme:dark;--bg:#0b0b0c;--card:#161719;--card2:#1e1f22;--ink:#f4f4f1;--mute:#a5a6a0;--line:#2b2c30;--acc:#d4ff3a;--on:#0b0b0c;--bad:#ff7a6b;--nbk:1}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f3ef;--card:#fff;--card2:#ecece6;--ink:#111;--mute:#5d5e59;--line:#dcdcd5;--acc:#4f6b00;--on:#fff;--bad:#c2412f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;touch-action:manipulation;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line)}
+.top h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .sp{flex:1}
+.top .st{color:var(--mute);font-size:14px;white-space:nowrap}.top .st b{color:var(--ink)}.top .st.bad{color:var(--bad);white-space:normal;line-height:1.25}
+.ibt{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:none;display:grid;place-items:center;flex:none}.ibt svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ibt.off{color:var(--mute)}
+main{padding:14px 14px 28px}
+/* For the guests */
+.q{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);background:var(--bg)}
+.q section{padding:4vh 3vw;display:flex;flex-direction:column;overflow:hidden}.q section+section{background:var(--card);border-left:1px solid var(--line)}
+.q h2{margin:0 0 3vh;font-size:clamp(20px,2.7vw,46px);font-weight:600;color:var(--mute);letter-spacing:-.01em}.q section+section h2{color:var(--acc)}
+.q .n{display:flex;flex-wrap:wrap;gap:1.6vh 3vw;align-content:flex-start;overflow:hidden;flex:1}
+.q .n div{font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(34px,5.6vw,96px);line-height:1.05;letter-spacing:-.03em}.q section+section .n div{font-size:clamp(52px,9.5vw,170px);font-weight:800}
+.q .n small{display:block;font-size:.26em;font-weight:600;color:var(--mute);letter-spacing:0;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.q .n p{margin:0;color:var(--mute);font-size:clamp(17px,1.9vw,32px)}
+.q .gear{position:absolute;right:12px;bottom:12px;border-color:transparent;color:var(--mute);opacity:.5}
+.q .bad{position:absolute;left:3vw;bottom:14px;color:var(--bad);font-size:clamp(13px,1.2vw,20px)}
+@media(max-aspect-ratio:1/1){.q{grid-template-columns:none;grid-template-rows:minmax(0,1fr) minmax(0,1.6fr)}.q section+section{border-left:0;border-top:1px solid var(--line)}}
+/* Start and settings */
+.box{max-width:440px;margin:0 auto;padding:7vh 20px 40px}.box h1{font-size:34px;letter-spacing:-.02em;margin:0 0 6px}.box h1 b{color:var(--acc)}.box p{color:var(--mute);margin:0 0 20px;text-wrap:pretty}
+.box label{display:block;font-size:14px;color:var(--mute);margin-top:12px}.box input{width:100%;height:50px;margin-top:6px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 14px}
+.big{width:100%;min-height:54px;margin-top:18px;border:0;border-radius:14px;background:var(--acc);color:var(--on);font-weight:700}.big.two{background:none;border:1px solid var(--line);color:var(--ink);margin-top:10px}
+.err{color:var(--bad);min-height:1.5em;margin-top:10px}
+.set{display:grid;gap:18px;margin:0 0 6px}.set h2{font-size:15px;margin:0 0 8px;font-weight:600}.set small{display:block;color:var(--mute);margin-top:6px;line-height:1.4}
+.op{display:flex;flex-wrap:wrap;gap:8px}.op button{min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}.op button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+@media(max-width:560px){#ck{display:none}.top{gap:8px}.top h1{font-size:17px}.top .st{font-size:13px}.ibt{width:44px;height:44px}main{padding:10px 10px 24px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>window.NERO_DEVICE_KIND='bar'</script>
+<script src="vendor/supabase.js"></script>
+<script src="clock.js"></script>
+<script src="cloud.js"></script>
+<script src="bar.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I={bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',mute:'<path d="M6 9a6 6 0 0 1 9.5-4.9M18 10c.2 5 2.5 6 2.5 6h-13"/><path d="M10 20a2.2 2.2 0 0 0 4 0M4 4l16 16"/>',full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+/* This screen's own settings: what it shows, which categories, sound, size. */
+let C={mode:'bar',snd:1,big:1,theme:'',off:{}};try{C={...C,...JSON.parse(localStorage.getItem('nero-bar')||'{}')}}catch(e){}
+if(/queue|guest/.test(location.hash))C.mode='queue';
+const keep=()=>{try{localStorage.setItem('nero-bar',JSON.stringify(C))}catch(e){}},look=()=>{document.documentElement.dataset.theme=C.theme||'';document.documentElement.style.setProperty('--nbk',[.88,1,1.18,1.4][C.big]||1);document.documentElement.style.setProperty('--nbw',[230,270,320,390][C.big]+'px')};look();
+/* What was pressed here. Kept on the device too, so a page that was closed right after «Готово» still tells the kasa. */
+let OPS={};try{OPS=JSON.parse(localStorage.getItem('nero-bar-ops')||'{}')||{}}catch(e){}
+const D={};let started=false,view='',ok=0,first=true,dirty=false,heard=new Set(),told=new Set(),SK=[],skew=0,CATS=[],seen={},moved=Date.now(),setting=false;
+/* A tablet's clock may be wrong by minutes. How old a fresh message of the kasa looks is the difference of the two clocks plus a second or two; the smallest of the last ones is taken. */
+const now=()=>Date.now()-skew;
+const kasas=()=>Object.values(D).filter(d=>d.data&&d.data.q),conf=()=>NBAR.cfg(kasas()[0]&&kasas()[0].data);
+const all=()=>NBAR.merge([...Object.values(D),{data:{ops:OPS}}]);
+const see=c=>!C.off[c||''];
+const shop=()=>kasas()[0]&&kasas()[0].data.shop||NC.place&&(NC.place.branch||NC.place.tenant)||'';
+/* ---- sound: two short tones. Browsers let a page make a sound only after a touch: that is what «Начать» is for. */
+let AC=null;const ding=(a,b)=>{if(!C.snd||!AC)return;try{if(AC.state==='suspended')AC.resume();[[a,0],[b,.16]].forEach(([f,t])=>{const o=AC.createOscillator(),g=AC.createGain(),T=AC.currentTime+t;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(.5,T+.015);g.gain.exponentialRampToValueAtTime(.0001,T+.3);o.connect(g).connect(AC.destination);o.start(T);o.stop(T+.32)})}catch(e){}};
+let WL=null;const awake=async()=>{try{if(navigator.wakeLock&&!document.hidden)WL=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started){awake();pull()}});
+/* ---- cloud */
+const mine=()=>'bar-'+NC.device+'-';
+async function push(){dirty=true;const lim=Date.now()-6*36e5;Object.keys(OPS).forEach(k=>{if(OPS[k][1]<lim)delete OPS[k]});try{localStorage.setItem('nero-bar-ops',JSON.stringify(OPS))}catch(e){}
+ clearTimeout(push.t);push.t=setTimeout(async()=>{const at=await NC.putDoc('bar-'+NC.device,{v:1,at:now(),mode:C.mode,ops:OPS});if(at){dirty=false;push.at=Date.now()}},120)}
+async function pull(){if(!NC.place||pull.b)return;pull.b=1;try{
+ const L=await NC.docs('bar-');if(L===undefined)return;ok=Date.now();
+ const R=L.filter(x=>!x.device.startsWith(mine())&&Date.now()-Date.parse(x.updated_at)<864e5),ch=R.filter(x=>!D[x.device]||D[x.device].at!==x.updated_at).map(x=>x.device);
+ Object.keys(D).forEach(k=>{if(!R.some(x=>x.device===k))delete D[k]});
+ if(ch.length){const N=await NC.docs('bar-',ch);if(N===undefined)return;moved=Date.now();N.forEach(r=>{const live=!first&&D[r.device];D[r.device]={at:r.updated_at,data:r.data};if(live&&r.data&&r.data.q&&r.data.at)SK.push(Date.now()-r.data.at)});
+  if(SK.length){SK=SK.slice(-20);const m=Math.min(...SK);skew=Math.abs(m)>15000?m:0}}
+ const q=all();q.forEach(t=>t.L.forEach(l=>{if(l.c&&!CATS.includes(l.c))CATS.push(l.c)}));
+ const X=NBAR.split(q,now(),conf(),C.mode==='bar'?see:null);let a=0,b=0;X.cook.forEach(t=>{if(!heard.has(t.id)){heard.add(t.id);a++}});X.done.forEach(t=>{if(!told.has(t.id)){told.add(t.id);b++}});
+ if(!first){if(C.mode==='bar'&&a)ding(660,880);if(C.mode==='queue'&&b)ding(784,1175)}first=false;
+ if(dirty||Date.now()-(push.at||0)>3e5)push();   // the kasa sees from this that a screen is on
+ }finally{pull.b=0;draw()}}
+/* Every three seconds while there is work, every seven when nothing moves, twice a minute behind another window: that is about 300 MB a month at most. */
+const gap=()=>document.hidden?30000:Date.now()-moved<6e5||all().some(t=>!t.t1&&!t.off)?3000:7000;
+const loop=()=>setTimeout(async()=>{if(started)await pull();loop()},gap());
+/* ---- drawing */
+const link=()=>{const s=Date.now()-ok;return navigator.onLine===false||s>25000?`Нет связи${ok?' с '+new Date(ok).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''}: новые заказы смотрите на кассе`:''};
+function draw(force){if(!started)return;if(setting)return;
+ const T=now(),q=all(),bad=link();
+ if(C.mode==='queue'){const G=NBAR.guests(q,T,conf()),n=x=>`<div>${esc(x.no)}${x.nm?`<small>${esc(x.nm)}</small>`:''}</div>`;
+  const h=`<div class="q"><section><h2>Готовится</h2><div class="n">${G.cook.map(n).join('')||'<p>Сейчас всё готово</p>'}</div></section><section><h2>Готово, забирайте</h2><div class="n">${G.done.map(n).join('')||`<p>${esc(shop())}</p>`}</div></section>${bad?`<div class="bad">${bad}</div>`:''}<button class="ibt gear" data-a="set" aria-label="Настройки экрана">${ico('gear')}</button></div>`;if(h!==view)app.innerHTML=view=h;return}
+ const X=NBAR.split(q,T,conf(),see),K=kasas().length;X.off=X.off.filter(t=>!seen[t.id]);
+ const sig=JSON.stringify([X.cook.map(t=>[t.id,t.nm,t.ty,t.tb,t.see.map(l=>[l.q,l.d])]),X.off.map(t=>[t.id,t.nm]),X.back.map(t=>t.id),bad,K,C]);
+ if(sig===view&&!force){NBAR.tick(app,T,conf().late);const c=$('#ck');if(c)c.textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return}view=sig;
+ const y=document.scrollingElement.scrollTop;
+ app.innerHTML=`<div class="top"><h1>${esc(shop()||'Бар')}</h1><span class="st${bad?' bad':''}">${bad||`в работе: <b>${X.cook.length}</b>`}</span><span class="sp"></span><span class="st" id="ck">${new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span>
+  <button class="ibt${C.snd?'':' off'}" data-a="snd" aria-label="${C.snd?'Выключить звук':'Включить звук'}">${ico(C.snd?'bell':'mute')}</button><button class="ibt" data-a="full" aria-label="На весь экран">${ico('full')}</button><button class="ibt" data-a="set" aria-label="Настройки экрана">${ico('gear')}</button></div>
+  <main>${NBAR.draw(X,T,K||!ok?{}:{idle:'Касса ещё не присылает заказы',idleNote:'На кассе: «Ещё» → «Настройки» → «Экран бара и очередь» → включить.'})}</main>`;
+ document.scrollingElement.scrollTop=y}
+function login(err){started=false;app.innerHTML=`<div class="box"><h1>Nero <b>Бар</b></h1><p>Заказы, которые надо приготовить, и номера готовых для гостей. Войдите один раз в аккаунт заведения, тот же, что на кассе.</p><label>Почта<input id="le" type="email" autocomplete="username" inputmode="email"></label><label>Пароль<input id="lp" type="password" autocomplete="current-password"></label><div class="err" role="alert">${esc(err||'')}</div><button class="big" data-a="in">Войти</button></div>`}
+function begin(){started=false;app.innerHTML=`<div class="box"><h1>Nero <b>Бар</b></h1><p>${esc(NC.place.branch||NC.place.tenant||'')}. Что показать на этом экране?</p><button class="big" data-go="bar">Заказы для бара</button><button class="big two" data-go="queue">Номера для гостей</button><p style="margin-top:22px;font-size:14px">Экран не погаснет, пока эта страница открыта. Звук можно выключить.</p></div>`}
+function sets(){setting=true;const on=(a,b)=>a===b?' class="on"':'',L=[...new Set([...CATS,...Object.keys(C.off)])].filter(Boolean).sort();
+ app.innerHTML=`<div class="box" style="padding-top:28px"><h1 style="font-size:26px;margin-bottom:18px">Настройки экрана</h1><div class="set">
+  <div><h2>Что показывать</h2><div class="op"><button data-s="mode:bar"${on(C.mode,'bar')}>Заказы для бара</button><button data-s="mode:queue"${on(C.mode,'queue')}>Номера для гостей</button></div></div>
+  <div><h2>Крупность</h2><div class="op">${['Мелко','Обычно','Крупно','Очень крупно'].map((n,i)=>`<button data-s="big:${i}"${on(+C.big,i)}>${n}</button>`).join('')}</div></div>
+  <div><h2>Экран</h2><div class="op"><button data-s="theme:"${on(C.theme,'')}>Тёмный</button><button data-s="theme:light"${on(C.theme,'light')}>Светлый</button></div></div>
+  <div><h2>Звук</h2><div class="op"><button data-s="snd:1"${on(+C.snd,1)}>Включён</button><button data-s="snd:0"${on(+C.snd,0)}>Выключен</button></div></div>
+  ${C.mode==='bar'&&L.length>1?`<div><h2>Какие товары делают здесь</h2><div class="op">${L.map(c=>`<button data-c="${esc(c)}"${C.off[c]?'':' class="on"'}>${esc(c)}</button>`).join('')}</div><small>Для двух планшетов: на одном напитки, на другом еда. Заказ готов, когда готовы обе части.</small></div>`:''}</div>
+  <button class="big" data-a="back">Готово</button><button class="big two" data-a="out">Выйти из аккаунта на этом экране</button></div>`}
+app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go){C.mode=d.go;keep();started=true;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(x){}awake();view='';draw();pull();return}
+ if(d.nb||d.nbl){const T=now();if(d.nb==='seen'){seen[d.id]=1;return draw()}
+  if(d.nbl){const [id]=d.nbl.split(':'),i=+d.nbl.slice(id.length+1),t=all().find(x=>x.id===id);if(!t)return;const was=t.L[i].d;OPS[d.nbl]=[was?0:T,T]}
+  else{const t=all().find(x=>x.id===d.id);if(!t)return;t.L.forEach((l,i)=>{if(see(l.c)&&(d.nb==='back'||!l.d))OPS[t.id+':'+i]=[d.nb==='back'?0:T,T]})}
+  push();draw();return}
+ if(d.s){const [k,v]=d.s.split(':');C[k]=k==='big'||k==='snd'?+v:v;keep();look();return sets()}
+ if(d.c!==undefined){C.off={...C.off};if(C.off[d.c])delete C.off[d.c];else C.off[d.c]=1;keep();return sets()}
+ if(d.a==='snd'){C.snd=C.snd?0:1;keep();if(C.snd)ding(660,880);draw()}
+ if(d.a==='full'){try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(x){}}
+ if(d.a==='set')sets();if(d.a==='back'){setting=false;view='';draw();pull()}
+ if(d.a==='out'){setting=false;await NC.signOut();Object.keys(D).forEach(k=>delete D[k]);login()}
+ if(d.a==='in'){b.disabled=true;b.textContent='Вход…';try{await NC.signIn($('#le').value,$('#lp').value);begin()}catch(x){login(x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message)}}});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='le'||e.target.id==='lp')){e.preventDefault();if(e.target.id==='le')$('#lp').focus();else app.querySelector('[data-a=in]').click()}});
+/* The screen is only looked at: it signs in once and then starts by itself, also after a power cut. The first touch gives it its sound. */
+addEventListener('pointerdown',()=>{if(started&&!AC)try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}});
+window.__bar={D,all,OPS:()=>OPS,C,pull,draw,now};
+if(!NC.place)login();else if(localStorage.getItem('nero-bar')){started=true;awake();draw();pull()}else begin();
+setInterval(()=>draw(),1000);loop();
+}
+</script>
+</body>
+</html>

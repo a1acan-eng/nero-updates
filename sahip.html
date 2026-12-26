@@ -23,6 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .mark{font-size:22px;color:inherit;text-decoration:none}.mark b{color:var(--acc)}
 .sp{flex:1}
+.shp{display:inline-flex;align-items:center;gap:8px;min-height:40px;max-width:100%;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:600}.shp:hover{border-color:var(--acc)}.shp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shp::after{content:"";flex:none;width:7px;height:7px;margin-top:-4px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
@@ -33,7 +34,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .lbl{color:var(--mute);font-size:14px}
 .big{font-size:clamp(38px,5.5vw,60px);margin:6px 0 4px;white-space:nowrap}
 .pos{color:var(--acc)}.neg{color:var(--out)}
-.casc .r{display:grid;grid-template-columns:150px minmax(0,1fr) 130px;gap:12px;align-items:center;padding:7px 0}
+.casc .r{display:grid;grid-template-columns:150px minmax(0,1fr) 160px;gap:12px;align-items:center;padding:7px 0}
 .casc .r .t{font-size:15px}.casc .r .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .track{position:relative;height:22px;border-radius:7px;background:var(--card2)}
 .track i{position:absolute;top:0;bottom:0;border-radius:7px}
@@ -57,7 +58,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .btn{height:48px;padding:0 20px;border-radius:14px;background:var(--acc);color:var(--on);font-weight:700;margin-top:14px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 @media(max-width:860px){.hero,.two{grid-template-columns:1fr}}
-@media(max-width:600px){#repv .seg{width:100%;gap:0}#repv .seg button{flex:1 1 auto;padding:0 6px;font-size:14px}} /* five reports in one row of a phone */
+@media(max-width:600px){#repv .seg{width:100%;gap:0}#repv .seg button{flex:1 1 auto;padding:0 3px;font-size:clamp(12px,3.5vw,14px)}} /* six reports in one row of a phone */
 @media(max-width:600px){.casc .r{grid-template-columns:minmax(0,1fr) auto}.casc .r .track{grid-column:1/-1;grid-row:2}table{font-size:12px}td .lbl{font-size:12px}th,td{padding-left:4px!important;padding-right:4px!important}.paper{padding:18px}}
 .tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .chat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px}
@@ -74,6 +75,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .msg{background:#1d2a33;color:#e8f1f7;border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:14px;white-space:pre-wrap;max-width:420px}
 :root[data-theme=light] .msg{background:#e3f0fa;color:#10202b}
 @media(max-width:860px){.tg{grid-template-columns:1fr}}
+.os{display:none}@media(max-width:420px){.hs{display:none}.os{display:block}} /* a narrow phone: the hours stand under the name */
 </style>
 </head>
 <body>
@@ -87,11 +89,18 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script>window.NERO_DEVICE_KIND='owner'</script>
 <script src="vendor/supabase.js"></script>
 <script src="store.js"></script>
+<script src="clock.js"></script>
 <script src="cloud.js"></script>
+<script src="press.js"></script>
 <script src="telegram.js"></script>
 <script src="report.js"></script>
 <script src="stock.js"></script>
+<script src="shops.js"></script>
 <script src="money.js"></script>
+<script src="close.js"></script>
+<script src="rates.js"></script>
+<script src="balance.js"></script>
+<script src="forecast.js"></script>
 <script src="med.js"></script>
 <script>
 {
@@ -105,10 +114,13 @@ let S={},SRC='',SAT='',RL,cErr='';
 /* Expenses the owner writes here (rent, electricity…): not from the drawer. They go to the main kasa through the cloud and come back with its summary; until then they wait in this list. */
 let OWN=[];try{OWN=JSON.parse(localStorage.getItem('nero-own-exp')||'[]')||[]}catch(e){}
 const OE={on:false,cat:'',amt:'',d:'',note:'',acc:'',all:false,sure:0},PAYOUT=/^(зарплат|аванс)/i;
-const norm=T=>{S=T||{};S.sales=S.sales||[];S.shifts=S.shifts||[];S.audit=S.audit||[];S.work=S.work||[];S.expenses=S.expenses||[];S.pay=NPAY.norm(S.pay);S.staff=Array.isArray(S.staff)?S.staff.map(x=>({...x,role:x.rk||x.role})):[];RL=NR.norm(S.rules);NPAY.setCap(RL.hang);OWN=OWN.filter(e=>!S.expenses.some(x=>x.ts===e.ts&&x.amount===e.amount));try{localStorage.setItem('nero-own-exp',JSON.stringify(OWN))}catch(e){}};
+const norm=T=>{S=T||{};S.sales=S.sales||[];S.shifts=S.shifts||[];S.audit=S.audit||[];S.work=S.work||[];S.expenses=S.expenses||[];S.pay=NPAY.norm(S.pay);S.staff=Array.isArray(S.staff)?S.staff.map(x=>({...x,role:x.rk||x.role})):[];RL=NR.norm(S.rules);NPAY.setCap(RL.hang);OWN=OWN.filter(e=>!S.expenses.some(x=>(x.ots||x.ts)===e.ts&&x.amount===e.amount));try{localStorage.setItem('nero-own-exp',JSON.stringify(OWN))}catch(e){}};
 const local=()=>{try{return JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){return null}};
-{const T=local();norm(T);if(T&&T.sales&&T.sales.length)SRC='local'}
-const shop=()=>(SRC==='cloud'&&S.branch)||(window.NC&&NC.place&&(NC.place.branch||NC.place.tenant))||'Caffelito';
+/* This computer's own kasa stands for its branch only: a page that was sent to look at another one waits for the cloud. */
+{const T=window.NC&&NC.away?null:local();norm(T);if(T&&T.sales&&T.sales.length)SRC='local'}
+const many=()=>!!(window.NC&&NC.place&&NC.many),shop=()=>(many()&&NC.place.branch)||(SRC==='cloud'&&S.branch)||(window.NC&&NC.place&&(NC.place.branch||NC.place.tenant))||'Caffelito';
+/* The name of the branch; with several of them it opens the list. */
+const shopTag=()=>many()?`<button class="shp" data-plc aria-label="Открыть другую точку, сейчас ${esc(shop())}"><span>${esc(shop())}</span></button>`:`<span class="lbl">${esc(shop())}</span>`;
 if(S.theme==='light')document.documentElement.dataset.theme='light';
 /* Cost price of the built-in example menu. The real one comes from the office recipes with the kasa summary. */
 const COST={cap:11000,lat:11000,raf:14000,flat:10000,cafe:13000,ame:7000,esp:5000,ilat:10000,iame:7000,mat:13000,teag:6000,choc:11000,sand:18000,cia:19000,cro:15000,cake:24000,cook:9000};
@@ -124,7 +136,11 @@ async function pull(){if(!window.NC||!NC.place)return;const r=await NC.walletGet
    and drawer differences, wages day by day. An older kasa does not send it: then the page adds up the summary itself. */
 const MN={docs:[],k:'',t:0,busy:false};
 async function mnGet(force){if(!SRC||MN.busy)return;const b=NR.bdayKey(Date.now(),RL.cut),a=NMON.first(NMON.prevM(NREP.ym(b))),k=SRC+b;if(!force&&MN.k===k&&Date.now()-MN.t<300000)return;MN.busy=true;
- try{const r=await NMON.load(a,b),was=MN.docs.map(d=>d.at).join();MN.docs=r.docs||[];MN.k=k;MN.t=Date.now();if(MN.docs.map(d=>d.at).join()!==was&&!typing())view()}catch(e){}MN.busy=false}
+ try{const r=await NMON.load(a,b),was=MN.docs.map(d=>d.at).join();MN.docs=r.docs||[];MN.k=k;MN.t=Date.now();const n=SRC==='cloud'?(await Promise.all([NBAL.cloud.take().catch(()=>0),NFX.ready().catch(()=>0)]),JSON.stringify(NBAL.cloud.doc)):'';if((MN.docs.map(d=>d.at).join()!==was||n!==MN.bal)&&!typing())view();MN.bal=n}catch(e){}MN.busy=false}
+/* Several branches: all of them side by side, a press opens one. Asked for again every two minutes at most. */
+const SH={L:null,at:0,busy:false};
+async function shGet(force){if(!window.NC||!NC.place||SH.busy||!force&&Date.now()-SH.at<120000)return;SH.busy=true;const was=many()+JSON.stringify(SH.L);
+ try{await NC.places();SH.L=many()?await NSHP.all(RL.cut,true)||SH.L:null;SH.at=Date.now();if(many()+JSON.stringify(SH.L)!==was&&!typing())view()}catch(e){}SH.busy=false}
 const typing=()=>!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#tgv,#oef'));
 /* Is there anything sold in that month? */
 const has=o=>{const [a,b]=range(o);return SRC==='cloud'?daysOf(a,b).some(d=>d.n):S.sales.some(x=>x.ts>=a&&x.ts<b)};
@@ -181,9 +197,9 @@ function staffTable(c){const old=Object.entries(c.st).sort((a,b)=>b[1].pay-a[1].
  if(!SRC||!S.plan)return `<table><thead><tr><th>Сотрудник</th><th class="n">Дни</th><th class="n">Часы</th><th class="n">Зарплата</th><th class="n">Бонус</th></tr></thead><tbody>
   ${old.map(([n,v])=>`<tr><td><b>${esc(n)}</b>${odd(v)}</td><td class="n">${v.days.size}</td><td class="n">${Math.round(v.h)}</td><td class="n">${so(v.pay)}</td><td class="n pos">+${so(v.bon)}</td></tr>`).join('')||'<tr><td colspan="5" class="lbl">В этом месяце смен нет</td></tr>'}</tbody></table>`;
  const f=n=>so(n).replace(' сум',''),R=NPLAN.month(staffData(),NPLAN.key(c.a).slice(0,7)).rows.filter(r=>r.sum||r.end||r.h).sort((a,b)=>b.sum-a.sum),t=k=>R.reduce((a,r)=>a+r[k],0);
- return `<table><thead><tr><th>Сотрудник</th><th class="n">Часы</th><th class="n">Заработано</th><th class="n">Выдано</th><th class="n">К выдаче</th></tr></thead><tbody>
-  ${R.map(r=>`<tr><td><b>${esc(r.n)}</b>${r.bon?`<div class="lbl">бонус ${f(r.bon)}</div>`:''}${odd(c.st[r.n])}</td><td class="n">${Math.round(r.h)}</td><td class="n">${f(r.sum)}</td><td class="n">${r.adv+r.paid?f(r.adv+r.paid):'—'}</td><td class="n"><b class="${r.end<0?'neg':''}">${f(r.end)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="lbl">В этом месяце смен нет</td></tr>'}
-  ${R.length>1?`<tr><td><b>Итого</b></td><td class="n">${Math.round(t('h'))}</td><td class="n">${f(t('sum'))}</td><td class="n">${t('adv')+t('paid')?f(t('adv')+t('paid')):'—'}</td><td class="n"><b>${f(t('end'))}</b></td></tr>`:''}</tbody></table>`}
+ return `<table><thead><tr><th>Сотрудник</th><th class="n hs">Часы</th><th class="n">Заработано</th><th class="n">Выдано</th><th class="n">К выдаче</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td><b>${esc(r.n)}</b><div class="lbl os">${Math.round(r.h)} ч</div>${r.bon?`<div class="lbl">бонус ${f(r.bon)}</div>`:''}${odd(c.st[r.n])}</td><td class="n hs">${Math.round(r.h)}</td><td class="n">${f(r.sum)}</td><td class="n">${r.adv+r.paid?f(r.adv+r.paid):'—'}</td><td class="n"><b class="${r.end<0?'neg':''}">${f(r.end)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="lbl">В этом месяце смен нет</td></tr>'}
+  ${R.length>1?`<tr><td><b>Итого</b><div class="lbl os">${Math.round(t('h'))} ч</div></td><td class="n hs">${Math.round(t('h'))}</td><td class="n">${f(t('sum'))}</td><td class="n">${t('adv')+t('paid')?f(t('adv')+t('paid')):'—'}</td><td class="n"><b>${f(t('end'))}</b></td></tr>`:''}</tbody></table>`}
 function view(){
  const c=calc(),M=c.ad.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
  const max=Math.max(c.rev,1),w=v=>Math.max(0,v)/max*100;
@@ -199,16 +215,17 @@ function view(){
  const biggest=cats[0],most=[...OUT.filter(x=>x[0]!=='Расходы'),...cats].sort((a,b)=>b[1]-a[1])[0],pct=x=>c.rev?`, ${Math.round(x/c.rev*100)}% выручки`:'';
  const tip=c.net<0?`Месяц в убытке. Больше всего ушло на статью «${most?esc(most[0]):'—'}»: ${so(most?most[1]:0)}${pct(most?most[1]:0)}.`:biggest&&biggest[1]>c.rev*.1?`Самый большой расход: ${esc(biggest[0])}${pct(biggest[1])}. Проверьте эту статью.`:`Бонус за продажи: ${(c.bon/Math.max(c.rev,1)*100).toFixed(1).replace('.',',')}% выручки; чем больше продаётся снеков, тем выше прибыль.`;
  const report=[`${M.toUpperCase()} · ${shop().toUpperCase()}`,'',`Выручка: ${so(c.rev)}, чеков: ${c.n}`,`Себестоимость: ${minus(c.cogs)}`,`Валовая прибыль: ${so(c.gross)}`,...OUT.flatMap(([n,v])=>[`${n}: ${minus(v)}`,...(n==='Расходы'?cats.map(([k,v])=>`  ${k}: ${so(v)}`):[])]),...(c.buy?[`Закупка товара: ${so(c.buy)} (уже в себестоимости)`]:[]),'',`ЧИСТАЯ ПРИБЫЛЬ: ${so(c.net)}`].join('\n');
- $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a><a class="cd mark" href="index.html">Nero <b>Владелец</b></a><span class="lbl">${esc(shop())}</span><span class="sp"></span>
+ $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a><a class="cd mark" href="index.html">Nero <b>Владелец</b></a>${shopTag()}<span class="sp"></span>
   <div class="seg">${[[0,'Этот месяц'],[1,'Прошлый месяц']].map(([k,n])=>`<button class="${mo===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div></header>
  ${c.demo?'<span class="demo">Пример: это не ваши цифры</span>':''}
  ${SRC==='cloud'?`<p class="note" style="margin:0 0 12px">Данные кассы на ${new Date(SAT).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${cErr?' · <span style="color:var(--out)">'+esc(cErr)+'</span>':''} · <button class="chip" id="rf">Обновить</button> <button class="chip" id="so" style="margin-left:4px">Выйти</button></p>`
   :window.NC&&NC.place?`<p class="note" style="margin:0 0 12px">${cErr?'<span style="color:var(--out)">'+esc(cErr)+'</span>':'Загружаем данные кассы…'} <button class="chip" id="rf">Обновить</button> <button class="chip" id="so" style="margin-left:4px">Выйти</button></p>`
   :`<section class="card" style="margin-bottom:16px"><b>Войдите, чтобы увидеть свою точку</b><p class="lbl" style="margin:4px 0 10px">Почта и пароль заведения, те же, что на кассе в «Облаке». Один раз на этом устройстве.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="le" type="email" placeholder="почта" autocomplete="username" style="flex:1 1 200px"><input class="inp" id="lp" type="password" placeholder="пароль" autocomplete="current-password" style="flex:1 1 160px"><button class="btn" id="lgo" style="margin:0">Войти</button></div><p class="note" id="lerr" style="color:var(--out)"></p></section>`}
+ ${many()&&SH.L?'<section class="card" style="margin-bottom:16px"><div id="shs"></div></section>':''}
  <div class="hero"><section class="card"><div class="lbl">Чистая прибыль: ${esc(M)}</div><div class="cd big ${c.net<0?'neg':'pos'}">${mln(c.net)}</div><div class="lbl">сум${c.rev?` · ${String(Math.round(c.net/c.rev*100)).replace('-','−')}% выручки`:''}</div>
    ${!c.demo&&c.rev&&c.cov<.95?`<p class="note" style="color:var(--out)">${c.cov<.01?'Себестоимость ещё не посчитана, поэтому прибыль показана больше настоящей.':`Себестоимость известна для ${Math.round(c.cov*100)}% выручки: настоящая прибыль меньше.`} В Офисе проверьте цены ингредиентов и нажмите «Отправить в кассы».</p>`:''}
-   <p class="note">Себестоимость считает офис по техкартам; расходы из кассы записывает сотрудник на смене, аренду и другое записываете вы: ниже, в «Расходах».</p>${SRC?`<button class="btn2" data-rp="mon" style="margin-top:14px">${RPV.mon[0]}</button>`:''}</section>
+   <p class="note">Себестоимость считает офис по техкартам; расходы из кассы записывает сотрудник на смене, аренду и другое записываете вы: ниже, в «Расходах».</p>${SRC?`<button class="btn2" data-rp="mon" style="margin:14px 8px 0 0">${RPV.mon[0]}</button><button class="btn2" data-rp="bal" data-rt="bal" style="margin-top:14px">${RPV.bal[0]}</button>`:''}</section>
   <section class="card casc">${casc}</section></div>
  <div class="two"><section><h2 class="cd">Сотрудники</h2>${staffTable(c)}${SRC?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn2" data-rp="pay">${RPV.pay[0]}</button><button class="btn2" data-rp="plan">${RPV.plan[0]}</button></div>`:''}</section>
   <section><h2 class="cd">Расходы</h2>${cats.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span class="v">${so(v)}</span><span class="bar"><i style="width:${v/cmax*100}%"></i></span></div>`).join('')||'<p class="lbl">В этом месяце расходов нет.</p>'}${c.paid?`<p class="note">Выплачено зарплаты из кассы: ${so(c.paid)}. Она уже входит в строку «Зарплаты».</p>`:''}${c.buy?`<p class="note">Закупка товара: ${so(c.buy)}. Второй раз не вычитается: этот товар уже посчитан в строке «Себестоимость». Какая статья «Товар», отмечают в правилах кассы.</p>`:''}${ownView(c)}</section></div>
@@ -224,6 +241,7 @@ function view(){
  <p class="note">Смены, Z-отчёты и тревоги кассы приходят в Telegram, подключение ниже.</p>
  <div id="tgv"></div>`;
  $('#app').dataset.rep=report;
+ {const el=$('#shs');if(el){NSHP.look();NREP.kit.box(el).innerHTML=NSHP.strip(SH.L,NC.place.branch_id)}}
  NPEAK.mount($('#pkv'),peakSales,SRC==='cloud'?{state:PKS}:{state:PKS,catOf:pid=>PCAT[pid]||''});
  NTG.mount($('#tgv'));
 }
@@ -235,29 +253,34 @@ async function staffPage(el,k){const cl=SRC==='cloud',C=NPLAN.cloud;el.innerHTML
  const can=cl&&!!S.plan;el.innerHTML=`<p class="lbl" style="margin:0 0 12px">${cl?'Данные кассы на '+new Date(SAT).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Касса в этом браузере: только просмотр'}${cl&&!can?'. Чтобы менять отсюда, обновите Nero на главной кассе':''}<span></span></p><div></div>`;
  const say=(t,bad)=>{const e=el.querySelector('p span');if(e){e.textContent=' · '+t;e.className=bad?'neg':'pos'}};C.on=()=>HUI&&HUI.refresh();C.say=say;
  const o={data:staffData,state:HST[k],toast:say,xls:NREP.xls};
- HUI=k==='plan'?NPLAN.sched(el.lastElementChild,{...o,edit:can,money:true,changed:()=>C.push()})
+ HUI=k==='plan'?NPLAN.sched(el.lastElementChild,{...o,edit:can,money:true,lock:k=>NCLS.shut(S.prd,k)&&NCLS.msg(S.prd,'График этих дней уже не меняют'),changed:()=>C.push()})
   :NPLAN.wages(el.lastElementChild,{...o,kinds:['adv','pay','acc','ded','bal'],src:[['safe','Из сейфа'],['card','На карту']],...(can?{give:(x,done)=>{[].concat(x).forEach(op=>NPLAN.queue.add({...op,by:'Владелец'}));done();say('Записано, касса получит сама')}}:{})})}
 /* Sales report, receipts and journal (report.js) open instead of the page, in an element of their own: the page behind goes on renewing itself. */
-const RPV={plan:['График смен','График',el=>staffPage(el,'plan'),1],pay:['Зарплата и авансы','Зарплата',el=>staffPage(el,'pay'),1],rep:['Отчёт о продажах','Продажи',(el,o)=>NREP.mount(el,o)],checks:['Чеки','Чеки',(el,o)=>NREP.checks(el,o)],log:['Журнал действий','Журнал',(el,o)=>NREP.journal(el,o)],stk:['Склад: движение и цены','Склад',(el,o)=>NSTK.mount(el,o)],lbl:['Сроки хранения','Сроки',(el,o)=>NREP.labels(el,{...o,now:()=>S.lab?{at:0,L:S.lab}:null})],
- mon:['Деньги подробно','Деньги',(el,o)=>{MUI=NMON.mount(el,{...o,by:'Владелец',cats:()=>[...new Set([...RL.exps.filter(x=>!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])],...(SRC==='cloud'?{add:x=>{NMON.queue.add(x);MN.t=0},wait:L=>NMON.queue.left(L)}:{})})},2]},RPS={rep:{},checks:{},log:{},stk:{},lbl:{},mon:{}};let repY=0,MUI=null;
+const RPV={plan:['График смен','График',el=>staffPage(el,'plan'),1],pay:['Зарплата и авансы','Зарплата',el=>staffPage(el,'pay'),1],rep:['Отчёт о продажах','Продажи',(el,o)=>NREP.mount(el,o)],fc:['Прогноз и закупка','Прогноз',(el,o)=>NFOR.mount(el,{...o,by:'Владелец',edit:SRC==='cloud',plan:async()=>{if(SRC==='cloud')await NPLAN.cloud.take();return staffData()},...(SRC==='cloud'?{}:{load:(a,b,k)=>k==='st'?NSTK.load(a,b):NREP.load(a,b)})})],checks:['Чеки','Чеки',(el,o)=>NREP.checks(el,o)],log:['Журнал действий','Журнал',(el,o)=>NREP.journal(el,o)],stk:['Склад: движение и цены','Склад',(el,o)=>NSTK.mount(el,o)],lbl:['Сроки хранения','Сроки',(el,o)=>NREP.labels(el,{...o,now:()=>S.lab?{at:0,L:S.lab}:null})],
+ mon:['Деньги подробно','Деньги',(el,o)=>{MUI=NMON.mount(el,{...o,by:'Владелец',shut:()=>S.prd&&S.prd.d,cats:()=>[...new Set([...RL.exps.filter(x=>!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])],...(SRC==='cloud'?{add:x=>{NMON.queue.add(x);MN.t=0},wait:L=>NMON.queue.left(L)}:{})})},2],
+ bal:['Баланс и долги','Баланс',(el,o)=>NBAL.mount(el,{...o,by:'Владелец',edit:SRC==='cloud',shut:()=>S.prd&&S.prd.d,wallet:async()=>{if(SRC==='cloud')await NPLAN.cloud.take();return{pay:staffData()}},...(SRC==='cloud'?{money:x=>{NMON.queue.add(x);MN.t=0},waiting:L=>NMON.queue.left(L)}:{load:(a,b,k)=>(k==='st'?NSTK:NMON).load(a,b)}),
+  go:p=>{if(p==='Кассовая книга')RPS.mon.tab='book';if(p==='Пересчёты')RPS.stk.tab='cnt';if(p==='Закупочные цены')RPS.stk.tab='buy';repOpen({'Кассовая книга':'mon','Пересчёты':'stk','Закупочные цены':'stk','Зарплата':'pay'}[p])}}),2]},RPS={rep:{},fc:{},checks:{},log:{},stk:{},lbl:{},mon:{},bal:{}};let repY=0,MUI=null;
 function repOpen(k){const r=$('#repv');HUI=MUI=null;if(!k){mnGet();view();r.hidden=true;r.innerHTML='';$('#app').hidden=false;scrollTo(0,repY);return}
- const G=Object.entries(RPV).filter(([,x])=>x[3]===RPV[k][3]);if(r.hidden)repY=scrollY;$('#app').hidden=true;r.hidden=false;r.innerHTML=`<header><button class="home" data-rp="">← Назад</button><span class="cd mark">Nero <b>Владелец</b></span><span class="lbl">${esc(shop())}</span><span class="sp"></span>
+ const G=Object.entries(RPV).filter(([,x])=>x[3]===RPV[k][3]);if(r.hidden)repY=scrollY;$('#app').hidden=true;r.hidden=false;r.innerHTML=`<header><button class="home" data-rp="">← Назад</button><span class="cd mark">Nero <b>Владелец</b></span>${shopTag()}<span class="sp"></span>
   ${G.length>1?`<div class="seg">${G.map(([n,x])=>`<button class="${n===k?'on':''}" data-rp="${n}" aria-pressed="${n===k}">${x[1]}</button>`).join('')}</div>`:''}</header><div></div>`;
  scrollTo(0,0);RPV[k][2](r.lastElementChild,{state:RPS[k],cut:()=>RL.cut})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b)repOpen(b.dataset.rp)});
+document.addEventListener('click',async e=>{const p=e.target.closest('[data-plc]'),s=e.target.closest('#shs [data-shop]');if(p?await NC.pick():s&&s.dataset.shop!==NC.place.branch_id&&await NC.goTo(s.dataset.shop))location.reload()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rt)RPS[b.dataset.rp].tab=b.dataset.rt;repOpen(b.dataset.rp)});
 /* The owner's own expenses: form and the list of everything spent this month. */
 const ACC=[['','Свои деньги'],['b','Банк'],['s','Сейф']],accN=e=>({b:' · из банка',s:' · из сейфа',p:' · под отчётом'}[e.acc]||'');
 const expOff=(e,L)=>e.rev||L.some(r=>r.rev===e.ts&&r.amount===-e.amount);
 function ownView(c){if(!SRC)return '';const L=c.exp.slice().sort((a,b)=>b.ts-a.ts),cs=[...new Set([...RL.exps.filter(x=>!x.kasa&&!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])],iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  if(!cs.includes(OE.cat))OE.cat=cs[0];
- return `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${OE.on?'':'<button class="btn" id="oeN" style="margin:0">+ Расход не из кассы</button>'}${L.length?`<button class="chip" id="oeL" style="padding:8px 14px">${OE.all?'Скрыть список':'Все расходы · '+L.length}</button>`:''}</div>
+ /* Debts with a date (balance.js): a week before it they stand here. */
+ const due=SRC==='cloud'?NBAL.due(NBAL.cloud.doc,7):[],duV=due.length?`<div class="card" style="margin-top:12px"><b>Скоро платить</b>${due.slice(0,5).map(x=>`<div class="row"><span>${esc(x.n)}<div class="lbl"${x.u<iso(Date.now())?' style="color:var(--out)"':''}>${x.u<iso(Date.now())?'срок был':'до'} ${x.u.slice(8)}.${x.u.slice(5,7)}</div></span><span class="v">${x.c?NFX.fmt(NBAL.rest(x),x.c):so(NBAL.rest(x))}</span></div>`).join('')}<button class="btn2" data-rp="bal" data-rt="debt" style="margin-top:10px">Все долги</button></div>`:'';
+ return duV+`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${OE.on?'':'<button class="btn" id="oeN" style="margin:0">+ Расход не из кассы</button>'}${L.length?`<button class="chip" id="oeL" style="padding:8px 14px">${OE.all?'Скрыть список':'Все расходы · '+L.length}</button>`:''}</div>
  ${OE.on?`<div class="card" id="oef" style="margin-top:10px"><b>Расход не из кассы</b><p class="note" style="margin:4px 0 10px">Аренда, свет, налоги: всё, что платят не из кассы. На деньги в кассе это не влияет, только на прибыль.</p>
   <div style="display:flex;gap:6px;flex-wrap:wrap">${cs.map(n=>`<button class="chip${n===OE.cat?' ok':''}" data-oc="${esc(n)}" style="padding:8px 14px">${esc(n)}</button>`).join('')}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="inp" id="oeA" inputmode="numeric" placeholder="сумма, сум" aria-label="Сумма" value="${esc(OE.amt)}" style="flex:1 1 150px"><input class="inp" id="oeD" type="date" aria-label="Дата" value="${OE.d||iso(Math.min(Date.now(),c.b-1))}" max="${iso(Date.now())}" style="flex:1 1 150px"></div>
   ${MN.docs.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="lbl">Чем заплатили:</span>${ACC.map(([k,n])=>`<button class="chip${OE.acc===k?' ok':''}" data-oa="${k}" aria-pressed="${OE.acc===k}" style="padding:8px 14px">${n}</button>`).join('')}</div>`:''}
   <input class="inp" id="oeT" placeholder="заметка" aria-label="Заметка" value="${esc(OE.note)}" style="margin-top:8px"><p class="note" id="oeE" style="color:var(--out)"></p>
   <div style="display:flex;gap:8px"><button class="btn" id="oeS" style="margin:0">Сохранить</button><button class="chip" id="oeX" style="padding:8px 14px">Отмена</button></div></div>`:''}
- ${OE.all?L.map(e=>`<div class="row"><span>${expOff(e,L)?'<s>':''}${esc(e.cat)}${e.note?' · '+esc(e.note):''}${expOff(e,L)?'</s>':''}<div class="lbl">${new Date(e.ts).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})} · ${esc(e.by||'')}${accN(e)}${OWN.includes(e)?' · отправляется на кассу':''}</div></span><span class="v">${so(e.amount)}${e.own&&!expOff(e,L)?`<br><button class="chip" data-of="${e.ts}|${e.amount}">${OE.sure===e.ts?'Точно отменить?':'Отменить'}</button>`:''}</span></div>`).join(''):''}`}
+ ${OE.all?L.map(e=>`<div class="row"><span>${expOff(e,L)?'<s>':''}${esc(e.cat)}${e.note?' · '+esc(e.note):''}${expOff(e,L)?'</s>':''}<div class="lbl">${new Date(e.ts).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})} · ${esc(e.by||'')}${accN(e)}${OWN.includes(e)?' · отправляется на кассу':''}</div></span><span class="v">${so(e.amount)}${e.own&&!expOff(e,L)&&!NCLS.shut(S.prd,NR.bdayKey(e.ts,RL.cut))?`<br><button class="chip" data-of="${e.ts}|${e.amount}">${OE.sure===e.ts?'Точно отменить?':'Отменить'}</button>`:''}</span></div>`).join(''):''}`}
 function ownAdd(e){if(SRC==='local'){const T=local();if(!T)return;T.expenses=T.expenses||[];T.expenses.push(e);localStorage.setItem('cfl-pos',JSON.stringify(T));S.expenses.push(e);return}
  MN.t=0;NC.queue('expense_own',e,Date.now(),'o'+e.ts+(e.rev?'r':''));OWN.push(e);try{localStorage.setItem('nero-own-exp',JSON.stringify(OWN))}catch(x){}}
 /* Control (best of three): cash shifts with book vs counted (Poster), manager acceptance (iiko), shifts left open and suspicious actions (COYOTE). */
@@ -275,17 +298,17 @@ function ctrlView(c){const dif=x=>x.counted==null?null:x.counted-(x.should+(x.fi
 $('#app').addEventListener('input',e=>{const t=e.target;if(t.id==='oeA'){t.value=t.value.replace(/\D/g,'');OE.amt=t.value}if(t.id==='oeD')OE.d=t.value;if(t.id==='oeT')OE.note=t.value});
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='oeN'||b.id==='oeX'){OE.on=b.id==='oeN';OE.amt=OE.note=OE.d='';return view()}if(b.id==='oeL'){OE.all=!OE.all;return view()}if(b.dataset.oc){OE.cat=b.dataset.oc;return view()}if(b.dataset.oa!==undefined){OE.acc=b.dataset.oa;return view()}
- if(b.id==='oeS'){const A=+OE.amt,d=$('#oeD').value,n=Date.now(),t=d?new Date(d+'T12:00:00').getTime():n;if(!A)return void($('#oeE').textContent='Введите сумму');if(!t||t>n+43200000)return void($('#oeE').textContent='Проверьте дату');
+ if(b.id==='oeS'){const A=+OE.amt,d=$('#oeD').value,n=Date.now(),t=d?new Date(d+'T12:00:00').getTime():n;if(!A)return void($('#oeE').textContent='Введите сумму');if(!t||t>n+43200000)return void($('#oeE').textContent='Проверьте дату');if(NCLS.shut(S.prd,NR.bdayKey(t,RL.cut)))return void($('#oeE').textContent=NCLS.msg(S.prd,'Выберите дату позже'));
   /* noon of the chosen day + the current milliseconds: two equal bills on one day stay two records */
   ownAdd({ts:Math.min(n,t+n%3600000),by:'Владелец',shift:null,own:1,cat:OE.cat,note:OE.note.trim(),amount:A,from:'owner',...(OE.acc&&MN.docs.length?{acc:OE.acc}:{})});OE.on=false;OE.amt=OE.note=OE.d='';OE.all=true;return view()}
  if(b.dataset.of){const [ts,am]=b.dataset.of.split('|').map(Number);if(OE.sure!==ts){OE.sure=ts;return view()}const x=S.expenses.concat(OWN).find(z=>z.ts===ts&&z.amount===am);if(x)ownAdd({ts:ts+1,by:'Владелец',shift:null,own:1,cat:x.cat,note:'отмена: '+(x.note||so(x.amount)),amount:-x.amount,from:'owner',rev:ts,...(x.acc?{acc:x.acc}:{}),...(x.id?{id:x.id}:{})});OE.sure=0;return view()}
  if(b.dataset.m){mo=+b.dataset.m;view()}
- if(b.id==='rf'){pull();mnGet(true)}
+ if(b.id==='rf'){pull();mnGet(true);shGet(true)}
  if(b.id==='so'){(async()=>{await NC.signOut();SRC='';norm(null);location.reload()})();return}
  if(b.id==='lgo'){const em=$('#le').value,pw=$('#lp').value;if(!em||!pw){$('#lerr').textContent='Введите почту и пароль';return}b.disabled=true;
-  NC.signIn(em,pw).then(()=>{view();return pull()}).catch(x=>{b.disabled=false;$('#lerr').textContent=x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message});return}
+  NC.signIn(em,pw).then(()=>{view();shGet(true);return pull()}).catch(x=>{b.disabled=false;$('#lerr').textContent=x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message});return}
  if(b.id==='cp'){const t=$('#app').dataset.rep;navigator.clipboard?.writeText(t).then(()=>{b.textContent='Скопировано'},()=>{b.textContent='Не удалось скопировать'})}});
-view();pull();mnGet();setInterval(()=>{if(document.hidden)return;pull();mnGet();if(HUI&&SRC==='cloud')NPLAN.cloud.take();if(MUI&&SRC==='cloud'&&!RPS.mon.form&&NMON.queue.all().length)MUI.reload()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+view();pull();mnGet();shGet();setInterval(()=>{if(document.hidden)return;pull();mnGet();shGet();if(HUI&&SRC==='cloud')NPLAN.cloud.take();if(MUI&&SRC==='cloud'&&!RPS.mon.form&&NMON.queue.all().length)MUI.reload()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 if(SRC==='local'&&window.NST){const T=local();NST.hydrate(T,62).then(()=>{if(SRC==='local'){norm(T);if(!has(0)&&has(1))mo=1;view();mnGet(true)}})}
 }
 </script>

@@ -78,7 +78,7 @@ window.NPLAN=(()=>{
  function rules(hr){const R={late:[],early:[],miss:null};((hr&&hr.ded)||[]).forEach(x=>{const n=String(x.n).toLowerCase(),r={m:+(n.match(/(\d+)\s*мин/)||[])[1]||(/^ранний/.test(n)?15:5),s:+x.s||0,n:x.n,at:x.at||''};
    if(/^опоздани/.test(n))R.late.push(r);else if(/^ранний уход/.test(n))R.early.push(r);else if(/^(пропуск смены|прогул)/.test(n)&&!R.miss)R.miss=r});['late','early'].forEach(k=>R[k].sort((a,b)=>b.m-a.m));return R}
  /* What should stand in the list now: {a: first day looked at, list}. A missed shift counts only if somebody else worked at that time: a closed shop is nobody's fault. */
- function fines(D){const p=D.plan,F=p.fine;if(!F.on||!F.since)return null;const today=key(D.now),a=[plus(today,-40),F.since].sort()[1],Q=rules(D.hr),list=[];if(a>today)return{a,list};
+ function fines(D){const p=D.plan,F=p.fine;if(!F.on||!F.since)return null;const today=key(D.now),a=[plus(today,-40),F.since,D.shut?plus(D.shut,1):''].sort()[2]/* never in a closed month (close.js) */,Q=rules(D.hr),list=[];if(a>today)return{a,list};
   D.staff.forEach(u=>Object.entries(track(p,u.n,D.work,a,today,D.now,D.cut)).forEach(([k,r])=>{if(!r.s)return;const add=(id,x,note)=>{if(x&&x.s>0)list.push({n:u.n,au:k+':'+id,t:x.n,s:x.s,d:noon(k).getTime(),note,old:k<x.at})};
    if(r.st==='miss'){if(D.work.some(w=>w.n!==u.n&&there(w)&&w.in<r.s.b&&(w.out||D.now)>r.s.a))add('miss',Q.miss,`смена ${hours(r.v)}, прихода нет`);return}
    if(!r.hits.length)return;add('late',Q.late.find(x=>r.late>x.m),`смена с ${hm(r.s.a)}, приход в ${hm(r.hits[0].a)}: +${mins(r.late)}`);
@@ -98,7 +98,7 @@ window.NPLAN=(()=>{
   if(S.days)S.days.forEach(d=>add(d.d,d.rev,d.bon));
   /* Two months of sales are added up again after ten seconds at the earliest: every press in the plan draws it anew. */
   else if(!kept){L.forEach(s=>add(s.ts,s.total,s.bonus?{...s.team,[s.by]:((s.team||{})[s.by]||0)+s.bonus}:s.team));memo={L,sig,days,t:Date.now()}}
-  return{plan:plan||norm(S.plan),staff:(S.staff||[]).map(u=>({...u,role:NPAY.roleKey(u.rk||u.role)})),work:S.work||[],hr:{att:[],...(S.hr||{}),ops:(S.hr&&S.hr.ops)||[]},pay:NPAY.norm(S.pay),days,cut,since:S.v===2?mon(NR.bdayKey(Date.now(),cut).slice(0,7),-1)+'-01':'',now:Date.now()}}
+  return{plan:plan||norm(S.plan),staff:(S.staff||[]).map(u=>({...u,role:NPAY.roleKey(u.rk||u.role)})),work:S.work||[],hr:{att:[],...(S.hr||{}),ops:(S.hr&&S.hr.ops)||[]},pay:NPAY.norm(S.pay),days,cut,since:S.v===2?mon(NR.bdayKey(Date.now(),cut).slice(0,7),-1)+'-01':'',now:Date.now(),shut:S.prd&&S.prd.d||''}}
  const who=(D,n)=>D.staff.find(u=>u.n===n)||{n,role:'barista',gone:1};
  /* The day and the month that are running: at 01:30 on the 1st it is still the old month. */
  const dayOf=D=>NR.bdayKey(D.now,D.cut),curM=D=>dayOf(D).slice(0,7);
@@ -113,14 +113,14 @@ window.NPLAN=(()=>{
  const coef=(D,k)=>{const a=k&&(D.hr.att||[]).find(x=>x.k===k);return a?+a.c:1};
  /* What the plan of a day costs. */
  function planDay(D,k){let h=0,sum=0,n=0;D.staff.forEach(u=>{const s=shift(k,val(D.plan,u.n,k)),pos=NPAY.posOf(D.pay,u.role);if(s){n++;h+=s.h;sum+=s.h*NPAY.rateOf(D.pay,u)*coef(D,s.k)+pos.sh}sum+=pos.mo/len(k.slice(0,7))});return{h,sum,n}}
- /* Expected revenue: the last four same weekdays that are over. */
- function expect(D,k){const today=dayOf(D),L=[];for(let d=plus(k,-7),i=0;i<16&&L.length<4;i++,d=plus(d,-7)){const x=d<today&&D.days.get(d);if(x&&x.rev>0)L.push(x.rev)}return L.length?L.reduce((a,v)=>a+v,0)/L.length:0}
+ /* Expected revenue: the sales forecast (forecast.js) where the page has it, else the last four same weekdays that are over. */
+ function expect(D,k){const today=dayOf(D),L=[],f=window.NFOR?NFOR.expect(D.days,today,k):null;if(f!=null)return f;for(let d=plus(k,-7),i=0;i<16&&L.length<4;i++,d=plus(d,-7)){const x=d<today&&D.days.get(d);if(x&&x.rev>0)L.push(x.rev)}return L.length?L.reduce((a,v)=>a+v,0)/L.length:0}
 
  const ROW=['open','h','days','pay','fix','bon','acc','ded','adv','paid','end'];
  /* The payroll of a month ('2026-12'), one row per person: owed before + earned − given = to pay.
-    keep: the closed months of the kasa; a month whose sales are not in its memory any more is shown as it was closed. */
+    keep: the closed months of the kasa; a month whose sales are not in its memory any more is shown as it was closed, and so is one that the Office has closed. */
  function month(D,m){const K=ym(m+'-01'),cur=curM(D),old=(D.hr.mon||{})[K];
-  if(old&&m<mon(cur,-1))return{m,shut:true,rows:Object.entries(old).map(([n,v])=>{const r={n,u:who(D,n)};ROW.forEach((f,i)=>r[f]=+v[i]||0);r.sum=r.pay+r.fix+r.bon+r.acc-r.ded;return r})};
+  if(old&&(m<mon(cur,-1)||m<=(D.shut||'').slice(0,7)))return{m,shut:true,rows:Object.entries(old).map(([n,v])=>{const r={n,u:who(D,n)};ROW.forEach((f,i)=>r[f]=+v[i]||0);r.sum=r.pay+r.fix+r.bon+r.acc-r.ded;return r})};
   const t0=at(m+'-01',p2(D.cut)+':00'),t1=at(mon(m,1)+'-01',p2(D.cut)+':00'),prev=(D.hr.mon||{})[ym(mon(m,-1)+'-01')]||{},N=new Map(),row=n=>N.get(n)||N.set(n,{n,u:who(D,n),W:[],open:0,h:0,days:0,pay:0,fix:0,bon:0,acc:0,ded:0,adv:0,paid:0}).get(n);
   D.staff.forEach(u=>row(u.n));Object.entries(prev).forEach(([n,v])=>{if(Math.round(v.at(-1)))row(n).open=+v.at(-1)});D.work.forEach(w=>{if(w.in>=t0&&w.in<t1)row(w.n).W.push(w)});
   D.days.forEach((x,k)=>{if(k.slice(0,7)===m)Object.entries(x.bon).forEach(([n,v])=>row(n).bon+=v)});
@@ -128,7 +128,7 @@ window.NPLAN=(()=>{
   const rows=[...N.values()].map(r=>{const w=NPAY.wage(D.pay,r.u,r.W,D.now);Object.assign(r,{h:w.h,days:w.days,pay:w.total,fix:r.W.length?NPAY.monthFix(D.pay,r.u):0,bon:Math.round(r.bon)});r.sum=r.pay+r.fix+r.bon+r.acc-r.ded;r.end=Math.round(r.open+r.sum-r.adv-r.paid);return r})
    .filter(r=>!r.u.gone||r.W.length||ROW.some(f=>r[f]));return{m,rows,part:m<mon(cur,-1)}}
  /* The month that has just ended becomes the opening balance of this one. Called by the main kasa now and then: late corrections of last month still count. */
- function close(D){const m=mon(curM(D),-1),M=D.hr.mon=D.hr.mon||{},K=ym(m+'-01'),v={};month(D,m).rows.forEach(r=>{const a=ROW.map(f=>Math.round((+r[f]||0)*100)/100);if(a.some(Boolean))v[r.n]=a});
+ function close(D){const m=mon(curM(D),-1),M=D.hr.mon=D.hr.mon||{},K=ym(m+'-01'),v={};if(M[K]&&m<=(D.shut||'').slice(0,7))return false;month(D,m).rows.forEach(r=>{const a=ROW.map(f=>Math.round((+r[f]||0)*100)/100);if(a.some(Boolean))v[r.n]=a});
   let ch=JSON.stringify(M[K]||{})!==JSON.stringify(v);if(ch){if(Object.keys(v).length)M[K]=v;else delete M[K]}
   /* Two years are kept. */
   const k0=ym(mon(m,-24)+'-01'),t0=at(mon(m,-24)+'-01','00:00');Object.keys(M).forEach(k=>{if(k<k0)delete M[k]});if(D.hr.ops.some(o=>o.d<t0)){D.hr.ops=D.hr.ops.filter(o=>o.d>=t0);ch=true}return ch}
@@ -185,7 +185,7 @@ window.NPLAN=(()=>{
 
  /* ---------- «График смен» ----------
     opt: data() → D (its plan is changed in place), edit = may plan, money = may see wages, plain = only the plan, not who came when, view 'w' | 'm', state (kept by the page), title,
-    changed(list of [name, day, was, is], or null when the settings changed), print(text) or nothing: paper, xls(name, table), toast(text). */
+    changed(list of [name, day, was, is], or null when the settings changed), lock(day), print(text) or nothing: paper, xls(name, table), toast(text). */
  function sched(root,opt){const el=box(root),st=Object.assign(opt.state||{},{view:opt.view||'w',day:'',brush:'',own:['09:00','18:00'],pick:null,fill:null,set:false,fact:false,...(opt.state||{})});
   const get=()=>opt.plain?{...opt.data(),work:[],since:'9999'}:opt.data();let D=get();const say=t=>opt.toast&&opt.toast(t),today=()=>dayOf(D);
   const range=()=>{const d=st.day||today(),a=st.view==='w'?monday(d):d.slice(0,8)+'01';return[a,st.view==='w'?plus(a,6):d.slice(0,8)+p2(len(d.slice(0,7)))]};
@@ -264,7 +264,8 @@ window.NPLAN=(()=>{
    const g=el.querySelector('.npl-g'),n=g&&g.querySelector('th.now'),w=st.view+a;if(g&&w!==seen){seen=w;g.scrollLeft=n&&g.scrollWidth>g.clientWidth+4?Math.max(0,n.offsetLeft-g.querySelector('.nm').offsetWidth-n.offsetWidth):0}}
   /* quiet: a field was left by pressing something else; drawing again would take the button away from under the finger. */
   const changed=(L,quiet)=>{if(L===null||L.length)opt.changed&&opt.changed(L);if(!quiet)draw()};
-  const set1=(n,k,v)=>{const was=val(D.plan,n,k);return put(D.plan,n,k,v)?[[n,k,was,v]]:[]};
+  /* opt.lock(day) → text when the day belongs to a closed month: the plan of it stays. */
+  const set1=(n,k,v)=>{const no=opt.lock&&opt.lock(k);if(no){say(no);return[]}const was=val(D.plan,n,k);return put(D.plan,n,k,v)?[[n,k,was,v]]:[]};
   const brush=()=>st.brush==='x'?'':AWAY[st.brush]?st.brush:st.brush==='own'?(isT(st.own[0])&&isT(st.own[1])&&st.own[0]!==st.own[1]?st.own.join('-'):null):cell(D.plan.tpl.find(t=>t.id===st.brush)||D.plan.tpl[0]);
   function text(a,b){const L=[`ГРАФИК СМЕН · ${dm(a)} – ${dm(b)}`,''];span(a,b).forEach(k=>{const R=people(k,k).map(n=>({n,v:val(D.plan,n,k)})).filter(x=>x.v);if(!R.length)return;L.push(`${WD[wd(k)]} ${dm(k)}`);R.sort((x,y)=>x.v<y.v?-1:1).forEach(x=>L.push(`  ${hours(x.v)}  ${x.n}`))});if(L.length===2)L.push('Смен нет');return L.join('\n')}
   function sheet(a,b){const K=span(a,b),L=people(a,b),C=codes();if(st.view==='w')return`<table><tr><th></th>${K.map(k=>`<th class="${wd(k)>4?'we':''}">${WD[wd(k)]} ${dm(k)}</th>`).join('')}</tr>${L.map(n=>`<tr><td><b>${esc(n)}</b></td>${K.map(k=>`<td class="${wd(k)>4?'we':''}">${hours(val(D.plan,n,k))}</td>`).join('')}</tr>`).join('')}</table>`;

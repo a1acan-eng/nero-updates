@@ -110,7 +110,9 @@ textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--l
 <script src="supply.js"></script>
 <script>window.NERO_DEVICE_KIND='office'</script>
 <script src="vendor/supabase.js"></script>
+<script src="clock.js"></script>
 <script src="cloud.js"></script>
+<script src="press.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -132,13 +134,13 @@ let syncing=false;
 async function sync(){const sheet=()=>$('#shade').classList.contains('on');if(!cloudOn()||syncing||sheet())return;syncing=true;let ch=false;const fresh=[];
  try{
   if(!C.clean){D=NS.load();D.orders=D.orders.filter(o=>o.cl||(o.hist||[]).length);C.clean=1;NS.save();ch=true}      // the two example orders
-  const ev=(kind,since,own)=>NC.db(sb=>{let q=sb.from('device_events').select('payload,received_at').eq('kind',kind).gt('received_at',since);if(!own)q=q.neq('device',NC.device);return q.order('received_at').limit(200)});
+  const ev=(kind,since,own)=>NC.db(sb=>{let q=sb.from('device_events').select('payload,received_at,branch_id').eq('kind',kind).gt('received_at',since);if(!own)q=q.neq('device',NC.device);return q.order('received_at').limit(200)});
   for(const [kind,f,own] of [['supply_order','ordAt',true],['supply_st','stAt',false]])for(let k=0;k<20;k++){const rows=await ev(kind,C[f]||new Date(Date.now()-60*86400000).toISOString(),own);if(sheet())return;
-   rows.forEach(r=>{const x=NS.merge(r.payload,kind==='supply_order');if(x)ch=true;if(x==='new'&&r.payload.status==='new'&&Date.now()-r.payload.ts<43200000)fresh.push(r.payload.id);C[f]=r.received_at});if(rows.length<200)break}
+   rows.forEach(r=>{const x=NS.merge(r.payload,kind==='supply_order');if(kind==='supply_order'&&r.branch_id){const o=NS.D.orders.find(o=>o.id===r.payload.id);if(o&&o.bid!==r.branch_id){o.bid=r.branch_id;NS.save()}}if(x)ch=true;if(x==='new'&&r.payload.status==='new'&&Date.now()-r.payload.ts<43200000)fresh.push(r.payload.id);C[f]=r.received_at});if(rows.length<200)break}
   D=NS.load();
-  /* Our new statuses → the shop. */
+  /* Our new statuses → the shop the order came from, whichever branch this page looks at. */
   const out=D.orders.filter(o=>o.cl&&o.cl!==o.status&&['collect','sent','cancel'].includes(o.status));
-  if(out.length&&NC.queueAll(out.map(o=>['supply_st',NS.pack(o),Date.now(),o.id+':'+o.status]))){out.forEach(o=>o.cl=o.status);NS.save()}
+  if(out.length&&NC.queueAll(out.map(o=>['supply_st',NS.pack(o),Date.now(),o.id+':'+o.status,o.bid]))){out.forEach(o=>o.cl=o.status);NS.save()}
   /* Goods and stock: take what another office computer changed, keep what was changed here since the last exchange, then send. */
   const r=await NC.getDoc('supply',C.at||undefined);if(r===undefined||sheet())return;D=NS.load();
   if(r&&r.data&&Array.isArray(r.data.items)){const B=C.base||{},mine=new Map(D.items.map(i=>[kn(i),i])),seed=NS.isSeed()&&!C.base;

@@ -49,16 +49,17 @@ window.NREP=(()=>{
   [...days].forEach(([k,L])=>put(at(docs,ym(k),()=>({...blank(ym(k)),cut,menu:menu||[]})),k,day(L,ctx)));return[...docs.values()]}
 
  /* ---------- Office, owner: reading ----------
-    Names and times of the documents are asked first (small); a document is fetched only when it changed. Finished months come from this browser's copy. */
+    Names and times of the documents are asked first (small); a document is fetched only when it changed. Finished months come from this browser's copy.
+    all: of every branch of this account, each document with the id of its branch (br). */
  const CACHE=new Map();
- async function load(a,b,pre='ps'){if(!window.NC||!NC.place)return local();
-  const L=await NC.docs(pre);if(L===undefined)throw new Error(NC.error||'Нет связи с облаком');
-  const own=1+(NC.place.branch_id||NC.place.tenant_id).length,all=L.filter(r=>new RegExp('^'+pre+'\\d{4}-').test(r.device)),need=all.filter(r=>{const m=r.device.slice(2,6);return m>=ym(a)&&m<=ym(b)}),miss=[];
+ async function load(a,b,pre='ps',all){if(!window.NC||!NC.place)return local();
+  const L=await NC.docs(all&&ym(a)===ym(b)?pre+ym(a)+'-':pre,null,all);if(L===undefined)throw new Error(NC.error||'Нет связи с облаком');
+  const own=1+(NC.place.branch_id||NC.place.tenant_id).length,has=L.filter(r=>new RegExp('^'+pre+'\\d{4}-').test(r.device)),need=has.filter(r=>{const m=r.device.slice(2,6);return m>=ym(a)&&m<=ym(b)}),miss=[];
   for(const r of need){let c=CACHE.get(r.device);if(!c&&window.NST){c=await NST.kvGet('rep:'+r.device).catch(()=>null);if(c)CACHE.set(r.device,c)}if(!c||c.at!==r.updated_at)miss.push(r.device)}
-  if(miss.length){const G=await NC.docs(pre,miss);if(!G)throw new Error(NC.error||'Нет связи с облаком');
+  if(miss.length){const G=await NC.docs(pre,miss,all);if(!G)throw new Error(NC.error||'Нет связи с облаком');
    for(const r of G){const c={at:r.updated_at,d:r.data};CACHE.set(r.device,c);if(window.NST)NST.kvSet('rep:'+r.device,c).catch(()=>{})}}
-  const docs=need.map(r=>({...CACHE.get(r.device)?.d,set:r.device.slice(7,-own)})).filter(d=>d.days);
-  return{docs,any:all.length>0,at:all.reduce((m,r)=>Math.max(m,Date.parse(r.updated_at)||0),0),first:all.map(r=>r.device.slice(2,6)).sort()[0]||''}}
+  const docs=need.map(r=>({...CACHE.get(r.device)?.d,set:r.device.slice(7,-own),...(all?{br:r.device.slice(1-own)}:{})})).filter(d=>d.days);
+  return{docs,any:has.length>0,at:has.reduce((m,r)=>Math.max(m,Date.parse(r.updated_at)||0),0),first:has.map(r=>r.device.slice(2,6)).sort()[0]||''}}
  /* No cloud: the kasa of this browser, added up here. */
  async function local(){let T=null,M=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null');M=JSON.parse(localStorage.getItem('nero-menu-cloud')||'null')}catch(e){}
   if(!T||!Array.isArray(T.sales))return{docs:[],any:false,at:0,first:''};if(window.NST)T=await NST.hydrate({...T},400,['sales']);
@@ -136,7 +137,7 @@ window.NREP=(()=>{
  const TABS=[['items','Товары'],['cats','Категории'],['opts','Добавки'],['days','По дням'],['who','Продавцы'],['pays','Оплаты'],['own','Свой отчёт'],['abc','ABC / XYZ'],['none','Не продаётся']];
  const BAD='var(--bad,var(--out,#ff5a4f))';
  /* Narrow places: a phone, or a page with a menu beside it. */
- const SMALL='.nrp input[type=search]{max-width:none}.nrp-l{min-width:21px;height:22px;border-radius:7px;font-size:12px;margin-right:2px}.nrp-row label{width:100%;justify-content:space-between}.nrp-row label select{flex:0 1 72%}.nrp-k>:nth-last-child(5):first-child{grid-column:1/-1}.nrp-long{display:none}.nrp .nw{display:none}.nrp-only{display:block}.nrp td,.nrp th{padding-left:8px!important;padding-right:8px!important}.nrp table{font-size:14px!important}.nrp-k{grid-template-columns:repeat(2,minmax(0,1fr))}.nrp-k b{font-size:18px}.nrp-pl,.nrp-ax{margin-left:46px}.nrp-own th:first-child,.nrp-own td:first-child{max-width:140px}.nrp-det>td>table td{padding:6px 0!important}';
+ const SMALL='.nrp input[type=search]{max-width:none}.nrp-l{min-width:21px;height:22px;border-radius:7px;font-size:12px;margin-right:2px}.nrp-row label{width:100%;justify-content:space-between}.nrp-row label select{flex:0 1 72%}.nrp-k>:nth-last-child(5):first-child,.nrp-k>:nth-last-child(3):first-child{grid-column:1/-1}.nrp-long{display:none}.nrp .nw{display:none}.nrp-only{display:block}.nrp td,.nrp th{padding-left:8px!important;padding-right:8px!important}.nrp table{font-size:14px!important}.nrp-k{grid-template-columns:repeat(2,minmax(0,1fr))}.nrp-pl,.nrp-ax{margin-left:46px}.nrp-own th:first-child,.nrp-own td:first-child{max-width:140px}.nrp-det>td>table td{padding:6px 0!important}';
  const css=`.nrp{font-variant-numeric:tabular-nums;container:nrp/inline-size}.nrp button{font:inherit;cursor:pointer}
 .nrp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.nrp-ab{display:inline-flex;align-items:center;gap:8px;min-width:0}.nrp-ab>span{color:var(--mute)}.nrp-ab input{min-width:0;flex:0 1 auto}
 .nrp-c{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-weight:600;font-size:14px;white-space:nowrap}
@@ -148,7 +149,7 @@ window.NREP=(()=>{
 .nrp-src{font-size:13px;color:var(--mute);margin:0 0 12px}.nrp-src button{border:0;background:none;color:var(--acc);font-weight:600;min-height:32px;padding:0 6px}
 .nrp-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px;margin:0 0 8px}.nrp-k+.nrp-note{margin:0 0 12px;max-width:none}
 .nrp-k div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.nrp-k small{display:block;color:var(--mute);font-size:13px}.nrp-k b{display:block;font-size:21px;letter-spacing:-.01em;margin-top:2px;white-space:nowrap}
+.nrp-k small{display:block;color:var(--mute);font-size:13px}.nrp-k>*{container-type:inline-size}.nrp-k b{display:block;font-size:clamp(14px,10.3cqi,21px);letter-spacing:-.01em;margin-top:2px;white-space:nowrap}
 .nrp-k span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
 .nrp-bar{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);margin:4px 0 14px}.nrp-bar>.nrp-c{flex:none;min-height:34px;padding:0 12px}
 .nrp-tabs{display:flex;gap:2px;overflow-x:auto;flex:1 1 auto;margin-bottom:-1px;scrollbar-width:none}
@@ -176,7 +177,9 @@ window.NREP=(()=>{
 .nrp-pl .g{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.nrp-pl .g em{position:absolute;right:100%;top:-9px;padding-right:8px;font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}
 .nrp-pl .av{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mute);pointer-events:none}
 .nrp-bs{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}.nrp-bs button{flex:1;height:100%;min-height:0;display:flex;align-items:flex-end;justify-content:center;border:0;background:none;padding:0}
-.nrp-bs i{display:block;width:100%;max-width:24px;background:var(--acc);border-radius:4px 4px 0 0;opacity:.85}.nrp-bs button:hover i,.nrp-bs button:focus-visible i{opacity:1}
+.nrp-bs i{display:block;width:100%;max-width:24px;background:var(--acc);border-radius:4px 4px 0 0;opacity:.85}.nrp-bs button:hover i,.nrp-bs button:focus-visible i{opacity:1}.nrp-bs i.f,.nrp-lg i.f{background:color-mix(in srgb,var(--acc) 20%,var(--card));box-shadow:inset 0 0 0 1.5px var(--acc)}
+.nrp-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:-6px 0 14px}.nrp-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--acc);margin-right:6px;vertical-align:-1px}
+.nrp-ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.nrp-ln path{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.nrp-ls{gap:0}.nrp-ls button{position:relative}.nrp-ls i{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;opacity:0;box-shadow:0 0 0 2px var(--card)}
 .nrp-ax{display:flex;gap:2px;margin-left:58px;font-size:12px;color:var(--mute);height:20px;align-items:end}.nrp-ax span{flex:1;text-align:center;white-space:nowrap;overflow:visible;width:0;display:flex;justify-content:center}
 .nrp-tip{position:absolute;z-index:4;pointer-events:none;background:var(--ink);color:var(--card);border-radius:10px;padding:7px 10px;font-size:12.5px;white-space:nowrap;transform:translate(-50%,-100%);display:none}.nrp-tip b{display:block;font-size:14px}
 .nrp-own th:first-child,.nrp-own td:first-child{position:sticky;left:0;background:var(--card);z-index:1;border-right:1px solid var(--line);max-width:260px}.nrp-own td.nr{padding:9px 8px}.nrp-own.nat td:first-child{white-space:nowrap}.nrp-own .z{color:var(--mute);opacity:.6}
@@ -184,7 +187,7 @@ window.NREP=(()=>{
 .nrp-ck{cursor:pointer}.nrp-ck:hover td{background:color-mix(in srgb,var(--acc) 7%,var(--card))}.nrp-ck button:not(.nrp-c){border:0;background:none;color:inherit;padding:0;font-weight:700;text-align:left;min-height:0}.nrp-ck.on td{border-bottom-color:transparent}
 .nrp-ck .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nrp-det>td{padding:0 10px 14px}.nrp-det table{max-width:640px;font-size:14px}.nrp-det td td{padding:6px 0}.nrp-det td td.nr{padding-left:12px}.nrp-neg{color:${BAD}}
 @media(max-width:760px){${SMALL}}@container nrp (max-width:700px){${SMALL}}@container nrp (max-width:1030px){.nrp .nx{display:none}}
-@container nrp (min-width:860px) and (max-width:1040px){.nrp-k>*{padding:10px}.nrp-k b{font-size:17px}}
+@container nrp (min-width:860px) and (max-width:1040px){.nrp-k>*{padding:10px}}
 @container nrp (max-width:859px){.nrp .ny,.nrp-log .nw,.nrp-sh>:first-child{display:none}.nrp-log .nrp-only{display:block}.nrp-sh{grid-template-columns:46px}}
 @container nrp (min-width:701px) and (max-width:859px){.nrp-k:has(>:nth-child(5)){grid-template-columns:repeat(6,1fr)}.nrp-k:has(>:nth-child(5))>*{grid-column:span 2}.nrp-k:has(>:nth-child(5))>:nth-child(n+4){grid-column:span 3}}`;
  /* Every page gets an element of its own, so nothing of the page before it stays behind. */
@@ -241,6 +244,21 @@ window.NREP=(()=>{
 
  /* A round number just above the highest bar, in three or four steps. */
  function scale(max){const p=Math.pow(10,Math.floor(Math.log10(max||1))),s=[.25,.5,1,2,2.5].map(x=>x*p).find(x=>max/x<=4)||p*2.5;return{top:Math.ceil(max/s)*s,s}}
+ /* The same between two edges that are not zero: for a rate. */
+ const scale2=(a,b)=>{const s=scale(Math.max(b-a,b*.004)).s,lo=Math.floor(a/s)*s;return{lo,top:Math.max(Math.ceil(b/s)*s,lo+s),s}};
+ /* Columns over time. P: [{l: whole name (tooltip), s: name on the axis, v: height, t: the value in words, d: more words, c: 'f' = hollow, expected and not yet real}], o: {title, sub, top, step, fmt(v) → on the axis, line: a dashed line at this value, w: width in px, leg: [[class, name]]}.
+    tips(el) shows the words over a column that is pointed at or focused. */
+ function bars(P,o){const g=[],ev=Math.ceil(P.length/(o.w<560?5:10));for(let v=o.step;v<=o.top*1.0001;v+=o.step)g.push(v);
+  return`<div class="nrp-card nrp-ch"><h4>${o.title}${o.sub?` <span>${o.sub}</span>`:''}</h4>${o.leg?`<div class="nrp-lg">${o.leg.map(([c,n])=>`<span><i class="${c}"></i>${n}</span>`).join('')}</div>`:''}<div class="nrp-pl">${g.map(v=>`<div class="g" style="bottom:${v/o.top*100}%"><em>${o.fmt(v)}</em></div>`).join('')}
+    <div class="nrp-bs">${P.map((p,i)=>`<button data-b="${i}" data-t="${esc(p.t)}" data-l="${esc(`${p.l} · ${p.d}`)}" aria-label="${esc(`${p.l}: ${p.t}, ${p.d}`)}"><i class="${p.c||''}" style="height:${Math.max(p.v>0?1:0,Math.min(1,p.v/o.top)*100)}%"></i></button>`).join('')}</div>
+    ${o.line>0&&o.line<=o.top?`<div class="av" style="bottom:${o.line/o.top*100}%"></div>`:''}<div class="nrp-tip"></div></div><div class="nrp-ax">${P.map((p,i)=>`<span>${i%ev===0?p.s:''}</span>`).join('')}</div></div>`}
+ /* A line over time, for values that are never near zero: the axis runs from o.lo to o.top. The rest as in bars(). */
+ function line(P,o){const g=[],ev=Math.ceil(P.length/(o.w<560?5:10)),y=v=>(v-o.lo)/(o.top-o.lo)*100;for(let v=o.lo+o.step;v<=o.top*1.0001;v+=o.step)g.push(v);
+  return`<div class="nrp-card nrp-ch"><h4>${o.title}${o.sub?` <span>${o.sub}</span>`:''}</h4><div class="nrp-pl">${g.map(v=>`<div class="g" style="bottom:${y(v)}%"><em>${o.fmt(v)}</em></div>`).join('')}<svg class="nrp-ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${P.map((p,i)=>`${i?'L':'M'}${((i+.5)/P.length*100).toFixed(3)} ${(100-y(p.v)).toFixed(3)}`).join('')}"/></svg>
+    <div class="nrp-bs nrp-ls">${P.map((p,i)=>`<button data-b="${i}" data-t="${esc(p.t)}" data-l="${esc(`${p.l} · ${p.d}`)}" aria-label="${esc(`${p.l}: ${p.t}, ${p.d}`)}"><i style="bottom:${y(p.v)}%"></i></button>`).join('')}</div><div class="nrp-tip"></div></div><div class="nrp-ax">${P.map((p,i)=>`<span>${i%ev===0?p.s:''}</span>`).join('')}</div></div>`}
+ function tips(el){const tip=b=>{const T=b?b.closest('.nrp-pl').querySelector('.nrp-tip'):null;el.querySelectorAll('.nrp-tip').forEach(x=>{if(x!==T)x.style.display='none'});if(!T)return;T.textContent='';const s=document.createElement('b');s.textContent=b.dataset.t;T.append(s,b.dataset.l);T.style.display='block';
+   const p=T.parentNode.getBoundingClientRect(),r=b.getBoundingClientRect(),i=b.firstElementChild.getBoundingClientRect(),w=T.offsetWidth/2;T.style.left=Math.min(p.width-w,Math.max(w-50,r.left-p.left+r.width/2))+'px';T.style.top=Math.max(8,i.top-p.top)-8+'px'};
+  el.onpointerover=e=>tip(e.target.closest('[data-b]'));el.onpointerleave=()=>tip(null);el.addEventListener('focusin',e=>tip(e.target.closest('[data-b]')))}
  const short=n=>n>=1e6?num(n/1e6,n%1e6?1:0)+' млн':n>=1e3?num(n/1e3)+' тыс':num(n);
 
  /* ---------- The report ----------
@@ -306,10 +324,8 @@ window.NREP=(()=>{
   /* Revenue per day; long periods are drawn by week. The table below carries every number. */
   function chart(rows,t){if(rows.length<2)return'';let P=rows.map(r=>({l:dw(r.k)+(r.k===t?', день ещё идёт':''),s:dm(r.k),rev:r.rev,n:r.n,open:r.k===t}));
    if(rows.length>62){const w=new Map();rows.forEach(r=>{const m=monday(r.k),x=at(w,m,()=>({l:'неделя с '+dm(m),s:dm(m),rev:0,n:0}));x.rev+=r.rev;x.n+=r.n});P=[...w.values()]}
-   const max=Math.max(...P.map(p=>p.rev),1),{top,s}=scale(max),full=P.filter(p=>!p.open),avg=full.reduce((x,p)=>x+p.rev,0)/full.length,ev=Math.ceil(P.length/(el.clientWidth<560?5:10)),g=[];for(let v=s;v<=top+1;v+=s)g.push(v);
-   return`<div class="nrp-card nrp-ch"><h4>Выручка ${rows.length>62?'по неделям':'по дням'} <span>в среднем ${so(avg)}</span></h4><div class="nrp-pl">${g.map(v=>`<div class="g" style="bottom:${v/top*100}%"><em>${short(v)}</em></div>`).join('')}
-    <div class="nrp-bs">${P.map((p,i)=>`<button data-b="${i}" data-t="${esc(so(p.rev))}" data-l="${esc(`${p.l} · чеков ${num(p.n)} · средний ${p.n?so(p.rev/p.n):'—'}`)}" aria-label="${esc(`${p.l}: ${so(p.rev)}, чеков ${num(p.n)}`)}"><i style="height:${Math.max(p.rev>0?1:0,p.rev/top*100)}%"></i></button>`).join('')}</div>
-    <div class="av" style="bottom:${avg/top*100}%"></div><div class="nrp-tip"></div></div><div class="nrp-ax">${P.map((p,i)=>`<span>${i%ev===0?p.s:''}</span>`).join('')}</div></div>`}
+   const max=Math.max(...P.map(p=>p.rev),1),{top,s}=scale(max),full=P.filter(p=>!p.open),avg=full.reduce((x,p)=>x+p.rev,0)/full.length;
+   return bars(P.map(p=>({l:p.l,s:p.s,v:p.rev,t:so(p.rev),d:`чеков ${num(p.n)} · средний ${p.n?so(p.rev/p.n):'—'}`})),{title:'Выручка '+(rows.length>62?'по неделям':'по дням'),sub:'в среднем '+so(avg),top,step:s,fmt:short,line:avg,w:el.clientWidth})}
   function draw(){const t=today(),[a,b]=range(st,t);st.out=null;
    const sets=L?[...new Map(L.docs.slice().sort((x,y)=>(y.at||0)-(x.at||0)).map(d=>[d.set,d.kasa||d.set])).entries()].filter(x=>x[0]):[];if(st.kasa&&!sets.some(x=>x[0]===st.kasa))st.kasa='';
    const src=L&&L.any?`<p class="nrp-src">${days(a,b)} · ${L.local?L.local===true?'касса в этом браузере':L.local:`данные кассы на ${clock(L.at)}`}${busy?' · загружаем…':'<button data-re="1">Обновить</button>'}${err?` · <span class="nrp-neg">${esc(err)}</span>`:''}</p>`:'';
@@ -328,9 +344,7 @@ window.NREP=(()=>{
      <div class="nrp-bar"><div class="nrp-tabs" role="tablist">${TABS.map(([k,n])=>`<button role="tab" class="${st.tab===k?'on':''}" data-tab="${k}" aria-selected="${st.tab===k}">${n}</button>`).join('')}</div>${st.out&&opt.file!==false?'<button class="nrp-c" data-xls="1"><span class="nrp-long">Скачать </span>Excel</button>':''}</div>
      ${tools&&!['own','abc'].includes(st.tab)?`<div class="nrp-row">${tools}</div>`:''}${part}`}}
    paint(el,period(st,a,b,t)+src+pick+`<div class="${busy&&L?'nrp-busy':''}">${body}</div>`,[st.tab,st.row,st.col,st.turn].join())}
-  const tip=b=>{const T=el.querySelector('.nrp-tip');if(!T)return;if(!b){T.style.display='none';return}T.textContent='';const s=document.createElement('b');s.textContent=b.dataset.t;T.append(s,b.dataset.l);T.style.display='block';
-   const p=T.parentNode.getBoundingClientRect(),r=b.getBoundingClientRect(),i=b.firstElementChild.getBoundingClientRect(),w=T.offsetWidth/2;T.style.left=Math.min(p.width-w,Math.max(w-50,r.left-p.left+r.width/2))+'px';T.style.top=Math.max(8,i.top-p.top)-8+'px'};
-  el.onpointerover=e=>tip(e.target.closest('[data-b]'));el.onpointerleave=()=>tip(null);el.addEventListener('focusin',e=>tip(e.target.closest('[data-b]')));
+  tips(el);
   el.onclick=e=>{const b=e.target.closest('button');if(!b||!el.contains(b))return;const d=b.dataset;
    if(d.per){setPer(st,d.per,today());st.box='';return get()}if(d.re)return get(true);if(d.in)return opt.login();if(d.kasa!==undefined){st.kasa=d.kasa;return draw()}
    if(d.tab){Object.assign(st,{tab:d.tab,sort:'',box:''});if(opt.on)opt.on(d.tab);return draw()}
@@ -377,7 +391,7 @@ window.NREP=(()=>{
  function checks(el,opt={}){return pane(el,opt,{pay:'',who:'',risk:false,open:''},{kinds:['sale','refund'],list:'sales',none:'За эти дни чеков нет.',click:(d,st)=>d.risk?(st.risk=!st.risk,true):false,body(L,st){
   const back=new Map();L.forEach(s=>{if(s.refund){const k=s.dev+'|'+s.refundOf;back.set(k,(back.get(k)||0)-s.total)}});
   const marks=s=>NR.risks({...s,ref:0}).filter(k=>k!=='refund'),risky=L.filter(s=>s.refund||marks(s).length),q=st.q.trim().toLowerCase();
-  const rows=L.filter(s=>(!st.pay||paid(s).some(p=>p.m===st.pay))&&(!st.who||s.by===st.who)&&(!st.risk||s.refund||marks(s).length)&&(!q||String(s.no)===q.replace(/^№/,'')||(s.lines||[]).some(l=>(l.n+' '+(l.desc||'')).toLowerCase().includes(q))||String(s.name||'').toLowerCase().includes(q)));
+  const rows=L.filter(s=>(!st.pay||paid(s).some(p=>p.m===st.pay))&&(!st.who||s.by===st.who)&&(!st.risk||s.refund||marks(s).length)&&(!q||String(s.no)===q.replace(/^№/,'')||(s.lines||[]).some(l=>(l.n+' '+(l.desc||'')).toLowerCase().includes(q))||(String(s.name||'')+' '+(s.tb||'')).toLowerCase().includes(q)));
   const sale=rows.filter(s=>!s.refund),rf=rows.filter(s=>s.refund),rev=rows.reduce((a,s)=>a+s.total,0),dis=sale.reduce((a,s)=>a+(s.disc&&+s.disc.a||0),0),what=s=>(s.lines||[]).map(l=>`${l.q}× ${l.n}${l.desc?' ('+l.desc+')':''}`).join(', '),pay=s=>paid(s).map(p=>paid(s).length>1?`${p.m} ${num(p.a)}`:p.m).join(' + ');
   st.out={name:'Чеки',head:['Чек','Дата','Время','Продавец','Оплата','Состав','Скидка','Сумма','Возврат по чеку','Причина','Касса'],rows:rows.map(s=>[s.no,key(s.ts),hm(s.ts),s.by||'',pay(s),what(s),s.disc&&+s.disc.a||0,s.total,s.refund?s.refundOf:'',s.refund?[s.reason,s.comment].filter(Boolean).join(': '):'',s.dev])};
   /* One row per dish of a receipt: enough to build any table in Excel. */
@@ -385,7 +399,7 @@ window.NREP=(()=>{
   const more=s=>`<tr class="nrp-det"><td colspan="5"><table>${(s.lines||[]).map(l=>`<tr><td>${l.q}× <b>${esc(l.n)}</b>${l.desc?`<span class="nrp-s">${esc(l.desc)}</span>`:''}</td><td class="nr">${so(l.p*l.q)}</td></tr>`).join('')}
    ${s.disc?`<tr><td>Скидка: ${esc(s.disc.n)} −${s.disc.pct}%${s.disc.ok&&s.disc.ok!==s.by?` · подтвердил ${esc(s.disc.ok)}`:''}</td><td class="nr">−${so(s.disc.a)}</td></tr>`:''}${s.svc?`<tr><td>Сервисный сбор</td><td class="nr">+${so(s.svc)}</td></tr>`:''}
    ${paid(s).map(p=>`<tr><td>${esc(p.m)}</td><td class="nr">${so(p.a)}</td></tr>`).join('')}${s.change?`<tr><td>Сдача</td><td class="nr">${so(s.change)}</td></tr>`:''}<tr><td><b>Итого</b></td><td class="nr"><b>${so(s.total)}</b></td></tr></table>
-   <p class="nrp-note">${[s.refund?`Возврат по чеку №${s.refundOf}${s.reason?': '+s.reason:''}${s.comment?' («'+s.comment+'»)':''}`:'',s.shift!=null?'Смена №'+s.shift:'',s.type,s.cc,s.name?'Имя: '+s.name:'',s.cashier&&s.cashier!==s.by?'За кассой: '+s.cashier:'',s.doneBy?'Оформил: '+s.doneBy:'',s.ok&&s.ok!==s.by?'Подтвердил: '+s.ok:'',kasa(s.dev)].filter(Boolean).map(esc).join(' · ')}</p></td></tr>`;
+   <p class="nrp-note">${[s.refund?`Возврат по чеку №${s.refundOf}${s.reason?': '+s.reason:''}${s.comment?' («'+s.comment+'»)':''}`:'',s.shift!=null?'Смена №'+s.shift:'',s.type,s.tb||'',s.cc,s.name?'Имя: '+s.name:'',s.cashier&&s.cashier!==s.by?'За кассой: '+s.cashier:'',s.doneBy?'Оформил: '+s.doneBy:'',s.ok&&s.ok!==s.by?'Подтвердил: '+s.ok:'',kasa(s.dev)].filter(Boolean).map(esc).join(' · ')}</p></td></tr>`;
   return`<div class="nrp-k"><div><small>Выручка</small><b>${so(rev)}</b></div><div><small>Чеки</small><b>${num(sale.length)}</b></div><div><small>Средний чек</small><b>${sale.length?so(sale.reduce((a,s)=>a+s.total,0)/sale.length):'—'}</b></div><div><small>Возвраты</small><b>${rf.length?so(-rf.reduce((a,s)=>a+s.total,0)):'0'}</b>${rf.length?`<span>${num(rf.length)} шт.</span>`:''}</div><div><small>Скидки</small><b>${dis?so(dis):'0'}</b></div></div>
    <div class="nrp-row"><input type="search" data-f="q" placeholder="Номер чека, товар или имя" aria-label="Поиск" value="${esc(st.q)}">${pickList(st,'pay','Все оплаты',L.flatMap(s=>paid(s).map(p=>p.m)))}${pickList(st,'who','Все продавцы',L.map(s=>s.by||'—'))}<button class="nrp-c ${st.risk?'on':''}" data-risk="1" aria-pressed="${st.risk}">С риском: ${risky.length}</button><button class="nrp-c" data-xls="1">Excel: чеки</button><button class="nrp-c" data-xls="2">Excel: все строки</button></div>
    <div class="nrp-card"><table><thead><tr><th>Чек</th><th>Состав</th><th class="nw">Продавец</th><th class="nw">Оплата</th><th class="nr">Сумма</th></tr></thead><tbody>${rows.slice(0,st.lim).map(s=>{const on=st.open===s.rid,b=!s.refund&&back.get(s.dev+'|'+s.no);
@@ -393,7 +407,7 @@ window.NREP=(()=>{
    ${rows.length>st.lim?`<div class="nrp-row" style="margin-top:12px"><button class="nrp-c" data-more="1">Показать ещё (${num(rows.length-st.lim)})</button></div>`:''}`}})}
 
  /* «Журнал действий»: everything the kasa writes down, by subject. */
- const SUBJ={del:['Удаления',['del_line','del_order']],money:['Деньги и чеки',['refund','disc','disc_off','cash_in','cash_out','drawer','reprint','exp_off','z_diff','shift_fix','open_diff']],people:['Смены и люди',['shift_open','x','z','shift_cnt','shift_acc','clock_in','clock_out','plan','fine','pay','staff','rename']],stock:['Склад и стоп-лист',['label','label_used','label_waste','stock','stock_waste','stock_diff','stock_off','supply','supply_got','stop_on','stop_off']]};
+ const SUBJ={del:['Удаления',['del_line','del_order']],money:['Деньги и чеки',['refund','join','disc','disc_off','cash_in','cash_out','drawer','reprint','exp_off','z_diff','shift_fix','open_diff']],people:['Смены и люди',['shift_open','x','z','shift_cnt','shift_acc','clock_in','clock_out','plan','fine','pay','staff','rename','clock']],stock:['Склад и стоп-лист',['label','label_used','label_waste','stock','stock_waste','stock_diff','stock_off','stock_tr','supply','supply_got','stop_on','stop_off']]};
  function journal(el,opt={}){return pane(el,opt,{sub:'',red:false,who:''},{kinds:'log:%',list:'audit',none:'За эти дни записей нет.',click:(d,st)=>d.sub!==undefined?(st.sub=d.sub,true):d.red?(st.red=!st.red,true):false,body(L,st){
   const q=st.q.trim().toLowerCase(),text=a=>[a.order?'№'+a.order:'',a.item&&a.item!==a.by?a.item+(a.q>1?' × '+a.q:''):'',a.desc||'',a.items&&a.items.join?a.items.join(', '):'',a.n?a.n+(a.pct?' −'+a.pct+'%':''):'',/^del/.test(a.type)?(a.sent?'уже ушло на бар':'до бара'):'',a.reason?'«'+a.reason+(a.comment?': '+a.comment:'')+'»':a.comment||''].filter(Boolean).join(' · ');
   const of=st.sub?L.filter(a=>SUBJ[st.sub][1].includes(a.type)):L,rows=of.filter(a=>(!st.red||NR.EVR.includes(a.type))&&(!st.who||(a.by||'—')===st.who)&&(!q||(NR.EV[a.type]+' '+text(a)+' '+(a.by||'')).toLowerCase().includes(q))),del=L.filter(a=>/^del/.test(a.type)),bar=del.filter(a=>a.sent),pre=del.filter(a=>!a.sent),s=l=>l.reduce((x,a)=>x+(+a.sum||0),0);
@@ -427,6 +441,6 @@ window.NREP=(()=>{
    <div class="nrp-row" role="group" aria-label="Как показать">${[['n','По продуктам'],['p','По сотрудникам'],['l','Все этикетки']].map(([k,t])=>`<button class="nrp-c ${st.v===k?'on':''}" data-v="${k}" aria-pressed="${st.v===k}">${t}</button>`).join('')}${st.v==='l'?`${[['late','После срока'],['w','Выброшенные']].map(([k,t])=>`<button class="nrp-c ${st.sub===k?'on':''}" data-sub="${k}" aria-pressed="${st.sub===k}">${t}</button>`).join('')}${pickList(st,'who','Все сотрудники',R.map(o=>o.by||o.who||'—'))}`:''}${opt.file===false?'':'<button class="nrp-c" data-xls="1">Скачать Excel</button>'}</div>${one}
    ${st.v==='l'&&rows.length>st.lim?`<div class="nrp-row" style="margin-top:12px"><button class="nrp-c" data-more="1">Показать ещё (${num(rows.length-st.lim)})</button></div>`:''}`}})}
  /* What the other report pages (stock.js …) draw with. */
- const kit={esc,num,so,pc,sm,dash,change,share,key,noon,plus,span,ym,dm,dw,days,clock,hm,at,period,range,setPer,setDate,before,paint,table,sortBy,box,why,signIn,dayEnd,kasa,pickList,scale,short,MON,BAD};
+ const kit={esc,num,so,pc,sm,dash,change,share,key,noon,plus,span,ym,dm,dw,days,clock,hm,at,period,range,setPer,setDate,before,paint,table,sortBy,box,why,signIn,dayEnd,kasa,pickList,scale,scale2,short,bars,line,tips,MON,BAD,book,uniq};
  return{day,put,blank,ym,fromSales,load,uniq,sum,cube,mount,checks,journal,labels,abc,steps,vary,xls,xlsAll,kit}
 })();
