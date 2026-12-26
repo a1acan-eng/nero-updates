@@ -63,8 +63,8 @@ window.NREP=(()=>{
  /* No cloud: the kasa of this browser, added up here. */
  async function local(){let T=null,M=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null');M=JSON.parse(localStorage.getItem('nero-menu-cloud')||'null')}catch(e){}
   if(!T||!Array.isArray(T.sales))return{docs:[],any:false,at:0,first:''};if(window.NST)T=await NST.hydrate({...T},400,['sales']);
-  const by=new Map((M&&M.data&&M.data.prods||[]).map(p=>['c'+p.id,p])),SL={xs:'100 мл',d:'200 мл',s:'300 мл',m:'400 мл',l:'500 мл'};
-  const docs=fromSales(T.sales,NR.norm(T.rules).cut,{item:l=>{const p=by.get(l.pid),add=/^cadd/.test(l.pid||''),z=SL[l.size]?l.size:'';return[add?'a:'+l.n:l.pid||'n:'+l.n,p?p.n:l.n,z,SL[z]||'',p?p.c||'':add?'Добавки':'']},cost:()=>null,opts:()=>[]},[...by].map(([id,p])=>[id,p.n,p.c||'']));
+  const by=new Map((M&&M.data&&M.data.prods||[]).map(p=>['c'+p.id,p]));
+  const docs=fromSales(T.sales,NR.norm(T.rules).cut,{item:l=>{const p=by.get(l.pid),add=/^cadd/.test(l.pid||''),s=NR.sz(l.size),z=s?l.size:'';return[add?'a:'+l.n:l.pid||'n:'+l.n,p?p.n:l.n,z,s?s.l:'',p?p.c||'':add?'Добавки':'']},cost:()=>null,opts:()=>[]},[...by].map(([id,p])=>[id,p.n,p.c||'']));
   return{docs,any:docs.length>0,at:T.at||Date.now(),first:docs.map(d=>d.m).sort()[0]||'',local:true}}
  /* A shop whose main kasa changed has a data set of each: for a day that stands in both, the one with more records counts. */
  function uniq(docs){const best=new Map();docs.forEach((d,i)=>Object.entries(d.days).forEach(([k,x])=>{const o=best.get(k);if(!o||x.k>o.k||x.k===o.k&&(d.at||0)>o.at)best.set(k,{i,k:x.k,at:d.at||0})}));

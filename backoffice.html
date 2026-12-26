@@ -536,7 +536,7 @@ function menuDoc(){let br=all0();
  const nx=(k,id,z)=>{const L=nxOf(k,id,z,br);if(L.length)any=1;return L.length?{nx:L}:{}},later=p=>(p.sizes.length?p.sizes:[{id:''}]).some(z=>nxOf('p',p.id,z.id,br).some(x=>x[2]>0));
  const own=(p,z)=>fdBegun()?B.own(p,z):{};
  const dish=p=>{const Z=p.sizes.filter(z=>priceOf(p,z.id)>0||nxOf('p',p.id,z.id,br).length);return{id:p.id,n:p.n,c:catN(p.cat),price:priceOf(p,''),photo:p.photo||'',...(p.own&&p.photo?{own:1}:{}),mxik:p.mxik||'',
-  sizes:Z.map(z=>({code:z.code,vol:z.vol,price:priceOf(p,z.id),...nx('p',p.id,z.id),ing:tkIngs(p,z.id),u:B.size(p,z.id),...own(p,z.id),...costFor(p,z.id)})),ing:p.sizes.length?[]:tkIngs(p,''),...(p.sizes.length?{}:{...nx('p',p.id,''),u:B.size(p,''),...own(p,''),...costFor(p,'')}),
+  sizes:Z.map(z=>({code:z.code,vol:z.vol,...(z.u&&z.u!=='ml'?{un:z.u}:{}),price:priceOf(p,z.id),...nx('p',p.id,z.id),ing:tkIngs(p,z.id),u:B.size(p,z.id),...own(p,z.id),...costFor(p,z.id)})),ing:p.sizes.length?[]:tkIngs(p,''),...(p.sizes.length?{}:{...nx('p',p.id,''),u:B.size(p,''),...own(p,''),...costFor(p,'')}),
   bon:bonOf(p),...(p.cup!=null&&p.cup!==''?{cup:+p.cup}:{}),
   groups:p.groups.map(g=>({n:catN(g.cat),min:g.min,max:g.max,opts:g.items.map(i=>{const m=modBy(i.mod);return m?{n:m.n,p:+m.price||0,def:i.def>0,mxik:m.mxik||'',...nx('m',m.id,''),ing:modIng(m),...optCost(p,i,m),...B.opt(p,i,m,Z)}:null}).filter(Boolean)}))}};
  const live=D.prods.filter(p=>!p.del&&p.wo!=='semi'),sold=p=>soldIn(p,br),prods=live.filter(sold).map(dish).filter(p=>p.price>0||p.sizes.some(z=>z.price>0)),soon=live.filter(p=>!sold(p)&&later(p)).map(dish),periods=perDoc(),semi=D.semis.map(s=>[s.n,s.u,B.use([{k:'semi',id:s.id,q:1}])]).filter(x=>x[2].length);
@@ -545,7 +545,7 @@ function menuDoc(){let br=all0();
  /* What a branch sells differently: p = prices of a dish [its own, [[price, planned changes], …] in the order of its sizes, planned changes]; off = not sold there;
     add = a dish or a set of sizes only this branch has, whole; per = price periods only it has: here, and not beside the common ones, because a kasa that does not know branches
     would run them everywhere. A branch without a line here has the common menu. */
- const M=new Map([...prods,...soon].map(d=>[d.id,d])),bp={},keys=d=>d.sizes.map(z=>z.code+'|'+(z.vol||'')).join();
+ const M=new Map([...prods,...soon].map(d=>[d.id,d])),bp={},keys=d=>d.sizes.map(z=>z.code+'|'+(z.vol||'')+(z.un||'')).join();
  if(brMany())D.branches.slice(1).filter(b=>b.cid).forEach(b=>{br=b.id;const x={p:{},off:[],add:[]};
   live.filter(p=>p.prices.some(r=>r.br===br&&r.ch==='pos'&&has(r.price))||pch().some(c=>!c.done&&c.br===br&&c.items.some(i=>i[0]==='p'&&i[1]===p.id))).forEach(p=>{const a=M.get(p.id),d=dish(p);
    if(!sold(p)&&!later(p)){if(a)x.off.push(p.id);return}if(a&&keys(a)===keys(d))x.p[p.id]=[d.price,d.sizes.map(z=>z.nx?[z.price,z.nx]:[z.price]),...(d.nx?[d.nx]:[])];else x.add.push(a?{...d,photo:''}:d)});
@@ -604,6 +604,8 @@ const bonSet=()=>{D.settings.bonus=D.settings.bonus||{pct:5,syrup:{on:true,pct:5
 /* Team cup bonus, as Caffelito runs it in iiko: a fixed sum per sold cup by size (200/300/700/800 сум), shared equally among
    the baristas on shift. A drink can have its own sum per cup (seasonal, batch brew 1000) or 0 = none. Goes to kasas with the menu. */
 const cupSet=()=>{const B=bonSet();B.cup=B.cup||{on:false,sz:{200:200,300:300,400:700,500:800},roles:['barista','senior']};return B.cup};
+/* The cups the menu has; 600 and 700 pay like 500 until they get a sum of their own. */
+const cupMl=()=>[200,300,400,500,...[600,700].filter(m=>D.prods.some(p=>!p.del&&p.sizes.some((z,i)=>NR.sz(NR.size(z,i))?.ml===m)))];
 const CRL={barista:'Бариста',senior:'Старший бариста',manager:'Управляющий'};
 /* Packs for sale (coffee beans, drip bags) are retail goods: 5% like snacks (user, 2026-12-14). */
 const RETAIL=/зёрн|зерн|дрип|drip/i;
@@ -634,7 +636,7 @@ function bonusView(){const B=bonSet(),C=cupSet(),ro=!isHQ(),list=D.prods.filter(
   <input id="bpct" inputmode="decimal" value="${B.pct}" style="width:70px" aria-label="Процент по сети" ${ro?'disabled':''}> %${ro?'':' <button class="btn2" data-act="bAll">Все снеки по сети</button>'}</div>
   <div class="sw"><label style="flex:1;cursor:pointer"><input type="checkbox" id="bsyr" ${B.syrup.on?'checked':''} ${ro?'disabled':''}> <b>Платные добавки к напиткам</b><span class="note">Сироп, другое молоко, доп. шот, сливки, сырный крем и всё из «Добавки»: бонус с цены добавки, не с кофе.</span></label><input id="bsyp" inputmode="decimal" value="${B.syrup.pct}" style="width:70px" aria-label="Процент с добавок" ${ro?'disabled':''}> %</div>${motRow('snack')}</div>
  <div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><label style="flex:1;cursor:pointer"><input type="checkbox" id="cupOn" ${C.on?'checked':''} ${ro?'disabled':''}> <b>Командный бонус за стаканы</b><span class="note">Фиксированная сумма за каждый проданный стакан по размеру. Делится поровну между сотрудниками на смене выбранных должностей. У напитка можно задать свою сумму за стакан ниже (сезонное меню, батч брю) или 0.</span></label></div>
-  ${C.on?`<div class="sw" style="flex-wrap:wrap;gap:10px">${[200,300,400,500].map(ml=>`<label class="note" style="color:var(--ink)">${ml} мл <input data-cz="${ml}" inputmode="numeric" value="${C.sz[ml]||0}" style="width:90px" aria-label="${ml} мл, сум за стакан" ${ro?'disabled':''}> сум</label>`).join('')}</div>
+  ${C.on?`<div class="sw" style="flex-wrap:wrap;gap:10px">${cupMl().map(ml=>`<label class="note" style="color:var(--ink)">${ml} мл <input data-cz="${ml}" inputmode="numeric" value="${C.sz[ml]??(ml>500?C.sz[500]:0)??0}" style="width:90px" aria-label="${ml} мл, сум за стакан" ${ro?'disabled':''}> сум</label>`).join('')}</div>
   <div class="sw" style="flex-wrap:wrap;gap:14px"><span class="note" style="color:var(--ink)">Кто получает:</span>${Object.keys(CRL).map(k=>`<label style="cursor:pointer"><input type="checkbox" data-cr="${k}" ${C.roles.includes(k)?'checked':''} ${ro?'disabled':''}> ${CRL[k]}</label>`).join('')}</div>${motRow('cup')}`:''}</div>
  ${filterBar('dish','Поиск товара')}
  ${Object.entries(byCat).map(([c,ps])=>`<div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><b class="h" style="font-size:18px;flex:1">${esc(c)}</b>${ro?'':`<button class="lnk" data-act="bCat" data-c="${esc(c)}" data-on="1">Всем вкл.</button> <button class="lnk" data-act="bCat" data-c="${esc(c)}" data-on="0">Всем выкл.</button>`}</div>
@@ -680,7 +682,7 @@ function setsView(){const ro=!isHQ();
    save();setsView();toast(made?`Создано наборов: ${made}, подключено групп: ${linked}`:'Одинаковых групп не нашлось')}}}
 function editSet(orig){const ro=!isHQ(),dis=ro?'disabled':'';
  const st=orig?JSON.parse(JSON.stringify(orig)):{id:uid('set'),n:'',cat:cats('modifier')[0]?.id,min:0,max:1,items:[]};
- let cols=orig?setCols(st):['300','400','500'];if(!cols.length)cols=[''];
+ let cols=orig?setCols(st):['300','400','500',...new Set(D.prods.flatMap(x=>x.del?[]:x.sizes.filter(z=>z.vol>500).map(z=>String(z.vol))))];if(!cols.length)cols=[''];
  const draw=()=>{const used=orig?setUse(st.id):[];
   $('#sheet').innerHTML=`<h2 class="h">${orig?(ro?'Набор':'Редактирование набора'):'Новый набор'}</h2>
   ${used.length?`<div class="banner">Используется в ${used.length} блюдах: ${used.map(p=>esc(p.n)).join(', ')}. После сохранения изменятся все.</div>`:''}
@@ -802,8 +804,8 @@ async function fleetView(){const T='Состояние касс',head=`<h1 class
 setInterval(()=>{if(soon==='Состояние касс'&&!document.hidden)fleetView()},60000);
 /* Planned prices, price periods and bonus conditions work on a kasa of 0.4.51 and later, the hall since 0.4.52 (need): the page names the older ones (heard during the last three days). */
 const verN=v=>String(v||'0').split('.').reduce((a,x)=>a*1000+(+x||0),0);
-async function oldKasas(why,need){if(!cloudIn())return;if(!FL.d||Date.now()-FL.t>3e5){const d=await NC.fleet();if(d){FL.d=d;FL.t=Date.now()}}const el=$('#okn');if(!el||!FL.d)return;
- const L=fleetRows(FL.d).filter(x=>(x.old||need&&x.exe&&verN(x.ver)<verN(need))&&x.gap<3*864e5).map(x=>x.dev.replace(/^kasa-/,''));if(L.length)el.innerHTML=`<div class="banner" style="border-color:var(--warn)">${L.length===1?`Касса <b>${esc(L[0])}</b> ещё на старой версии`:`Кассы <b>${esc(L.join(', '))}</b> ещё на старой версии`}: ${why} Обновить: полоса «Обновить» вверху экрана кассы. <button class="lnk" data-soon="Состояние касс">Состояние касс</button></div>`;const b=el.querySelector('button');if(b)b.onclick=()=>{soon='Состояние касс';renderSoon(soon)}}
+async function oldKasas(why,need,at='okn'){if(!cloudIn())return;if(!FL.d||Date.now()-FL.t>3e5){const d=await NC.fleet();if(d){FL.d=d;FL.t=Date.now()}}const el=$('#'+at);if(!el||!FL.d)return;
+ const L=fleetRows(FL.d).filter(x=>(x.old||need&&x.exe&&verN(x.ver)<verN(need))&&x.gap<3*864e5).map(x=>x.dev.replace(/^kasa-/,''));if(L.length)el.innerHTML=`<div class="banner" style="border-color:var(--warn)">${L.length===1?`Касса <b>${esc(L[0])}</b> ещё на старой версии`:`Кассы <b>${esc(L.join(', '))}</b> ещё на старой версии`}: ${why} Обновить: полоса «Обновить» вверху экрана кассы. <button class="lnk" data-soon="Состояние касс">Состояние касс</button></div>`;const b=el.querySelector('button');if(b)b.onclick=()=>{if(at!=='okn')closeSheet();soon='Состояние касс';renderSoon(soon)}}
 /* ---------- Точки ---------- (shops.js) What one branch sent to another, and the branches themselves. */
 function moveView(){$('#main').innerHTML='<h1 class="h">Перемещения</h1><p class="sub">Товар, который одна точка отправила другой: у себя она его списывает, а там его считают и принимают на кассе.</p><div id="rep"></div>';
  NSHP.moves($('#rep'),{state:REPS.mv,cut:()=>D.settings.rulesOn?NR.norm(D.rules).cut:undefined,login:repLogin(()=>soon==='Перемещения'&&moveView()),go:goSoon})}
@@ -1065,6 +1067,11 @@ function editDish(orig){
  const p=orig?JSON.parse(JSON.stringify(orig)):{id:'p'+(D.nid.p++),n:'',cat:F.cat||'',price:0,u:'pcs',wo:'techcard',sizes:[],groups:[],tks:[],prices:[],net:isHQ(),del:false,photo:'',cost:0};
  let tab='main',ch='pos';
  const dis=ro?'disabled':'',dis0=dis;
+ /* The price of a size stands beside it too: the row of «Продажи» for the till, the common one (a shop of the network: its own). */
+ const zBr=()=>isHQ()?all0():D.branch,zRow=s=>p.prices.find(r=>r.ch==='pos'&&r.br===zBr()&&r.size===s.id),szT=s=>`${s.code} ${s.vol??''}`.trim();
+ /* What would keep a size away from the till. */
+ const szBad=()=>{const K=p.sizes.map((z,i)=>NR.size(z,i)),no=p.sizes.filter(s=>!(sellAt(p,zBr(),s.id)>0)),tw=p.sizes.filter((s,i)=>K.indexOf(K[i])!==i);
+  return[...(no.length?[`Без цены касса размер не покажет: ${no.map(szT).join(', ')}.`]:[]),...(tw.length?[`Такой объём уже есть, касса покажет только первый: ${tw.map(szT).join(', ')}.`]:[])]},szNote=()=>szBad().map(x=>`<p class="note warn" style="margin:0 0 8px">${esc(x)}</p>`).join('');
  const draw=()=>{
   const sizes=p.sizes;
   /* The photo the kasa shows: the one uploaded by hand, else the ready Caffelito photo, else the one that came with the import. */
@@ -1094,11 +1101,13 @@ function editDish(orig){
       ${ro?'':`<div class="acts"><label class="up">${p.video?'Заменить видео':'Загрузить видео'}<input type="file" id="fvd" accept="video/mp4,video/webm,video/quicktime"></label>${p.video?'<button class="btn2" data-act="vdDel">Убрать</button>':''}</div><span class="note">MP4 или WebM, до 30 МБ. Для экрана покупателя и онлайн-меню.</span>`}</div>
     </div>${ro&&orig&&orig.net?`<div class="note" style="margin:10px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Сейчас вы в режиме «Точка»: фото и видео общих позиций меняет центр сети.<button class="btn2" data-act="toHQ">Перейти в «Центр сети» и изменить</button></div>`:''}</div>
     <div class="box"><div class="hd"><span class="h">Плановая себестоимость порции</span><span class="note">на сегодня, с модификаторами по умолчанию</span></div><div class="cost">${costs}</div></div>`:''}
-  ${tab==='sizes'?`<div class="box"><div class="hd"><span class="h">Размеры</span></div>
-    ${sizes.map((s,k)=>`<div class="r" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px"><div><label>Размер</label><select data-sz="${k}" data-f="code" ${dis}>${SIZES.map(c=>`<option ${c===s.code?'selected':''}>${c}</option>`).join('')}${lostOpt(s.code,SIZES.includes(s.code),s.code)}</select></div>
+  ${tab==='sizes'?`<div class="box"><div class="hd"><span class="h">Размеры</span><span class="note">на кассе открываются после нажатия на блюдо, их может быть сколько угодно</span></div>
+    ${sizes.map((s,k)=>`<div class="r" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 40px"><div><label>Размер</label><select data-sz="${k}" data-f="code" ${dis}>${SIZES.map(c=>`<option ${c===s.code?'selected':''}>${c}</option>`).join('')}${lostOpt(s.code,SIZES.includes(s.code),s.code)}</select></div>
      <div><label>Объём</label><input type="number" data-sz="${k}" data-f="vol" value="${s.vol??''}" ${dis}></div>
      <div><label>Единица</label><select data-sz="${k}" data-f="u" ${dis}>${unitOpts(s.u)}</select></div>
+     <div><label>Цена, сум</label><input type="number" inputmode="numeric" data-zp="${k}" value="${zRow(s)?.price??''}" ${pro?'disabled':''}></div>
      <button class="x" data-act="szDel" data-k="${k}" ${dis} aria-label="Удалить размер">×</button></div>`).join('')||'<p class="note">Нет размеров: блюдо продаётся одной порцией.</p>'}
+    <div id="szn">${szNote()}</div><div id="oks"></div>
     <button class="btn2" data-act="szAdd" ${dis}>+ Добавить ещё</button></div>`:''}
   ${tab==='mods'?`<p class="note" style="margin:12px 0 0">Группы идут на кассе в этом порядке. Расход по размерам — сколько списывает склад, если гость выбрал этот вариант (в единице модификатора). ${D.settings.modStock?'':'<span class="warn">Списание модификаторов со склада выключено в настройках меню.</span>'}</p>
     ${p.groups.map((g,gi)=>`<div class="mg"><div class="gh"><span style="display:flex;flex-direction:column"><button class="mv" data-act="gUp" data-g="${gi}" ${dis} aria-label="Выше">▲</button><button class="mv" data-act="gDn" data-g="${gi}" ${dis} aria-label="Ниже">▼</button></span>
@@ -1147,6 +1156,7 @@ function editDish(orig){
  };
  const sync=()=>{
   const v=id=>$('#'+id)?.value;if($('#dn'))p.n=v('dn');if($('#dc'))p.cat=v('dc');if($('#dp'))p.price=+v('dp')||0;if($('#du'))p.u=v('du');if($('#dw'))p.wo=v('dw');if($('#dk'))p.cost=+v('dk')||0;if($('#dx')){const c=v('dx').replace(/\D/g,'');if(c||p.mxik)p.mxik=c}if($('#dst')){if(v('dst'))p.st=v('dst');else delete p.st}
+  $$('#sheet [data-zp]').forEach(e=>{const s=p.sizes[e.dataset.zp],r=s&&zRow(s),v=e.value===''?null:+e.value;if(r)r.price=v;else if(s&&v!=null)p.prices.push({br:zBr(),size:s.id,ch:'pos',price:v,prep:p.prices.find(r=>r.ch==='pos'&&r.prep)?.prep||'Бар'})});
   $$('#sheet [data-sz]').forEach(e=>{const s=p.sizes[e.dataset.sz];s[e.dataset.f]=e.dataset.f==='vol'?(e.value===''?null:+e.value):e.value});
   $$('#sheet [data-g]').forEach(e=>{const g=p.groups[e.dataset.g];if(e.dataset.i===undefined){if(e.dataset.f==='cat'){if(g.cat!==e.value){g.cat=e.value;g.items=[];delete g.set}}else if(e.dataset.f==='set'){if(e.value!==(g.set||'')){if(e.value){const st=setBy(e.value);if(st)setToGroup(st,g,p.sizes)}else delete g.set}}else if(e.dataset.f&&!g.set)g[e.dataset.f]=+e.value||0;return}
    if(g.set)return;
@@ -1155,7 +1165,7 @@ function editDish(orig){
   $$('#sheet [data-pr]').forEach(e=>{const r=p.prices[e.dataset.pr];r[e.dataset.f]=e.dataset.f==='price'?(e.value===''?null:+e.value):e.value});
  };
  const valid=()=>{if(!p.n.trim()){tab='main';return 'Нужно название'}const bad=p.groups.find(g=>g.max<g.min);if(bad){tab='mods';return 'Максимум меньше минимума'}if(p.tks.some(t=>overlap(p.tks,t))){tab='tk';return 'Версии техкарты пересекаются по датам'}return ''};
- const drawM=()=>{draw();const T=$('#sheet .tabs'),t=T&&T.querySelector('.on');if(t)T.scrollLeft=t.offsetLeft-T.offsetLeft-(T.clientWidth-t.offsetWidth)/2;if(p.video)mediaGet(p.video).then(b=>{const v=$('#dvid');if(v&&b)v.src=URL.createObjectURL(b)})};
+ const drawM=()=>{draw();if(tab==='sizes'&&p.sizes.some(NR.szNew))oldKasas('там есть только размеры 100, 200, 300, 400 и 500 мл, остальные не появятся.','0.4.53','oks');const T=$('#sheet .tabs'),t=T&&T.querySelector('.on');if(t)T.scrollLeft=t.offsetLeft-T.offsetLeft-(T.clientWidth-t.offsetWidth)/2;if(p.video)mediaGet(p.video).then(b=>{const v=$('#dvid');if(v&&b)v.src=URL.createObjectURL(b)})};
  const takeFile=(f,kind)=>{if(!f)return;
   if(kind==='ph'){if(!f.type.startsWith('image/'))return toast('Это не фото');shrink(f).then(u=>{p.photo=u;p.own=1;drawM();toast('Фото загружено')}).catch(()=>toast('Не удалось прочитать фото'))}
   else{if(!f.type.startsWith('video/'))return toast('Это не видео');if(f.size>30e6)return toast('Видео больше 30 МБ');const k='v-'+p.id;mediaPut(k,f).then(()=>{p.video=k;drawM();toast('Видео загружено')}).catch(()=>toast('Не удалось сохранить видео'))}};
@@ -1164,7 +1174,7 @@ function editDish(orig){
  $('#sheet').ondragleave=e=>{e.target.closest('[data-drop]')?.classList.remove('drag')};
  $('#sheet').ondrop=e=>{const z=e.target.closest('[data-drop]');if(!z||ro)return;e.preventDefault();sync();takeFile(e.dataTransfer.files[0],z.dataset.drop)};
  $('#sheet').onchange=e=>{if(e.target.id==='fph'||e.target.id==='fvd'){sync();takeFile(e.target.files[0],e.target.id==='fph'?'ph':'vd');return}sync();if(e.target.matches('select,[type=checkbox],[type=date]'))drawM()};
- $('#sheet').oninput=e=>{if(e.target.matches('input[type=number],input:not([type])'))sync()};
+ $('#sheet').oninput=e=>{if(e.target.matches('input[type=number],input:not([type])')){sync();const n=$('#szn');if(n)n.innerHTML=szNote()}};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sync();const a=b.dataset.act,d=b.dataset;
   if(a==='toHQ'){D.mode='hq';save();render();const o=D.prods.find(x=>x.id===orig.id);toast('Вы в центре сети: меняете общее меню');if(o)editDish(o);return}
   if(a==='phDel'){p.photo='';delete p.own;drawM();return}if(a==='vdDel'){p.video='';drawM();return}

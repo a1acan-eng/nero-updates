@@ -86,8 +86,15 @@ window.NR=(()=>{
  const suspicious=a=>!!SUSP[a.type]&&!(a.type.startsWith('del_')&&!a.sent)&&!a.cnt;
  const so=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('ru-RU').replace(/,/g,' ')+' сум';
  const describeSusp=a=>[SUSP[a.type]||a.type,a.order?'№'+a.order:'',[a.item||'',a.items&&a.items.join?a.items.join(', '):'',a.sum?so(a.sum):''].filter(Boolean).join(', '),a.reason?'«'+a.reason+(a.comment?': '+a.comment:'')+'»':'',a.by?'· '+a.by:'',a.ok&&a.ok!==a.by?'· подтвердил '+a.ok:''].filter(Boolean).join(' ');
- /* A size of an office dish on the kasa, by volume: 100 / 200 / 300 / 400 / 500 ml; without a volume by its place in the list. */
- const size=(z,i)=>z.vol&&z.vol<=100?'xs':z.vol&&z.vol<=200?'d':z.vol&&z.vol<=300?'s':z.vol&&z.vol<=400?'m':z.vol?'l':['s','m','l'][i]||'l';
+ /* A size of an office dish on the kasa and in its receipts. 100 … 500 ml have short names since the first kasa; any other is called by its number («v600» = 600 мл,
+    «v250g» = 250 г), one without a volume by its letters («kXL»). Kasas before 0.4.53 know only the five: there everything above 400 ml is «500 мл». */
+ const SZK={100:'xs',200:'d',300:'s',400:'m',500:'l'},SZV={xs:100,d:200,s:300,m:400,l:500},CUPS=[100,200,300,400,500,600,700];
+ const size=(z,i)=>{const u=typeof z.u==='string'&&z.u||z.un||'ml',v=Math.round((+z.vol||0)*(u==='l'||u==='kg'?1000:1)),w={ml:'',l:'',g:'g',kg:'g'}[u]??'p';
+  return v>0?!w&&SZK[v]||'v'+v+w:z.code?'k'+z.code:['s','m','l'][i]||'l'};
+ /* What a size is called (l; n and u: the number and its unit), and the cup it takes (ml: the smallest it fits into, 0 = none of these). */
+ const sz=k=>{const m=/^v(\d+)([gp]?)$/.exec(k||''),v=m?+m[1]:SZV[k];if(!v)return /^k./.test(k||'')?{l:k.slice(1),n:k.slice(1),u:'',ml:0}:null;const u=!m||!m[2]?'мл':m[2]==='g'?'г':'шт';return{l:v+' '+u,n:v,u,ml:u==='мл'&&CUPS.find(c=>c>=v)||0}};
+ /* A new size that a kasa before 0.4.53 cannot tell from «500 мл». */
+ const szNew=(z,i)=>!SZV[size(z,i)];
  /* Shift that should have been closed: open longer than `hang` hours. */
  const hanging=(r,sh,now)=>!!(sh&&sh.t0&&((now||Date.now())-sh.t0)>r.hang*3600000);
 
@@ -103,5 +110,5 @@ window.NR=(()=>{
  function motText(c){const d=k=>k.slice(8)+'.'+k.slice(5,7)+'.'+k.slice(2,4),h=NPRC.hours(c),L=[];if(c.from||c.to)L.push([c.from?'с '+d(c.from):'',c.to?'по '+d(c.to):''].filter(Boolean).join(' '));if(c.d.length)L.push(NPRC.days(c.d));if(h!=='весь день')L.push(h);
   if(c.pays.length)L.push('оплата '+c.pays.join(', '));if(c.ot.length)L.push('заказ «'+c.ot.join('», «')+'»');if(c.cc.length)L.push(c.cc.join(', '));if(c.roles.length)L.push('получает '+c.roles.map(r=>ROLEN[r]||r).join(', '));if(c.thr)L.push('когда смена продала на '+c.thr.toLocaleString('ru-RU')+' сум');
   const t=L.length?L.join(' · '):'всегда, с каждой продажи';return t[0].toUpperCase()+t.slice(1)+(c.info?' · только показывается, не платится':'')}
- return{mot,motOn,motText,ROLEN,ACT,LEVEL,RANK,TYPE,CTO,goods,RISK,EV,EVR,SUSP,size,def,norm,can,bday,bdayKey,bmonth,names,typeOf,fee,feeBy,risks,suspicious,describeSusp,hanging}
+ return{mot,motOn,motText,ROLEN,ACT,LEVEL,RANK,TYPE,CTO,goods,RISK,EV,EVR,SUSP,size,sz,szNew,def,norm,can,bday,bdayKey,bmonth,names,typeOf,fee,feeBy,risks,suspicious,describeSusp,hanging}
 })();
