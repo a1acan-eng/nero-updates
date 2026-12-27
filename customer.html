@@ -23,19 +23,21 @@ html,body{height:100%;background:var(--bg);color:var(--ink);font:400 18px/1.35 I
 #idle p{font-size:clamp(18px,2.2vw,34px);color:#eee;margin-top:.4em}
 /* Order */
 #ord{gap:0}
-.list{flex:1 1 62%;display:flex;flex-direction:column;min-width:0;padding:4vh 3vw 3vh}
+.list{flex:1 1 62%;display:flex;flex-direction:column;min-width:0;min-height:0;padding:4vh 3vw 3vh}
 .hd{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:2vh;border-bottom:1px solid var(--line)}
 .hd h2{font-size:clamp(22px,2.4vw,38px);font-weight:600}
 .hd span{color:var(--mute);font-size:clamp(15px,1.4vw,22px)}
-.rows{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start}
-.rows .in{overflow:hidden}
-.row{display:grid;grid-template-columns:auto 1fr auto;gap:0 18px;align-items:baseline;padding:1.6vh 0;border-bottom:1px solid var(--line)}
-.row .q{color:var(--acc);font-weight:700;font-size:clamp(20px,2vw,32px);min-width:2.4em}
-.row .n{font-size:clamp(20px,2vw,32px);font-weight:500;overflow-wrap:anywhere}
-.row .s{font-size:clamp(20px,2vw,32px);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.row .m{grid-column:2/4;color:var(--mute);font-size:clamp(15px,1.4vw,22px);margin-top:2px}
+.rows{flex:1;min-height:0;overflow:hidden}
+/* Every size of a line hangs on two numbers: --f (letters) and --p (space between the lines). fit() finds them, so the whole order is always on the screen. */
+.rows .in{font-size:calc(clamp(20px,2vw,32px)*var(--f,1));column-gap:2.6vw}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:0 .88em;align-items:baseline;padding:calc(1.6vh*var(--p,1)) 0;border-bottom:1px solid var(--line);break-inside:avoid;line-height:calc(1.2 + .15*var(--p,1))}
+.row .q{color:var(--acc);font-weight:700;min-width:2.4em}
+.row .t{display:contents}.row .n{grid-area:1/2;font-weight:500;overflow-wrap:anywhere}
+.row .s{grid-area:1/3;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .m{grid-area:2/2/3/4;color:var(--mute);font-size:calc(clamp(15px,1.4vw,22px)*var(--f,1));margin-top:2px}
+/* A long order: size, milk and syrups follow the name in the same line. */
+.in.one .t{display:block;grid-area:1/2}.in.one .m{margin:0 0 0 .6em;font-size:.8em}.in.one .q,.in.cols .q{min-width:1.95em}
 .row.new{animation:none;background:linear-gradient(90deg,rgba(242,138,26,.16),transparent 70%)}
-.more{color:var(--mute);font-size:clamp(15px,1.4vw,22px);padding:1vh 0}
 .side{flex:0 0 38%;max-width:640px;display:flex;flex-direction:column;background:var(--card);border-left:1px solid var(--line)}
 .side .ph{flex:1;min-height:0;position:relative;overflow:hidden}
 .side .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
@@ -65,6 +67,9 @@ html,body{height:100%;background:var(--bg);color:var(--ink);font:400 18px/1.35 I
 #thx .tt{font-size:clamp(22px,2.6vw,40px);color:var(--mute)}
 #thx .ch{font-size:clamp(30px,4vw,64px);font-weight:700;color:var(--acc)}
 #thx .ft{font-size:clamp(18px,2vw,30px);color:var(--mute);margin-top:2vh}
+/* A very long order: the picture gives its place to the list, the total stands in one line below it. */
+#ord.wide{flex-direction:column}.wide .side{flex:none;max-width:none;border-left:0;border-top:1px solid var(--line)}.wide .side .ph{display:none}
+.wide .sum{display:flex;align-items:center;align-items:last baseline;gap:0 5vw;padding:2vh 3vw}.wide .sum .ls{flex:1;max-width:46vw}.wide .sum .t{flex:1;margin:0;padding:0;border:0}
 @media (max-aspect-ratio:1/1){#que{flex-direction:column}#que .qs{border-left:0;border-top:1px solid var(--line)}#ord{flex-direction:column}.side{flex:0 0 auto;max-width:none;border-left:0;border-top:1px solid var(--line)}.side .ph{display:none}}
 </style>
 </head>
@@ -98,15 +103,29 @@ function draw(d){
  if(!d||d.st==='idle'||(d.st==='order'&&!(d.lines||[]).length))return idle();
  if(d.st==='thanks'){if(d.until&&nowK()>d.until)return idle();
   $('#tTot').textContent='Оплачено '+so(d.total);$('#tCh').textContent=d.change?'Сдача: '+so(d.change):'';$('#tFt').textContent=d.foot||'Ждём вас снова';return show('thx')}
- const L=d.lines||[],max=9,shown=L.slice(-max),ids=L.map(l=>l.k);
+ const L=d.lines||[],ids=L.map(l=>l.k);
  $('#oNo').textContent=(d.no?'№'+d.no:'')+(d.type?' · '+d.type:'');
- $('#rows').innerHTML=(L.length>max?`<div class="more">Ещё позиций выше: ${L.length-max}</div>`:'')+shown.map(l=>`<div class="row${lastIds.length&&!lastIds.includes(l.k)?' new':''}"><span class="q">${l.q}×</span><span class="n">${esc(l.n)}</span><span class="s">${so(l.s)}</span>${l.m&&l.m.length?`<span class="m">${esc(l.m.join(' · '))}</span>`:''}</div>`).join('');
+ $('#rows').innerHTML=L.map(l=>`<div class="row${lastIds.length&&!lastIds.includes(l.k)?' new':''}"><span class="q">${l.q}×</span><span class="t"><span class="n">${esc(l.n)}</span>${l.m&&l.m.length?` <span class="m">${esc(l.m.join('\u00a0· '))}</span>`:''}</span><span class="s">${so(l.s)}</span></div>`).join('');
  lastIds=ids;
  const cnt=L.reduce((a,l)=>a+l.q,0);
- $('#sum').innerHTML=(d.disc||d.svc?`<div class="l"><span>Сумма · ${cnt} шт.</span><span>${so(d.sub)}</span></div>${d.disc?`<div class="l d"><span>${esc(d.disc.n)}</span><span>−${so(d.disc.a)}</span></div>`:''}${d.svc?`<div class="l"><span>${esc(d.svc.n)}</span><span>+${so(d.svc.a)}</span></div>`:''}`:`<div class="l"><span>Позиций</span><span>${cnt} шт.</span></div>`)
-  +`<div class="t"><span>Итого</span><b>${so(d.total)}</b></div>`;
+ $('#sum').innerHTML='<div class="ls">'+(d.disc||d.svc?`<div class="l"><span>Сумма · ${cnt} шт.</span><span>${so(d.sub)}</span></div>${d.disc?`<div class="l d"><span>${esc(d.disc.n)}</span><span>−${so(d.disc.a)}</span></div>`:''}${d.svc?`<div class="l"><span>${esc(d.svc.n)}</span><span>+${so(d.svc.a)}</span></div>`:''}`:`<div class="l"><span>Позиций</span><span>${cnt} шт.</span></div>`)
+  +`</div><div class="t"><span>Итого</span><b>${so(d.total)}</b></div>`;
  {const r=Q&&Q.done||[];$('#rdy').classList.toggle('on',!!r.length);$('#rdy').textContent='Готовы: '+r.slice(0,6).map(x=>'№'+x.no).join(', ')}
- show('ord')}
+ show('ord');fit()}
+/* The whole order is on the screen, however long it is (user 2026-12-27: "sadece küçülsün, ama hepsi gözüksün"). First the lines move together, then the letters get
+   smaller, with the milk and syrups beside the name when that leaves them bigger. Only when the letters would go below 16 px, the picture makes room and the lines stand
+   in two or more columns: whatever leaves the biggest letters. */
+function fit(){const o=$('#ord'),r=$('#rows'),box=r.parentNode;if(!o.classList.contains('on'))return;
+ const base=Math.min(32,Math.max(20,innerWidth*.02)),tall=innerWidth<=innerHeight,ways=r.querySelector('.m')?[false,true]:[false];
+ const put=(c,one)=>{o.classList.toggle('wide',!tall&&c>1);r.classList.toggle('one',one);r.classList.toggle('cols',c>1);r.style.columnCount=c>1?c:''};
+ const size=(f,p)=>{r.style.setProperty('--f',f);r.style.setProperty('--p',p)},fits=(f,p)=>(size(f,p),r.offsetHeight<=box.clientHeight);
+ /* The biggest letters (f) and spaces (p) that fit. min: anything smaller is of no use, then the answer is nothing. */
+ const best=min=>{if(min&&!fits(min,.15*min))return null;if(fits(1,1))return{f:1,p:1};const s=fits(1,.15),at=v=>s?fits(1,v):fits(v,.15*v);let a=s?.15:min||.3,b=1;
+  for(let i=0;i<5;i++){const v=(a+b)/2;if(at(v))a=v;else b=v}return s?{f:1,p:a}:{f:a,p:.15*a}};
+ put(1,false);let top=null;
+ for(let c=Math.max(1,Math.min(3,Math.ceil(r.children.length*18/box.clientHeight)));c<5;c++){for(const one of ways){if(top&&top.f>.97)break;put(c,one);const x=best(top&&top.f+.03);if(x)top={c,one,...x}}if(top.f*base>=16)break}
+ put(top.c,top.one);size(top.f,top.p)}
+addEventListener('resize',fit);
 function pull(){let s='',k='';try{s=localStorage.getItem('nero-cust')||'';k=localStorage.getItem('nero-queue')||''}catch(e){}
  if(k!==lastQ){lastQ=k;last=null;try{Q=JSON.parse(k||'null')}catch(e){Q=null}if(Q&&nowK()-Q.at>144e5)Q=null}
  if(s!==last){last=s;let d=null;try{d=JSON.parse(s)}catch(e){}draw(d)}

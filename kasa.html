@@ -2442,6 +2442,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Весь заказ на экране покупателя','Сколько бы ни было позиций, гость видит все сразу: строки сами становятся мельче.','Настройки → Экран покупателя']]],
+['Версия 0.4.54',[
  ['Всё в одном окне','Нажмите на напиток: размер, молоко и сироп сразу перед вами. Потом «Добавить».','Настройки → Размеры напитков'],
  ['Карточки без цен','Только фото и название, и фото стало крупнее. Цена видна в окне напитка и в заказе.','Настройки → Цены на карточках'],
  ['Любой объём','600, 700 мл и другие: размер и его цену добавляет офис.',''],
