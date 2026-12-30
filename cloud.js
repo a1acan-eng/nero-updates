@@ -83,7 +83,7 @@ window.NC=(()=>{
  let wt=null;const wallet=d=>{walData=d;if(wt)return;wt=setTimeout(()=>{wt=null;flush()},Math.max(1500,WGAP-(Date.now()-walAt)+200))};
  /* Shared documents of one branch in device_snapshots: 'wallet' (kasa → phones, owner), 'main' (which kasa is the main one), 'ostop' (stop-list set in the office → kasas), 'ps2612-…' (sales report of a month, kasa → office, owner),
     and of the whole business: 'supply' (office warehouse → kasas), 'sklad' (suppliers, between offices), 'bo' and 'bofoto' (copy of the office's menu, recipes and photos), 'oh2612' (what was changed in the office in a month), 'fx' (currency rates). getDoc: undefined = no connection, null = not there yet, {same:true} = nothing new since `known`. b: the document of another branch. */
- const doc=(n,b)=>n+'-'+(/^(supply|sklad|bo|bofoto|fx|oh\d{4})$/.test(n)?place.tenant_id:b||place.branch_id||place.tenant_id);
+ const doc=(n,b)=>n+'-'+(/^(supply|sklad|bo|bofoto|fx|gst|gset|oh\d{4})$/.test(n)?place.tenant_id:b||place.branch_id||place.tenant_id);
  async function getDoc(n,known,b){if(!sb||!place||!await live())return undefined;const q=f=>sb.from('device_snapshots').select(f).eq('tenant_id',place.tenant_id).eq('device',doc(n,b)).limit(1);
   const bad=e=>{lastErr=e.message;if(expired(e))renew();return undefined};
   /* Cheap check first: only the time; the whole document is fetched only when it changed. */

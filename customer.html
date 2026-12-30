@@ -102,7 +102,7 @@ function draw(d){
  const nm=logo(d&&d.shop);$('#idleName').innerHTML=nm;$('#sideName').innerHTML=nm;$('#queName').innerHTML=nm;$('#idleHi').textContent=(d&&d.hi)||'Добро пожаловать!';
  if(!d||d.st==='idle'||(d.st==='order'&&!(d.lines||[]).length))return idle();
  if(d.st==='thanks'){if(d.until&&nowK()>d.until)return idle();
-  $('#tTot').textContent='Оплачено '+so(d.total);$('#tCh').textContent=d.change?'Сдача: '+so(d.change):'';$('#tFt').textContent=d.foot||'Ждём вас снова';return show('thx')}
+  $('#tTot').textContent='Оплачено '+so(d.total);$('#tCh').textContent=d.change?'Сдача: '+so(d.change):'';$('#tFt').textContent=d.gst||d.foot||'Ждём вас снова';return show('thx')}
  const L=d.lines||[],ids=L.map(l=>l.k);
  $('#oNo').textContent=(d.no?'№'+d.no:'')+(d.type?' · '+d.type:'');
  $('#rows').innerHTML=L.map(l=>`<div class="row${lastIds.length&&!lastIds.includes(l.k)?' new':''}"><span class="q">${l.q}×</span><span class="t"><span class="n">${esc(l.n)}</span>${l.m&&l.m.length?` <span class="m">${esc(l.m.join('\u00a0· '))}</span>`:''}</span><span class="s">${so(l.s)}</span></div>`).join('');

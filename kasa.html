@@ -297,6 +297,8 @@ textarea{resize:none;overflow:hidden;overflow-wrap:anywhere;width:100%;border-ra
 .ln .mods em{font-style:italic}
 .ln.sent .t::after{content:"на баре";margin-left:8px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--acc2);color:var(--acc);vertical-align:2px;white-space:nowrap;display:inline-block}
 .lk.x{color:var(--bad)}
+.gsb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:0 12px;margin:6px 0;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left}.gsb.on{background:var(--sel);border-color:var(--selb)}.gsb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gsb small{display:block;font-size:12.5px;font-weight:500;color:var(--mute);line-height:1.25;overflow:hidden;text-overflow:ellipsis}.gsb.on{min-height:48px}.gsb .dsc{flex:none;color:var(--acc)}
+.gsh .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}.gsh .kp{max-width:none;margin-top:0}.gsh .gph{font-size:30px;font-weight:700;letter-spacing:-.01em;min-height:44px;font-variant-numeric:tabular-nums}.gsh .gph i{font-style:normal;color:var(--mute);opacity:.55}.gsh .gm{display:block;width:100%;text-align:left;min-height:56px;margin-top:8px}.gsh .gm small{display:block}.gsh input,.gsh select{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;min-width:0}.gsh .gbd{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;margin-top:8px}.gsh .gd{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.gsh .gd i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line)}.gsh .gd i.f{background:var(--acc);border-color:var(--acc)}.gsh .gd i.z{border-style:dashed;border-color:var(--acc)}@media(max-width:700px){.gsh .g2{grid-template-columns:minmax(0,1fr)}.gsh .g2>*+*{margin-top:12px}}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .acts .btn2{padding:0 8px;font-size:14px}
 .qp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}
@@ -474,6 +476,7 @@ html.exe .top .logo{pointer-events:none}
 <script src="bar.js"></script>
 <script src="hall.js"></script>
 <script src="food.js"></script>
+<script src="guest.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="store.js"></script>
 <script src="cloud.js"></script>
@@ -528,10 +531,10 @@ function orderSlip(s,copy){const P=S.prn,D=dtf(s.ts),st='<div class="st">'+'*'.r
  <div>Зал:&nbsp; ${esc(s.type||'С собой')} Гостей: 1</div>${s.tb?`<div>Стол: ${esc(s.tb.replace(/^Стол /,''))}</div>`:''}${s.name?`<div>Гость: ${esc(s.name)}</div>`:''}${dl}
  <div class="r3"><span>Наименование</span><span>К-во</span><span>Сумма</span></div>${dl}
  ${rows.map(r=>`<div class="r3"><span>${esc(r.n)}</span><span>${!r.mod&&Math.abs(r.q)>1?Math.abs(r.q):''}</span><span>${r.u?nf(r.u*Math.abs(r.q)):''}</span></div>`).join('')}${dl}
- ${s.disc?pr2('Скидка '+esc(s.disc.n)+' '+s.disc.pct+'%','-'+nf(s.disc.a))+pr2('Без скидки:',nf(s.sub??s.total+s.disc.a)):''}${s.svc?pr2('Сервисный сбор:','+'+nf(s.svc)):''}
+ ${s.disc?pr2(s.disc.pct?'Скидка '+esc(s.disc.n)+' '+s.disc.pct+'%':esc(s.disc.n),'-'+nf(s.disc.a))+pr2('Без скидки:',nf(s.sub??s.total+s.disc.a)):''}${s.svc?pr2('Сервисный сбор:','+'+nf(s.svc)):''}
  ${pr2(s.refund?'ИТОГО ВОЗВРАТ:':'ИТОГО К ОПЛАТЕ:',nf(Math.abs(s.total)))}${dl}
  ${(s.parts||[{m:s.m,a:s.total}]).map(p=>pr2(esc(PAYLONG[p.m]||p.m),nf(Math.abs(p.a)+(p.m===CASH?s.change||0:0)))).join('')}${s.change?pr2('Сдача',nf(s.change)):''}
- <div class="c">ВСЕ СУММЫ В СУМ</div><br><div class="c">${esc(P.foot||'СПАСИБО! ЖДЕМ ВАС СНОВА!')}</div><br>${dl}<div class="c">ПОДПИСЬ</div>${dl}`}
+ ${s.gst&&!s.refund?`<br><div class="c">${esc(s.gst.t)}</div>`:''}<div class="c">ВСЕ СУММЫ В СУМ</div><br><div class="c">${esc(P.foot||'СПАСИБО! ЖДЕМ ВАС СНОВА!')}</div><br>${dl}<div class="c">ПОДПИСЬ</div>${dl}`}
 /* «На бар»: a slip for the person making the drinks (iiko «бегунок»). Off by default, Настройки → Чековый принтер. */
 const barSlip=(o,L)=>`<div class="tt">НА БАР · №${o.no}</div>${pr2(esc(o.type||''),tm(Date.now()))}${o.tn?`<div class="tt">${esc(o.tn)}</div>`:''}${pr2(esc(o.name||''),esc(S.user||''))}<hr class="sol">${L.map(l=>`<div class="big">${l.qty} × ${esc(l.name)}${l.size&&l.size!=='x'&&SZ[l.size]?' '+SZ[l.size].l:''}</div>${l.desc?`<div>${esc(l.desc)}</div>`:''}${l.note?`<div><b>“${esc(l.note)}”</b></div>`:''}`).join('<br>')}<hr class="sol">`;
 function fiscSlip(s,copy){const P=S.prn,D=dtf(s.ts,true),hr='<hr class="sol">';
@@ -566,7 +569,7 @@ function tovSlip(s,copy){const P=S.prn,D=dtf(s.ts),st='<div class="st">'+'*'.rep
  ${pr2('Дата:',D.d+' '+D.t)}${pr2('Кассир: '+esc(s.doneBy||s.cashier||s.by||''),'Заказ № '+s.no)}${dl}
  ${pr2('Наименование','Сумма')}${dl}
  ${rows.map(r=>{const q=Math.abs(r.q);return `<div class="${r.mod?'mi':''}">${esc(r.n)}</div><div class="tq">${q} ${r.un} x ${nf(r.u)}&nbsp;&nbsp;${nf(r.u*q)}</div>`}).join('')}${dl}
- ${s.disc?pr2('Скидка '+s.disc.pct+'%:','-'+nf(s.disc.a)):''}${s.svc?pr2('Сервисный сбор:','+'+nf(s.svc)):''}
+ ${s.disc?pr2(s.disc.pct?'Скидка '+s.disc.pct+'%:':'Скидка:','-'+nf(s.disc.a)):''}${s.svc?pr2('Сервисный сбор:','+'+nf(s.svc)):''}
  ${pr2(s.refund?'Итого возврат:':'Итого к оплате:',nf(Math.abs(s.total)))}${dl}
  ${(s.parts||[{m:s.m,a:s.total}]).map(p=>pr2(esc(PAYLONG[p.m]||p.m),nf(Math.abs(p.a)+(p.m===CASH?s.change||0:0)))).join('')}${s.change?pr2('Сдача',nf(s.change)):''}${dl}
  ${pr2('ИТОГО:',nf(Math.abs(s.total)))}${dl}
@@ -1050,14 +1053,14 @@ function custSnap(){const c=S.cust||{};const base={shop:(S.prn&&S.prn.head)||'Ca
  if(!c.on)return {...base,st:'idle'};
  const o=typeof cur==='function'?cur():null;
  if(o&&o.lines.length){custThx=null;const d=discAmt(o);
-  return {...base,st:'order',no:o.no,type:o.type,sub:sub(o),total:total(o),disc:d?{n:discLabel(o.disc),a:d}:null,svc:(typeof svcAmt==='function'&&svcAmt(o))?{n:`Обслуживание ${S.svc.pct}%`,a:svcAmt(o)}:null,
+  return {...base,st:'order',no:o.no,type:o.type,sub:sub(o),total:total(o),disc:d?{n:discLabel(discOf(o)),a:d}:null,svc:(typeof svcAmt==='function'&&svcAmt(o))?{n:`Обслуживание ${S.svc.pct}%`,a:svcAmt(o)}:null,
    lines:o.lines.map(l=>{const p=P.find(x=>x.id===l.pid),m=[];if(l.size&&l.size!=='x'&&SZ[l.size])m.push(SZ[l.size].l);
     if(p)p.g.forEach(gid=>(l.sel[gid]||[]).forEach(oid=>{const op=GR[gid]?.opts.find(x=>x.id===oid);if(op)m.push(op.n)}));else if(l.desc)m.push(l.desc);if(p&&l.oc)m.push('Свой стакан');
     return {k:`${l.pid}|${l.size}|${l.desc||''}|${l.qty}`,n:l.name,q:l.qty,s:l.price*l.qty,m}})}}
  if(custThx&&Date.now()<custThx.until)return {...base,...custThx};
  return {...base,st:'idle'}}
 function custPush(){try{const j=JSON.stringify(custSnap());if(j!==custPush.j){custPush.j=j;localStorage.setItem('nero-cust',j);custBC&&custBC.postMessage(1)}}catch(e){}}
-function custPaid(sale){if(!S.cust?.on)return;custThx={st:'thanks',total:sale.total,change:sale.change||0,until:Date.now()+8000};custPush();setTimeout(custPush,8100)}
+function custPaid(sale){if(!S.cust?.on)return;custThx={st:'thanks',total:sale.total,change:sale.change||0,...(sale.gst?{gst:sale.gst.t}:{}),until:Date.now()+8000};custPush();setTimeout(custPush,8100)}
 const custT=()=>window.__TAURI__?.core?.invoke;
 async function custOpen(quiet){if(custOpen.busy)return;custOpen.busy=1;setTimeout(()=>custOpen.busy=0,15000);const inv=custT();
  if(inv){try{const r=String(await inv('customer_display_open',{secondOnly:!!quiet})),n=r.split(':')[1];if(!quiet)toast(r.startsWith('single')?`Второй экран не найден (мониторов: ${n||1}): экран покупателя открыт окном на этом мониторе`:r.startsWith('already')?'Экран покупателя уже открыт':`Экран покупателя открыт на втором мониторе (мониторов: ${n})`)}catch(e){toast('Не удалось открыть экран покупателя: '+(e&&e.message||e))}}
@@ -1107,7 +1110,7 @@ const since=o=>{const m=Math.floor((Date.now()-o.t0)/60000);return m<60?m+' ми
 const hallState=(m,mine)=>id=>{const x=m[id],k=id&&id===mine?' mine':'';if(!x)return k?{k:'mine',a:'этот заказ',say:'этот заказ'}:null;if(!x.o.length)return{k:'cook'+k,a:'готовится',say:'оплачен, готовится'};
  const s=x.o.reduce((a,o)=>a+total(o),0);return{k:'busy'+k,a:nf(s),b:since(x.o.reduce((a,o)=>a.t0<o.t0?a:o)),say:`занят, ${x.o.length>1?`заказов ${x.o.length}, `:''}${so(s)}`}};
 /* All goods of a go to b; a is gone. The bar keeps what it already has. */
-function joinOrders(a,b){a.lines.forEach(l=>{const s=b.lines.find(x=>!x.sent===!l.sent&&x.pid===l.pid&&x.size===l.size&&x.desc===l.desc&&(x.note||'')===(l.note||'')&&x.price===l.price);if(s)s.qty+=l.qty;else b.lines.push(l)});if(a.name&&!b.name)b.name=a.name;if(a.cut)b.cut=a.cut;
+function joinOrders(a,b){a.lines.forEach(l=>{const s=b.lines.find(x=>!x.sent===!l.sent&&x.pid===l.pid&&x.size===l.size&&x.desc===l.desc&&(x.note||'')===(l.note||'')&&x.price===l.price);if(s)s.qty+=l.qty;else b.lines.push(l)});if(a.name&&!b.name)b.name=a.name;if(a.cut)b.cut=a.cut;if(a.gst&&!b.gst){b.gst=a.gst;b.gx=a.gx}
  S.bar.q.forEach(t=>{if(t.oid===a.id)t.oid=b.id});S.orders=S.orders.filter(o=>o!==a);S.cur=b.id;log('join',{order:b.no,item:'из заказа №'+a.no,sum:total(b)});barName(b);barRun();save()}
 /* seat = the order that looks for a table; without it the whole hall: a free table opens a new order, a taken one its order. */
 function hallSheet(seat){if(!hallOn())return;reset();$('#sheet').classList.add('wide','hallw');const R=S.hall.rooms.filter(r=>r.t.length),here=seat&&NHALL.find(S.hall,seat.tb);let rid=here?here.r.id:R.some(r=>r.id===hallSheet.r)?hallSheet.r:R[0].id,pick='';hallPull();
@@ -1184,8 +1187,10 @@ function lineBonus(l,seller,goods=true){const p=P.find(x=>x.id===l.pid);if(!p)re
  return Math.round(b*l.qty)}
 
 /* Bonus is counted from what the guest really paid: a 20% discount cuts the bonus by 20% too. */
-const disShare=o=>{const s=sub(o);return s>0?Math.max(0,(s-discAmt(o))/s):1};
-const orderBonus=(o,goods)=>Math.round(o.lines.reduce((a,l)=>a+lineBonus(l,sellerOf(o),goods),0)*disShare(o));
+/* What a guest gets for free lies on its own line: a free coffee does not cut the bonus for the sandwich beside it. */
+const disShare=o=>{const s=sub(o);return s>0?Math.max(0,(s-disc0(o)-(gCalc(o)?.pu||0))/s):1};
+const gShare=o=>{const R=gCalc(o);return i=>{const l=o.lines[i],v=l.price*l.qty;return R&&v>0?Math.max(0,1-R.g[i]/v):1}};
+const orderBonus=(o,goods)=>{const f=gShare(o);return Math.round(o.lines.reduce((a,l,i)=>a+lineBonus(l,sellerOf(o),goods)*f(i),0)*disShare(o))};
 /* Who gets the bonus: the person at the till, or anyone on shift picked in the order (tap the bonus line). */
 const onShift=()=>S.work.filter(w=>!w.out&&!stale(w)).map(w=>w.n);
 const sellerOf=o=>o.seller&&onShift().includes(o.seller)?o.seller:S.user;
@@ -1257,10 +1262,18 @@ function hhSheet(){reset();const H=clone(S.hh),all=[...new Set(P.map(p=>p.c))];H
   else if(b.id==='ok'){if(H.on&&(!H.cats.length||!H.pct||H.from>=H.to))return toast(!H.cats.length?'Выберите категории':!H.pct?'Укажите скидку':'Начало должно быть раньше конца');S.hh=H;save();toast('Счастливые часы: '+(H.on?'включены':'выключены'));setSheet()}}}
 function newOrder(){const o={id:Date.now()+Math.random(),no:S.no++,type:S.defType,name:'',tb:'',tn:'',lines:[],disc:hhOn()?hhDisc():null,t0:Date.now(),by:S.user,ok:{}};S.orders.push(o);S.cur=o.id;save();return o}
 const sub=o=>o.lines.reduce((a,l)=>a+l.price*l.qty,0);
-const discAmt=o=>{const d=o.disc;if(!d)return 0;return Math.round(o.lines.reduce((a,l)=>{const p=P.find(x=>x.id===l.pid);return a+((!d.cats||d.cats.includes(p?.c))&&!(d.auto&&l.per)?l.price*l.qty:0)},0)*d.pct/100/100)*100};
+const disc0=o=>{const d=o.disc;if(!d)return 0;return Math.round(o.lines.reduce((a,l)=>{const p=P.find(x=>x.id===l.pid);return a+((!d.cats||d.cats.includes(p?.c))&&!(d.auto&&l.per)?l.price*l.qty:0)},0)*d.pct/100/100)*100};
+/* ---- Гости (guest.js): o.gst = the guest of the order, o.gx = {cup: 1 = keep the free cup for later, cmp: 1 = without the offer, pts: 1 = pay with points}. What the guest gets
+   is worked out anew on every look, so it follows the order; it is written down only when the order is paid. ---- */
+const gOn=()=>!!(window.NGST&&NGST.on),gRec=o=>gOn()&&o&&o.gst?NGST.raw(o.gst):null,gCup=p=>{const c=NGST.cfg.c;return !!p&&!p.add&&(c.length?c.includes(p.c):Object.keys(p.pr).some(k=>k!=='x'&&(NR.sz(k)||{}).u==='мл'))};
+function gCalc(o){const g=gRec(o);if(!g||!o.lines.length)return null;const d=o.disc;return NGST.calc(NGST.cfg,g,o.lines.map(l=>{const p=P.find(x=>x.id===l.pid),hit=d&&(!d.cats||d.cats.includes(p?.c))&&!(d.auto&&l.per);
+  return{p:l.price,q:l.qty,c:p?p.c:'',cup:gCup(p),x:p&&p.pr[l.size]!=null?Math.max(0,linePrice(p,l.size,l.sel||{})-p.pr[l.size]):0,pct:hit?d.pct:0,per:l.per?1:0}}),{rest:sub(o)-disc0(o),off:{cup:o.gx&&o.gx.cup,cmp:o.gx&&o.gx.cmp},pts:o.gx&&o.gx.pts,cut:RULES.cut})}
+const discAmt=o=>disc0(o)+(gCalc(o)?.a||0);
+/* The discount as the receipt names it: the one of the order, the guest's, or both. */
+const discOf=o=>{const a=disc0(o),R=gCalc(o),t=R&&R.a?NGST.label(NGST.cfg,R):'',d=o.disc;if(!t)return d?{n:d.n,pct:d.pct,a,ok:d.ok}:null;return{n:a?`${d.n} −${d.pct}% + ${t}`:t,pct:0,a:a+R.a,...(a&&d.ok?{ok:d.ok}:{})}};
 const svcAmt=o=>{const v=S.svc;return v&&v.on&&v.types.includes(o.type)?Math.round((sub(o)-discAmt(o))*v.pct/100/100)*100:0};
 const total=o=>sub(o)-discAmt(o)+svcAmt(o);
-const discLabel=d=>`${d.n} −${d.pct}%${d.cats?' на '+d.cats.join(', ').toLowerCase():''}`;
+const discLabel=d=>`${d.n}${d.pct?` −${d.pct}%`:''}${d.cats?' на '+d.cats.join(', ').toLowerCase():''}`;
 const hits=()=>{const c={};S.sales.filter(s=>!s.refund).forEach(s=>(s.lines||[]).forEach(l=>c[l.pid]=(c[l.pid]||0)+l.q));
  const ids=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);['cap','lat','ame','cro','ilat','esp','sand','raf'].forEach(i=>ids.includes(i)||ids.push(i));
  return ids.slice(0,8).map(i=>P.find(p=>p.id===i)).filter(Boolean)};
@@ -1409,7 +1422,8 @@ function render(){
  :`<div class="oh2"><div class="seg">${(S.otypes.includes(o.type)?S.otypes:[...S.otypes,o.type]).map(x=>`<button class="${o.type===x?'on':''}" data-type="${esc(x)}">${esc(x)}</button>`).join('')}</div><input id="oname" placeholder="${hallOn()?'Имя гостя':'Имя гостя или стол'}" value="${esc(o.name)}" aria-label="${hallOn()?'Имя гостя':'Имя гостя или стол'}">${hallOn()||o.tn?`<button class="tbB${o.tn?' on':''}" id="tbB">${esc(o.tn||'Стол')}</button>`:''}</div>
   <div class="lines">${o.lines.length?o.lines.map((l,i)=>`<div class="ln ${l.sent?'sent':''} ${openLn===i?'open':l===lastLn?'last'+(fx&&!l.sent&&lineG(l)?' lg':''):''}" data-ln="${i}"><span class="t">${esc(l.name)}${fx&&SZ[l.size]?` <i class="lz">${SZ[l.size].l}</i>`:''}</span><span class="pr">${so(l.price*l.qty)}</span><div class="mrow"><button class="nb${l.note?' on':''}" data-note="${i}" aria-label="Комментарий к ${esc(l.name)}" title="Комментарий">${ic('note',1.8)}</button><div class="mods">${modRows(l,fx)}</div></div><div class="qty"><span class="qn"><button class="qb" data-dec="${i}" aria-label="Меньше">−</button><b>${l.qty}</b><button class="qb" data-inc="${i}" aria-label="Больше">+</button></span><span class="sp"></span><span class="la">${!l.sent&&l.qty>1?`<button class="lk" data-split="${i}">Один иначе</button>`:''}${l.sent?'':`<button class="lk" data-edit="${i}">${fx&&lineG(l)?'+ '+lineG(l):'Изменить'}</button>`}<button class="lk x" data-rm="${i}" aria-label="Убрать ${esc(l.name)}">Убрать</button></span></div></div>`).join(''):'<p class="empty">Заказ пуст. Нажмите на товар.</p>'}</div>
   <div class="foot"><div class="tot"><span>${count} шт.</span><span>${so(s)}</span></div>
-  ${o.disc&&(d||!o.disc.auto)?`<div class="tot"><button class="lnk" id="disc">${esc(discLabel(o.disc))}</button><span class="dsc">−${so(d)}</span></div>`:''}
+  ${o.disc&&(disc0(o)||!o.disc.auto)?`<div class="tot"><button class="lnk" id="disc">${esc(discLabel(o.disc))}</button><span class="dsc">−${so(disc0(o))}</span></div>`:''}
+  ${gOn()?gRow(o):''}
   ${bon||onShift().length>1&&motCfg('snack').roles.length&&orderBonus(o)?`<div class="tot">${onShift().length>1?`<button class="lnk" id="seller" title="Нажмите, чтобы выбрать, кто продал">Бонус: ${esc(sellerOf(o))} ▾</button>`:`<span>Бонус ${esc(sellerOf(o))}</span>`}<span class="bon">+${so(bon)}</span></div>`:''}
   ${tb?`<div class="tot"><span title="Командный бонус за стаканы: делится поровну между сотрудниками на смене">Стаканы ${tc} шт. · команде${tn>1?' ('+tn+')':''}</span><span class="bon">+${so(tb)}</span></div>`:''}
   ${sv?`<div class="tot"><span>Сервисный сбор ${S.svc.pct}%</span><span>+${so(sv)}</span></div>`:''}
@@ -1571,6 +1585,57 @@ function discSheet(o){
   else{const d=k==='staff'?{id:'staff',n:'Сотруднику',pct:30}:{id:'m',n:'Ручная скидка',pct:+b.dataset.p};
    need('disc',o,'Скидка на заказ',ok=>{o.disc={...d,by:S.user,ok};log('disc',{order:o.no,n:d.n,pct:d.pct,sum:discAmt(o),ok});save();discSheet(o);render()})}};
 }
+/* ---- Гость: the row in the order, the window with the number, and what goes to the guest's account when the order is paid or given back. ---- */
+const gName=g=>g.nm||NGST.show(g.ph);
+function gRow(o){const g=gRec(o);if(!g)return `<button class="gsb" id="gsb"><span>${ic('gift',1.8).replace('<svg','<svg width="18" height="18" style="vertical-align:-3px;margin-right:6px"')}Гость</span><span class="note" style="margin:0">номер телефона</span></button>`;
+ const R=gCalc(o),t=R&&R.a?NGST.label(NGST.cfg,R):'';return `<button class="gsb on" id="gsb"><span>${esc(gName(g))}<small>${esc(t||NGST.state(NGST.cfg,g))}</small></span>${R&&R.a?`<span class="dsc">−${so(R.a)}</span>`:''}</button>`}
+function gPaid(sale,o,R){const C=NGST.cfg,pt=NGST.earn(C,sale.total-sale.svc,R.cap),d={st:R.st,pt:pt-R.pu};
+ NGST.put({g:o.gst,k:'s',ts:sale.ts,no:sale.no,sum:sale.total,n:1,by:S.user,...(d.st?{st:d.st}:{}),...(d.pt?{pt:d.pt}:{}),...(R.free?{free:R.free,fa:R.fa}:{}),...(R.pu?{pu:R.pu}:{}),...(R.cmp?{ca:R.cmp.a,cid2:R.cmp.id,...(R.cmp.u?{u:{[R.cmp.u]:1}}:{})}:{})});
+ sale.gst={id:o.gst,...d,...(R.cmp&&R.cmp.u?{u:R.cmp.u}:{}),t:NGST.after(C,NGST.raw(o.gst),pt)+(R.cap?'. Сегодня чашки и баллы больше не начисляются':'')}}
+/* A refund takes back what the returned goods had brought; when the whole receipt is returned, the free cup, the points and the birthday are there again. */
+function gBack(s,a,q){const G=s.gst,b=G.bk=G.bk||{st:0,pt:0},all=(s.ref||0)+a>=s.total;let st,pt;
+ if(all){st=-G.st-b.st;pt=-G.pt-b.pt}else{st=0;s.lines.forEach((l,i)=>{const n=Math.min(l.e||0,q[i]);if(n){l.e-=n;st-=n}});pt=G.pt>0?-Math.round(G.pt*a/s.total):0}
+ b.st+=st;b.pt+=pt;NGST.put({g:G.id,k:'r',no:s.no,sum:-a,by:S.user,...(all?{n:-1}:{}),...(st?{st}:{}),...(pt?{pt}:{}),...(all&&G.u?{u:{[G.u]:-1}}:{})})}
+/* o = the order; without one the same window finds a guest to look at. */
+function guestSheet(o){let d='',id=o?o.gst||'':'',nm='',bd=['',''],ed=false;const C=NGST.cfg;NGST.sync();
+ const MON=Array.from({length:12},(_,i)=>NGST.bdT(String(i+1).padStart(2,'0')+'-01').split(' ')[1]),bdV=()=>bd[0]&&bd[1]?String(bd[1]).padStart(2,'0')+'-'+String(bd[0]).padStart(2,'0'):'';
+ const fields=()=>`<input id="gn" class="w" placeholder="Имя, если скажет" value="${esc(nm)}" maxlength="40" aria-label="Имя гостя" autocomplete="off" style="width:100%"><div class="gbd"><select id="gd" aria-label="День рождения: день"><option value="">День</option>${Array.from({length:31},(_,i)=>`<option ${+bd[0]===i+1?'selected':''}>${i+1}</option>`).join('')}</select><select id="gmo" aria-label="День рождения: месяц"><option value="">Месяц рождения</option>${MON.map((m,i)=>`<option value="${i+1}" ${+bd[1]===i+1?'selected':''}>${m}</option>`).join('')}</select></div>`;
+ const ask=()=>{const M=NGST.look(d),full=NGST.ph(d),has=full&&NGST.find(full),t=d.padEnd(9,'·'),fm=`${t.slice(0,2)} ${t.slice(2,5)} ${t.slice(5,7)} ${t.slice(7)}`;
+  $('#sheet').innerHTML=`<h3>${o?`Гость заказа №${o.no}`:'Гости'}</h3><div class="g2"><div><div class="gph" aria-live="polite">+998 ${fm.replace(/·+/g,x=>`<i>${x}</i>`)}</div>
+   ${M.length?M.slice(0,full?1:3).map(g=>`<button class="opt gm" data-g="${g.id}"><b>${esc(gName(g))}</b><small>${full||!g.nm?'':'…'+g.ph.slice(-4)+' · '}${esc(NGST.state(C,g))} · ${nWord(g.n0,'чек','чека','чеков')}</small></button>`).join(''):full&&!has?`<p class="note"><b>Новый гость.</b> Спросите, согласен ли он, чтобы мы сохранили номер: он нужен только для подарков.</p>${fields()}<button class="btn" id="gadd" style="margin-top:12px">Добавить гостя</button>`:`<p class="note">${d.length>3?'Такого номера ещё нет. Наберите его целиком, и гость добавится.':'Наберите номер. Если гость уже есть, хватит последних четырёх цифр.'}</p>`}</div>
+   <div class="kp">${[1,2,3,4,5,6,7,8,9,'C',0,'⌫'].map(k=>`<button data-kp="${k}" aria-label="${k==='C'?'Стереть всё':k==='⌫'?'Стереть цифру':k}">${k}</button>`).join('')}</div></div>
+  <div class="sbar"><button class="btn2" id="cx">Закрыть</button></div>`};
+ const card=()=>{const g=NGST.raw(id);if(!g){id='';return ask()}const R=o&&gCalc(o),now=Date.now(),n=Math.max(0,g.st),X=o&&o.gx||{},off=C.camps.filter(c=>NGST.fits(c,g,now)!==null),free=C.mode==='cup'&&o?NGST.calc(C,g,[],{rest:0}).free||gTry(o,{...X,cup:0}).free:0,cmp=o?gTry(o,{...X,cmp:0}).cmp:null;
+  $('#sheet').innerHTML=`<h3>${esc(gName(g))}</h3><p class="note">${g.nm?NGST.show(g.ph)+' · ':''}${g.bd?'день рождения '+NGST.bdT(g.bd)+' · ':''}${g.n0?`${nWord(g.n0,'чек','чека','чеков')}, последний ${new Date(g.l).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}`:'ещё не покупал'}</p>
+   ${ed?`<div class="grp">${fields()}<div class="opts" style="margin-top:10px"><button class="opt" id="edk">Сохранить</button><button class="opt" id="edx">Отмена</button></div></div>`:`
+   ${C.mode==='cup'?`<div class="gd" role="img" aria-label="Чашек ${n} из ${C.n}">${Array.from({length:C.n},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}<i class="z"></i></div><p style="font-size:18px;font-weight:700;margin:0">${n>=C.n?`Бесплатных чашек: ${Math.floor(n/C.n)}`:`${n} из ${C.n}, ещё ${C.n-n} до бесплатной`}</p>`:`<p style="font-size:26px;font-weight:700;margin:6px 0">${NGST.num(g.pt)} баллов</p>`}
+   ${o&&o.lines.length?`${free?`<div class="tog"><div><b>${free>1?'Бесплатно сейчас: '+NGST.cups(free):'Чашка бесплатно в этом заказе'}</b><div class="note">${X.cup?'Гость оставил её на другой раз.':R&&R.fa?'−'+so(R.fa):''}</div></div><button class="sw ${X.cup?'':'on'}" data-x="cup" role="switch" aria-checked="${!X.cup}" aria-label="Чашка бесплатно"></button></div>`:''}
+    ${cmp?`<div class="tog"><div><b>${esc(cmp.n)}</b><div class="note">−${so(cmp.a)}</div></div><button class="sw ${X.cmp?'':'on'}" data-x="cmp" role="switch" aria-checked="${!X.cmp}" aria-label="${esc(cmp.n)}"></button></div>`:''}
+    ${C.mode==='pts'&&g.pt>=100?`<div class="tog"><div><b>Оплатить баллами</b><div class="note">${X.pts&&R?'−'+so(R.pu):`до ${so(gTry(o,{...X,pts:1}).pu)}`}</div></div><button class="sw ${X.pts?'on':''}" data-x="pts" role="switch" aria-checked="${!!X.pts}" aria-label="Оплатить баллами"></button></div>`:''}
+    ${R&&R.cap?`<p class="note"><b>На сегодня хватит:</b> на этот номер уже ${nWord(C.day,'чек','чека','чеков')}, чашки и баллы больше не начисляются.</p>`:''}`
+   :off.length?`<p class="note">Сейчас действует: ${esc(off.map(c=>`${c.n} (${NGST.benefit(c)})`).join('; '))}</p>`:''}
+   <div class="opts" style="margin-top:14px"><button class="opt" id="ged">Имя и день рождения</button>${o?'<button class="opt" id="grm">Убрать из заказа</button>':`<button class="opt" id="gfx">Исправить ${C.mode==='cup'?'чашки':'баллы'}</button>`}</div>`}
+  <div class="sbar">${o?'':'<button class="btn2" id="bk">Другой гость</button>'}<button class="btn" id="cx">Готово</button></div>`};
+ const draw=()=>id?card():ask(),take=x=>{id=x;if(o){o.gst=x;o.gx={};save();render()}draw()};
+ reset();$('#sheet').classList.add('gsh');if(!id)$('#sheet').classList.add('wide');draw();open();
+ $('#sheet').oninput=e=>{if(e.target.id==='gn')nm=e.target.value};$('#sheet').onchange=e=>{if(e.target.id==='gd')bd[0]=e.target.value;if(e.target.id==='gmo')bd[1]=e.target.value};
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.kp;
+  if(k!==undefined){d=k==='C'?'':k==='⌫'?d.slice(0,-1):(d+k).slice(0,9);draw()}
+  else if(b.dataset.g)take(b.dataset.g);
+  else if(b.id==='gadd'){if(!!bd[0]!==!!bd[1])return toast('Выберите и день, и месяц рождения');const x=NGST.save({ph:d,n:nm,bd:bdV()},S.user);if(!x)return toast('Проверьте номер');toast('Гость добавлен');take(x)}
+  else if(b.dataset.x){o.gx={...(o.gx||{}),[b.dataset.x]:(o.gx||{})[b.dataset.x]?0:1};save();render();draw()}
+  else if(b.id==='grm'){delete o.gst;delete o.gx;save();close();render()}
+  else if(b.id==='ged'){const g=NGST.raw(id);nm=g.nm;bd=g.bd?[+g.bd.slice(3),+g.bd.slice(0,2)]:['',''];ed=true;draw()}
+  else if(b.id==='edx'){ed=false;draw()}
+  /* A birthday that already stands is not moved by just anybody: it brings a gift. */
+  else if(b.id==='edk'){if(!!bd[0]!==!!bd[1])return toast('Выберите и день, и месяц рождения');const g=NGST.raw(id),v=bdV(),go=()=>{NGST.edit(id,{n:nm,bd:v});ed=false;render();o?guestSheet(o):guestCard(id)};if(g.bd&&g.bd!==v)need('disc',null,'Изменить день рождения гостя',go);else go()}
+  else if(b.id==='gfx')need('disc',null,'Исправить счёт гостя',()=>guestFix(id));
+  else if(b.id==='bk'){id='';d='';nm='';bd=['',''];$('#sheet').classList.add('wide');draw()}
+  else if(b.id==='cx'){close();render()}};
+ if(guestSheet.go){const x=guestSheet.go;guestSheet.go='';id=x;draw()}}
+const gTry=(o,x)=>gCalc({...o,gx:x})||{free:0,pu:0,cmp:null},guestCard=id=>{guestSheet.go=id;guestSheet(null)};
+function guestFix(id){const C=NGST.cfg,cup=C.mode==='cup',g=NGST.raw(id);let n=0;reset();const st=cup?1:1000,draw=()=>{$('#sheet').innerHTML=`<h3>${esc(gName(g))}</h3><p class="note">Если чашку забыли записать или записали лишнюю. Исправление увидит офис.</p><div class="qty" style="justify-content:center;gap:18px;margin:18px 0"><button class="qb" data-n="-1" aria-label="Меньше">−</button><b style="font-size:26px;min-width:150px;text-align:center">${cup?NGST.cups(Math.max(0,g.st)+n):NGST.num(g.pt+n)+' баллов'}</b><button class="qb" data-n="1" aria-label="Больше">+</button></div><div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="go" ${n?'':'disabled'}>Записать</button></div>`};draw();open();
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n){const v=n+b.dataset.n*st;if((cup?Math.max(0,g.st):g.pt)+v>=0)n=v;draw()}else if(b.id==='cx')guestCard(id);else if(b.id==='go'){NGST.put({g:id,k:'a',by:S.user,[cup?'st':'pt']:cup&&g.st<0?n-g.st:n});save();guestCard(id)}}}
 /* ---- Payment: one or several methods. A card can never be more than what is left (iiko paid cash change from a card overpay).
    Part in cash, part by card: type the first amount and tap the other method, which then takes the rest. ---- */
 function paySheet(o){
@@ -1602,18 +1667,18 @@ function paySheet(o){
    if(a<r){put(a);const L=PAY.filter(x=>x!==m);m=L.length===1?L[0]:'';draw();return}
    put(r);finishPay(o,parts,cash?a-r:0)}};
 }
-const bonItems=(o,goods)=>{const seller=sellerOf(o),sh=disShare(o);return o.lines.filter(l=>lineBonus(l,seller,goods)).map(l=>({n:COF.includes(P.find(x=>x.id===l.pid)?.c)&&!S.bonus[l.pid]?.on&&!NPAY.salesPct(S.pay,roleOf(seller),P.find(x=>x.id===l.pid)?.c)?l.name+' · сироп':l.name,q:l.qty,b:Math.round(lineBonus(l,seller,goods)*sh)}))};
+const bonItems=(o,goods)=>{const seller=sellerOf(o),sh=disShare(o),f=gShare(o);return o.lines.map((l,i)=>({l,i})).filter(({l,i})=>lineBonus(l,seller,goods)*f(i)>0).map(({l,i})=>({n:COF.includes(P.find(x=>x.id===l.pid)?.c)&&!S.bonus[l.pid]?.on&&!NPAY.salesPct(S.pay,roleOf(seller),P.find(x=>x.id===l.pid)?.c)?l.name+' · сироп':l.name,q:l.qty,b:Math.round(lineBonus(l,seller,goods)*f(i)*sh)}))};
 function finishPay(o,parts,change){
- const t=total(o),d=discAmt(o),used=useStock(o.lines),b=orderBonus(o),seller=sellerOf(o),ms=[...new Set(parts.map(p=>p.m))];
- const sale={ts:Date.now(),no:o.no,at:tm(Date.now()),total:t,sub:sub(o),disc:o.disc?{n:o.disc.n,pct:o.disc.pct,a:d,ok:o.disc.ok}:null,m:ms.length>1?'Смешанная':ms[0],parts:parts.map(p=>({...p})),change,type:o.type,name:o.name,...(o.tn?{tb:o.tn}:{}),svc:svcAmt(o),cc:S.concept,
+ const t=total(o),d=discAmt(o),used=useStock(o.lines),b=orderBonus(o),R=gCalc(o),seller=sellerOf(o),ms=[...new Set(parts.map(p=>p.m))];
+ const sale={ts:Date.now(),no:o.no,at:tm(Date.now()),total:t,sub:sub(o),disc:discOf(o),m:ms.length>1?'Смешанная':ms[0],parts:parts.map(p=>({...p})),change,type:o.type,name:o.name,...(o.tn?{tb:o.tn}:{}),svc:svcAmt(o),cc:S.concept,
   items:o.lines.map(l=>`${l.qty}× ${l.name}${l.desc?' ('+l.desc+')':''}`),by:seller,cashier:S.user,shift:S.shift?.id,
-  lines:o.lines.map(l=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,q:l.qty,p:l.price,...(l.oc?{oc:1}:{}),...(l.per?{per:l.per,p0:l.p0}:{})})),bonus:b,team:teamSplit(teamBonus(o),seller),cups:teamCups(o),bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
+  lines:o.lines.map((l,i)=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,q:l.qty,p:l.price,...(R&&R.g[i]?{g:R.g[i]}:{}),...(R&&R.e[i]?{e:R.e[i]}:{}),...(l.oc?{oc:1}:{}),...(l.per?{per:l.per,p0:l.p0}:{})})),bonus:b,team:teamSplit(teamBonus(o),seller),cups:teamCups(o),bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
   bItems:bonItems(o)};
- applyMot(sale,o);barAdd(o,o.lines.filter(l=>!l.sent));S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;save();drwAuto(parts);custPaid(sale);receipt(sale,used)}
+ if(R)gPaid(sale,o,R);applyMot(sale,o);barAdd(o,o.lines.filter(l=>!l.sent));S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;save();drwAuto(parts);custPaid(sale);receipt(sale,used)}
 function receipt(s,used){reset();const own=printOwn();
  $('#sheet').innerHTML=`<h3>Чек №${s.no}</h3><div class="note">${s.at} · ${esc(s.by)} · ${esc(s.type||'')}${s.tb?' · '+esc(s.tb):''}${s.name?' · '+esc(s.name):''}</div>
  ${s.change?`<p style="font-size:30px;font-weight:700;margin:12px 0">Сдача: ${so(s.change)}</p>`:''}
- <table class="rows">${s.items.map(i=>`<tr><td style="text-align:left">${esc(i)}</td></tr>`).join('')}${s.disc?`<tr><td style="text-align:left">${esc(s.disc.n)} −${s.disc.pct}%: −${so(s.disc.a)}</td></tr>`:''}${(s.parts||[]).map(p=>`<tr><td style="text-align:left">${esc(p.m)}: ${so(p.a)}</td></tr>`).join('')}<tr><td><b>Итого ${so(s.total)}</b></td></tr></table>${s.bonus?`<p class="bon">+${so(s.bonus)} бонус начислен ${esc(s.by)} (выплата в конце месяца)</p>`:''}
+ <table class="rows">${s.items.map(i=>`<tr><td style="text-align:left">${esc(i)}</td></tr>`).join('')}${s.disc?`<tr><td style="text-align:left">${esc(discLabel(s.disc))}: −${so(s.disc.a)}</td></tr>`:''}${(s.parts||[]).map(p=>`<tr><td style="text-align:left">${esc(p.m)}: ${so(p.a)}</td></tr>`).join('')}<tr><td><b>Итого ${so(s.total)}</b></td></tr></table>${s.gst?`<p class="note"><b>${esc(s.gst.t)}</b></p>`:''}${s.bonus?`<p class="bon">+${so(s.bonus)} бонус начислен ${esc(s.by)} (выплата в конце месяца)</p>`:''}
  ${Object.keys(used).length?`<div class="ded"><b>Списано со склада:</b> ${Object.entries(used).map(([k,q])=>`${esc(ING[k][0])} ${ip(k,q)}`).join(' · ')}</div>`:''}
  <p class="note" id="rst" role="status">${own?'':'Чек печатается на принтере Windows (не фискальный). Фискализация ОФД: следующий этап.'}</p><div class="sbar"><button class="btn2" id="rp">Печать чека</button><button class="btn2" id="tc">Товарный чек</button><button class="btn" id="nx">Новый заказ</button></div>`;open();
  /* The sheet closes by itself when there is no change to give and nobody touches it. */
@@ -1937,21 +2002,21 @@ function histSheet(ok){if(!ok&&!can(me(),'hist'))return need('hist',null,'Арх
 function checkView(s){reset();const left=s.total-(s.ref||0);
  $('#sheet').innerHTML=`<h3>${s.refund?'Возврат по чеку №'+s.refundOf:'Чек №'+s.no}</h3><p class="note">${new Date(s.ts).toLocaleString('ru-RU')} · ${esc(s.by)}${s.type?' · '+esc(s.type):''}${s.tb?' · '+esc(s.tb):''}${s.name?' · '+esc(s.name):''}${s.refund?' · '+esc(s.reason)+(s.ok?' · подтвердил '+esc(s.ok):''):''}</p>
  <table class="rows">${(s.lines||[]).map((l,i)=>`<tr><td style="text-align:left">${l.q}× ${esc(l.n)}${l.desc?`<div class="note">${esc(l.desc)}</div>`:''}${s.refQ?.[i]?` <span class="tagx r">возвращено ${s.refQ[i]}</span>`:''}</td><td>${so(l.p*l.q)}</td></tr>`).join('')}
- ${s.disc?`<tr><td>${esc(s.disc.n)} −${s.disc.pct}%</td><td>−${so(s.disc.a)}</td></tr>`:''}${s.svc?`<tr><td>Сервисный сбор</td><td>+${so(s.svc)}</td></tr>`:''}${(s.parts||[{m:s.m,a:s.total}]).map(p=>`<tr><td>${esc(p.m)}</td><td>${so(p.a)}</td></tr>`).join('')}<tr><td><b>Итого</b></td><td><b>${so(s.total)}</b></td></tr></table>
+ ${s.disc?`<tr><td>${esc(discLabel(s.disc))}</td><td>−${so(s.disc.a)}</td></tr>`:''}${s.svc?`<tr><td>Сервисный сбор</td><td>+${so(s.svc)}</td></tr>`:''}${(s.parts||[{m:s.m,a:s.total}]).map(p=>`<tr><td>${esc(p.m)}</td><td>${so(p.a)}</td></tr>`).join('')}<tr><td><b>Итого</b></td><td><b>${so(s.total)}</b></td></tr></table>
  ${s.ref?`<p class="note">Уже возвращено: ${so(s.ref)}. Осталось: ${so(left)}.</p>`:''}
  <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn2" id="pr">Печать копии</button>${!s.refund?'<button class="btn2" id="tc">Товарный чек</button>':''}${!s.refund&&left>0?'<button class="btn" id="rf">Возврат</button>':''}</div>`;open();
  $('#sheet').onclick=e=>{const id=e.target.id;if(id==='bk'){H.k=1;histSheet()}if(id==='tc')printTov(s);if(id==='pr'){if(can(me(),'reprint'))printSale(s,true);else need('reprint',null,`Повторная печать чека №${s.no}`,()=>printSale(s,true))}if(id==='rf'){if(!S.shift)return toast('Сначала откройте смену');refundSheet(s)}}}
 /* Refund: choose items, reason, method. Goes into this shift's X and Z reports and takes the bonus back. */
 function refundSheet(s){
- const lines=s.lines||[],full=lines.reduce((a,l)=>a+l.p*l.q,0)||s.total,ratio=s.total/full;s.refQ=s.refQ||{};
+ const lines=s.lines||[],pr=l=>l.p-(l.g||0)/l.q,full=lines.reduce((a,l)=>a+pr(l)*l.q,0)||s.total,ratio=s.total/full;s.refQ=s.refQ||{};
  const q=lines.map((l,i)=>l.q-(s.refQ[i]||0)),ms=[...new Set((s.parts||[{m:s.m}]).map(p=>p.m))];let m=ms[0],r='',c='',back=false;
- const amt=()=>Math.min(s.total-(s.ref||0),Math.round(lines.reduce((a,l,i)=>a+l.p*q[i],0)*ratio));
+ const amt=()=>Math.min(s.total-(s.ref||0),Math.round(lines.reduce((a,l,i)=>a+pr(l)*q[i],0)*ratio));
  /* Paid in two ways: each method gives back no more than it took. The chosen one goes first, the others give the rest. */
  const ways=()=>{let a=amt();const out=[],add=(x,v)=>{if(v<=0)return;const p=out.find(y=>y.m===x);p?p.a+=v:out.push({m:x,a:v});a-=v};
   [m,...ms.filter(x=>x!==m)].forEach(x=>add(x,Math.min(a,(s.parts||[{m:s.m,a:s.total}]).reduce((n,p)=>n+(p.m===x?p.a:0),0)-((s.refM||{})[x]||0))));add(m,a);return out};
  const ok=()=>amt()>0&&r&&(r!=='Другое'||c.trim());
  const draw=()=>{$('#sheet').innerHTML=`<h3>Возврат по чеку №${s.no}</h3><p class="note">Выберите, что возвращаем. Сумма с учётом скидки. Возврат попадёт в X- и Z-отчёт этой смены, бонус продавца уменьшится.</p>
-  <table class="rows">${lines.map((l,i)=>{const mx=l.q-(s.refQ[i]||0);return `<tr><td style="text-align:left">${esc(l.n)}<div class="note">${l.desc?esc(l.desc)+' · ':''}${so(l.p)}</div></td><td><div class="qty" style="justify-content:flex-end"><button class="qb" data-rd="${i}" aria-label="Меньше">−</button><b>${q[i]} / ${mx}</b><button class="qb" data-ri="${i}" aria-label="Больше">+</button></div></td></tr>`}).join('')}<tr><td><b>К возврату</b></td><td><b>${so(amt())}</b></td></tr></table>
+  <table class="rows">${lines.map((l,i)=>{const mx=l.q-(s.refQ[i]||0);return `<tr><td style="text-align:left">${esc(l.n)}<div class="note">${l.desc?esc(l.desc)+' · ':''}${so(l.p)}${l.g?' · гостю подарено '+so(l.g):''}</div></td><td><div class="qty" style="justify-content:flex-end"><button class="qb" data-rd="${i}" aria-label="Меньше">−</button><b>${q[i]} / ${mx}</b><button class="qb" data-ri="${i}" aria-label="Больше">+</button></div></td></tr>`}).join('')}<tr><td><b>К возврату</b></td><td><b>${so(amt())}</b></td></tr></table>
   ${ms.length>1&&amt()<s.total-(s.ref||0)?`<div class="grp"><h4>Вернуть сначала на</h4><div class="opts">${ms.map(x=>`<button class="opt ${x===m?'on':''}" data-m="${x}">${x}</button>`).join('')}</div></div>`:''}
   ${amt()?`<p class="note">Деньги возвращаются: <b>${ways().map(p=>`${esc(p.m)} ${so(p.a)}`).join(', ')}</b></p>`:''}
   <div class="grp"><h4>Причина <em>обязательно</em></h4><div class="opts">${RFR.map(x=>`<button class="opt ${x===r?'on':''}" data-r="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
@@ -1964,7 +2029,7 @@ function refundSheet(s){
   if(d.rd!==undefined){const i=+d.rd;if(q[i]>0)q[i]--;draw()}else if(d.ri!==undefined){const i=+d.ri;if(q[i]<lines[i].q-(s.refQ[i]||0))q[i]++;draw()}
   else if(d.m){m=d.m;draw()}else if(d.r){r=d.r;draw()}else if(b.id==='bk2'){back=!back;draw()}else if(b.id==='cx')checkView(s)
   else if(b.id==='go'&&ok())need('refund',null,`Возврат по чеку №${s.no}`,okBy=>{const a=amt(),W=ways(),bon=Math.round((s.bonus||0)*a/s.total);
-   const rl=lines.map((l,i)=>({...l,q:q[i]})).filter(l=>l.q);
+   const rl=lines.map((l,i)=>({...l,q:q[i],...(l.g?{g:Math.round(l.g*q[i]/l.q)}:{})})).filter(l=>l.q);if(s.gst)gBack(s,a,q);
    S.sales.push({ts:Date.now(),no:s.no,refundOf:s.no,refund:true,at:tm(Date.now()),total:-a,m:W.length>1?'Смешанная':W[0].m,parts:W.map(p=>({m:p.m,a:-p.a})),items:rl.map(l=>`${l.q}× ${l.n}`),lines:rl,by:s.by,doneBy:S.user,shift:S.shift.id,bonus:-bon,team:s.team?Object.fromEntries(Object.entries(s.team).map(([n,v])=>[n,-Math.round(v*a/s.total)])):null,cups:s.cups?Math.round(s.cups*a/s.total):0,reason:r,comment:c,ok:okBy});
    s.ref=(s.ref||0)+a;s.refM=s.refM||{};W.forEach(p=>s.refM[p.m]=(s.refM[p.m]||0)+p.a);lines.forEach((l,i)=>{if(q[i])s.refQ[i]=(s.refQ[i]||0)+q[i]});arcTouch('sales',s);
    if(back){const L=usedL(useStock(rl,-1,'back'));if(L.length)mvDoc('back',{no:s.no,L})}log('refund',{order:s.no,sum:a,items:rl.map(l=>`${l.q}× ${l.n}`),reason:r,comment:c,ok:okBy});save();drwAuto(W);toast(`Возврат ${so(a)} проведён`);checkView(s)})};
@@ -2298,6 +2363,7 @@ function moreSheet(){reset();$('#sheet').classList.add('wide','more');const b=(i
    b('shs','shift',`<span>Кассовые смены<small>расхождения, принять смену</small></span>`,'log'),
    b('mny','cash',`<span>Деньги<small>прибыль, касса, сейф, банк</small></span>`,'money'),
    barOn()?b('br','cup',`<span>Бар<small>заказы в работе: ${NBAR.split(S.bar.q,Date.now(),S.bar).cook.length}</small></span>`):'',
+   gOn()?b('gsm','gift',`<span>Гости<small>чашки, баллы, номер</small></span>`):'',
    hallOn()?b('hlz','table',`<span>Зал<small>столы и их заказы</small></span>`):''),
   g('Контроль',b('jr','journal',`<span>Журнал<small>удаления, скидки, возвраты</small></span>`,'log'),
    b('sus','alert',`<span>Подозри&shy;тельные действия<small>удаления, возвраты, ящик</small></span>`,'susp'),
@@ -2317,7 +2383,7 @@ function moreSheet(){reset();$('#sheet').classList.add('wide','more');const b=(i
    b('cl','cloud',`<span>Облако<small>вход, отправка, новый компьютер</small></span>`,'cloud'),
    b('nw','spark',`<span>Что нового<small>что умеет касса</small></span>`))].join('')}
  <div class="sbar"><button class="btn" id="cx">Готово</button></div>`;open();
- $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='br')barSheet();if(id==='mx')expSheet();if(id==='ms')supplySheet();if(id==='mc')cashSheet();if(id==='mt')stopSheet();if(id==='lb')labelSheet();if(id==='st')stockSheet();if(id==='jr')need('log',null,'Журнал',()=>journal());if(id==='se')setSheet();if(id==='hlz')hallSheet();if(id==='fdt')foodSheet();if(id==='pln')planSheet();if(id==='bm')need('bonusAll',null,'Зарплата всех сотрудников',()=>wagesSheet(true));if(id==='hr')hrSheet();if(id==='ch')champSheet();if(id==='mdk')need('staff',null,'Медкнижки',()=>medSheet());if(id==='pk')need('report',null,'Часы пик',()=>peakSheet());if(id==='mny')need('money',null,'Деньги',()=>moneySheet());if(id==='rps')need('report',null,'Отчёт о продажах',()=>repSheet());if(id==='shs')need('log',null,'Кассовые смены',()=>shiftsSheet());if(id==='sus')need('susp',null,'Подозрительные действия',()=>suspSheet());if(id==='nw')newsSheet();if(id==='cl')need('cloud',null,'Облако',()=>cloudSheet())}}
+ $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')close();if(id==='br')barSheet();if(id==='mx')expSheet();if(id==='ms')supplySheet();if(id==='mc')cashSheet();if(id==='mt')stopSheet();if(id==='lb')labelSheet();if(id==='st')stockSheet();if(id==='jr')need('log',null,'Журнал',()=>journal());if(id==='se')setSheet();if(id==='hlz')hallSheet();if(id==='gsm')guestSheet(null);if(id==='fdt')foodSheet();if(id==='pln')planSheet();if(id==='bm')need('bonusAll',null,'Зарплата всех сотрудников',()=>wagesSheet(true));if(id==='hr')hrSheet();if(id==='ch')champSheet();if(id==='mdk')need('staff',null,'Медкнижки',()=>medSheet());if(id==='pk')need('report',null,'Часы пик',()=>peakSheet());if(id==='mny')need('money',null,'Деньги',()=>moneySheet());if(id==='rps')need('report',null,'Отчёт о продажах',()=>repSheet());if(id==='shs')need('log',null,'Кассовые смены',()=>shiftsSheet());if(id==='sus')need('susp',null,'Подозрительные действия',()=>suspSheet());if(id==='nw')newsSheet();if(id==='cl')need('cloud',null,'Облако',()=>cloudSheet())}}
 /* ---- The computer's clock (clock.js). When it was wrong, the journal says so: what stood on the computer and what the kasa counts from now on. ---- */
 const clkOff=()=>window.NCLK&&NCLK.o||0,clkT=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),clkDay=()=>Math.abs(clkOff())>864e5;
 const clkBy=()=>{const m=Math.round(Math.abs(clkOff())/6e4),h=Math.floor(m/60);return`${clkOff()>0?'отстают':'спешат'} на ${h?h+' ч ':''}${m%60||!h?m%60+' мин':''}`.trim()};
@@ -2442,6 +2508,9 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Гости','Гость называет номер, касса помнит его чашки: купил пять, шестая бесплатно. Включает офис.','В заказе → Гость'],
+ ['Предложения для гостей','День рождения, «давно не был», утренние часы: касса сама даёт лучшую скидку.','В заказе → Гость']]],
+['Версия 0.4.55',[
  ['Весь заказ на экране покупателя','Сколько бы ни было позиций, гость видит все сразу: строки сами становятся мельче.','Настройки → Экран покупателя']]],
 ['Версия 0.4.54',[
  ['Всё в одном окне','Нажмите на напиток: размер, молоко и сироп сразу перед вами. Потом «Добавить».','Настройки → Размеры напитков'],
@@ -3028,7 +3097,7 @@ $('#view').addEventListener('click',e=>{
  else if(d.split){const i=+d.split,l=o.lines[i];l.qty--;productSheet(P.find(p=>p.id===l.pid),l,'split',i)}
  else if(d.note!==undefined)noteSheet(+d.note);
  else if(d.edit){const i=+d.edit,l=o.lines[i];productSheet(P.find(p=>p.id===l.pid),l,'edit',i)}
- else if(b.id==='disc'||b.id==='disc2')discSheet(o);
+ else if(b.id==='disc'||b.id==='disc2')discSheet(o);else if(b.id==='gsb')guestSheet(o);
  else if(b.id==='seller'){const a=onShift(),i=a.indexOf(sellerOf(o));o.seller=a[(i+1)%a.length];save();render();toast('Бонус получит: '+o.seller)}
  else if(b.id==='send'){const nw=o.lines.filter(l=>!l.sent),n=nw.reduce((a,l)=>a+l.qty,0);barAdd(o,nw);if(S.prn.bar&&n)printHtml(barSlip(o,nw));o.lines.forEach(l=>l.sent=true);save();render();toast(`На бар: ${n} шт.${S.prn.bar?' Печатается бегунок':''}`)}
  else if(b.id==='delO')deleteOrder();
@@ -3144,6 +3213,9 @@ async function pullRemote(){if(!MAIN||!window.NC||!NC.place)return;const t=await
 const mainTick=()=>checkMain(S.claimMain).then(()=>{if(MAIN&&S.claimMain){delete S.claimMain;save()}});/* The branches of the business: rarely, they change once a year. */
 const listTick=()=>{if(window.NC&&NC.place&&!halt)NC.places(true)};setTimeout(listTick,4000);setInterval(listTick,216e5);
 setTimeout(()=>mainTick().then(pullSupply).then(pullStop).then(pullPlan).then(planRun),2500);setInterval(mainTick,60000);setInterval(pullPlan,180000);setInterval(pullRemote,15000);setInterval(()=>pullSupply().then(pullStop),60000);setInterval(()=>repSoon(0),REP.GAP);
+/* Guests: the settings are looked at every five minutes, what other kasas wrote every minute while the program runs. */
+if(window.NGST){let st=null;const seen=()=>{if(S.user&&!$('#shade').classList.contains('on')&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName))render()};own=()=>{st=S.gst&&typeof S.gst==='object'?S.gst:(S.gst={});NGST.init(st,()=>{if(!halt)save()},seen)};own();let nG=0;
+ const gTick=()=>{if(!window.NC||!NC.place||halt)return;if(S.gst!==st)own();if(NGST.cfg.on||NGST.waiting||nG++%5===0)NGST.sync()};setTimeout(gTick,3500);setInterval(gTick,60000)}
 window.__nero={foodSheet,foodOf,FD,FDS,productSheet,putLine,hallSheet,hallSet,hallPull,hallBusy,setTable,joinOrders,barAdd,barPull,barTick,barSheet,barSet,BR,kstRun,kstData,KST,supUse,supInfo,supNeed,supStk,SUU,motNow,motState,medHint,medAll,medPull,medSheet,labelSheet,P,GR,ING,PRC,priceTick,recipe,stkKeys,useStock,stkCount,stkIn,stkTrans,stkWaste,stkOff,mvSave,mvRun,mvLoad,MV,save,mirror,planD,planRun,pullPlan,planLogEnd,pullRemoteExp,pullRemoteSup,pullRemoteAck,pullRemoteHr,pullRemoteMon,pullRemoteTr,trSend,trTake,trBack,trWait,trKey,takeRq,monTake,monMake,monRun,monLoad,MON,summ,xSlip,pullMenu,pullSupply,pullStop,checkMain,arcRun,repRun,REP,fitGrid,cellsOf,askG,render,get S(){return S},get MAIN(){return MAIN},get AB(){return AB}};
 if(window.NC){let hadPlace=!!NC.place;NC.on(cloudPill);NC.on(()=>{if(!!NC.place!==hadPlace){hadPlace=!!NC.place;MAIN=false;setBranch();if(hadPlace)setTimeout(()=>{checkMain();pullMenu();listTick()},300)}else if(hadPlace&&BRANCH!==(NC.place.branch||NC.place.tenant)){setBranch();if(S.user)render()}if(backlog&&NC.pending()<300){backlog=false;setTimeout(save,50)}});cloudPill()}
 render();

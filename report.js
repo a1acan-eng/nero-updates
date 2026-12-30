@@ -27,10 +27,10 @@ window.NREP=(()=>{
     ctx.item(line) → [id, name, size, size label, category], ctx.cost(line) → cost price of one portion or null, ctx.opts(line) → [[name, price]] of paid options. */
  function day(list,ctx){const D={k:list.length,n:0,rev:0,disc:0,svc:0,rn:0,rr:0},P=new Map(),O=new Map(),W=new Map(),M=new Map(),H=new Map(),C=new Map();
   list.forEach(s=>{const back=!!s.refund,sg=back?-1:1,by=s.by||'—',total=+s.total||0,svc=back?0:+s.svc||0,net=total-svc;
-   const L=s.lines&&s.lines.length?s.lines:[{n:'Без списка позиций',p:0,q:0}],full=L.reduce((a,l)=>a+(+l.p||0)*(+l.q||0),0);
+   const L=s.lines&&s.lines.length?s.lines:[{n:'Без списка позиций',p:0,q:0}],full=L.reduce((a,l)=>a+(+l.p||0)*(+l.q||0)-(+l.g||0),0);
    D.rev+=total;D.svc+=svc;if(back){D.rn++;D.rr-=total}else{D.n++;D.disc+=s.disc&&+s.disc.a||0}
    /* The paid sum is spread over the lines; the last one takes the rounding, so that the dishes always add up to the receipt. */
-   let left=net,qs=0;L.forEach((l,i)=>{const q=+l.q||0,r=i===L.length-1?left:full?Math.round(net*l.p*q/full):0;left-=r;qs+=sg*q;
+   let left=net,qs=0;L.forEach((l,i)=>{const q=+l.q||0,r=i===L.length-1?left:full?Math.round(net*(l.p*q-(+l.g||0))/full):0;left-=r;qs+=sg*q;
     const it=ctx.item(l),x=at(P,it[0]+'|'+it[2],()=>({it,q:0,r:0,c:0,qc:0,b:0})),g=at(C,by+'\n'+(it[4]||'Прочее'),()=>[0,0]);x.it=it;x.r+=r;g[0]+=sg*q;g[1]+=r;
     if(back)x.b+=q;else{x.q+=q;const c=ctx.cost(l);if(c!=null){x.c+=c*q;x.qc+=q}}
     if(full)ctx.opts(l).forEach(([n,p])=>{const o=at(O,n,()=>({q:0,r:0}));o.q+=sg*q;o.r+=p*q*Math.abs(net)/full*sg})});
@@ -397,7 +397,7 @@ window.NREP=(()=>{
   /* One row per dish of a receipt: enough to build any table in Excel. */
   st.out2={name:'Строки чеков',head:['Чек','Дата','Время','Час','Продавец','Оплата','Товар','Состав','Кол-во','Цена','Сумма до скидки','Скидка чека, %','Возврат','Касса'],rows:rows.flatMap(s=>(s.lines||[]).map(l=>[s.no,key(s.ts),hm(s.ts),new Date(s.ts).getHours(),s.by||'',pay(s),l.n,l.desc||'',(s.refund?-1:1)*l.q,l.p,(s.refund?-1:1)*l.p*l.q,s.disc?+s.disc.pct||0:0,s.refund?'да':'',s.dev]))};
   const more=s=>`<tr class="nrp-det"><td colspan="5"><table>${(s.lines||[]).map(l=>`<tr><td>${l.q}× <b>${esc(l.n)}</b>${l.desc?`<span class="nrp-s">${esc(l.desc)}</span>`:''}</td><td class="nr">${so(l.p*l.q)}</td></tr>`).join('')}
-   ${s.disc?`<tr><td>Скидка: ${esc(s.disc.n)} −${s.disc.pct}%${s.disc.ok&&s.disc.ok!==s.by?` · подтвердил ${esc(s.disc.ok)}`:''}</td><td class="nr">−${so(s.disc.a)}</td></tr>`:''}${s.svc?`<tr><td>Сервисный сбор</td><td class="nr">+${so(s.svc)}</td></tr>`:''}
+   ${s.disc?`<tr><td>Скидка: ${esc(s.disc.n)}${s.disc.pct?` −${s.disc.pct}%`:''}${s.disc.ok&&s.disc.ok!==s.by?` · подтвердил ${esc(s.disc.ok)}`:''}</td><td class="nr">−${so(s.disc.a)}</td></tr>`:''}${s.svc?`<tr><td>Сервисный сбор</td><td class="nr">+${so(s.svc)}</td></tr>`:''}
    ${paid(s).map(p=>`<tr><td>${esc(p.m)}</td><td class="nr">${so(p.a)}</td></tr>`).join('')}${s.change?`<tr><td>Сдача</td><td class="nr">${so(s.change)}</td></tr>`:''}<tr><td><b>Итого</b></td><td class="nr"><b>${so(s.total)}</b></td></tr></table>
    <p class="nrp-note">${[s.refund?`Возврат по чеку №${s.refundOf}${s.reason?': '+s.reason:''}${s.comment?' («'+s.comment+'»)':''}`:'',s.shift!=null?'Смена №'+s.shift:'',s.type,s.tb||'',s.cc,s.name?'Имя: '+s.name:'',s.cashier&&s.cashier!==s.by?'За кассой: '+s.cashier:'',s.doneBy?'Оформил: '+s.doneBy:'',s.ok&&s.ok!==s.by?'Подтвердил: '+s.ok:'',kasa(s.dev)].filter(Boolean).map(esc).join(' · ')}</p></td></tr>`;
   return`<div class="nrp-k"><div><small>Выручка</small><b>${so(rev)}</b></div><div><small>Чеки</small><b>${num(sale.length)}</b></div><div><small>Средний чек</small><b>${sale.length?so(sale.reduce((a,s)=>a+s.total,0)/sale.length):'—'}</b></div><div><small>Возвраты</small><b>${rf.length?so(-rf.reduce((a,s)=>a+s.total,0)):'0'}</b>${rf.length?`<span>${num(rf.length)} шт.</span>`:''}</div><div><small>Скидки</small><b>${dis?so(dis):'0'}</b></div></div>

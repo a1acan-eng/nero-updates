@@ -193,6 +193,7 @@ body:has(.shade.on) .toast{bottom:auto;top:18px} /* over an open window the mess
 <script src="food.js"></script>
 <script src="tags.js"></script>
 <script src="hist.js"></script>
+<script src="guest.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -457,7 +458,7 @@ const GROUPS=[
  ['menu','Меню и цены',0,null],
  ['stock','Склад',3,['Рабочий стол','Остатки','Движение товаров','Документы','Перемещения','Пересчёты','Списания','Что закупить','Контроль сроков','Закупочные цены','Себестоимость','Наборы для пересчёта','Склады','Контрагенты','Фасовки','Прейскурант цен']],
  ['fin','Финансы',5,['Прибыль и убытки','Движение денег','Кассовая книга','Баланс','Задолженность','Что, если','Закрытие месяца','Кассовые смены','Способы оплаты','Типы расходов','Внесения и изъятия','Курсы валют','Приём платежей']],
- ['mkt','Маркетинг',6,['Специальные предложения','Скидки','Персональная скидка','Промокоды','Бонусы гостей','Гости','Группы гостей','Отзывы']],
+ ['mkt','Маркетинг',6,['Гости','Бонусы гостей','Специальные предложения','Скидки','Персональная скидка','Промокоды','Группы гостей','Отзывы']],
  ['staff','Персонал',4,['Сотрудники','Должности и права','Расписание и табель','Зарплата','Бонус за продажи','Медкнижки']],
  ['ctrl','Контроль',4,['Состояние касс','Подозрительные действия','Фотоотчёты и чек-листы','Журнал действий','История изменений']],
  ['hall','Зал и экраны',7,['Схема зала','Экраны']],
@@ -471,7 +472,7 @@ const WHERE={'Смены':['Смены с расхождениями и приё
  'Рабочий стол':['Заказы филиалов, сборка и накладные',...SKL],'Наборы для пересчёта':['Считать можно не всё сразу, а одну группу: молочное, упаковку, сиропы',...KAS('«Ещё» → «Склад» → «Пересчёт», выберите группу')],'Себестоимость':['Себестоимость каждого блюда и размера','«Техкарты и себестоимость»','@tk'],
  'Контрагенты':['Поставщики и долги перед ними',...SKL],'Прейскурант цен':['Цена каждого товара склада',...SKL],
  'Приём платежей':['Вам вернули долг или вы заплатили по долгу: каждый платёж записывают у самого долга','«Задолженность»','#Задолженность'],
- 'Специальные предложения':['Утром дешевле, вечером фиксированная цена: цены по часам, дням и датам','«Периоды цен»','@periods'],'Скидки':['Скидка на заказ, по праву или с PIN старшего',...KAS('кнопка «Скидка» в заказе')],
+ 'Группы гостей':['Постоянные, новые, давно не были, скоро день рождения','«Гости»','#Гости'],'Скидки':['Скидка на заказ, по праву или с PIN старшего',...KAS('кнопка «Скидка» в заказе')],
  'Сотрудники':['Имена, должности, ставки и PIN',...KAS('«Ещё» → «Настройки» → «Сотрудники и PIN»')],'Должности и права':['Что можно без PIN старшего','«Правила касс»','#Правила касс'],
  'Организации':['Юридическое лицо и ИНН, которые стоят в чеке каждой точки','«Точки и реквизиты»','#Точки и реквизиты'],'Печатные формы':['Шапка, низ и вид чека, ширина бумаги',...KAS('«Ещё» → «Настройки»')],'Интеграции':['Отчёты кассы в Telegram-группу',...OWN]};
 /* Sales report (report.js): the page and the part it opens with. */
@@ -483,7 +484,7 @@ const MONV={'Прибыль и убытки':'pl','Движение денег':
 /* What the shop has and owes (balance.js). */
 const BALV={'Баланс':'bal','Задолженность':'debt'};
 const FORV={'Прогноз продаж':'days','Что закупить':'buy'}; /* forecast.js */
-const READY=[...Object.keys(BALV),...Object.keys(FORV),'Курсы валют',...Object.keys(REPV),...Object.keys(STKV),...Object.keys(MONV),'Что, если','Закрытие месяца','Месяц в Excel','Внесения и изъятия','Контроль сроков','Чеки','Журнал действий','История изменений','Остатки','Расписание и табель','Зарплата','Бонус за продажи','Медкнижки','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия','Состояние касс','Схема зала','Экраны','Перемещения','Точки и реквизиты'];
+const READY=['Гости','Бонусы гостей','Специальные предложения',...Object.keys(BALV),...Object.keys(FORV),'Курсы валют',...Object.keys(REPV),...Object.keys(STKV),...Object.keys(MONV),'Что, если','Закрытие месяца','Месяц в Excel','Внесения и изъятия','Контроль сроков','Чеки','Журнал действий','История изменений','Остатки','Расписание и табель','Зарплата','Бонус за продажи','Медкнижки','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия','Состояние касс','Схема зала','Экраны','Перемещения','Точки и реквизиты'];
 let view='dishes',openGrp='menu',soon=null;
 let F={q:'',cat:'',wo:'',del:false,open:{}};
 /* Branches of this business the account may open. The whole Office shows one of them (NC.place); the menu is common. */
@@ -576,7 +577,7 @@ function cloudLogin(next){$('#sheet').innerHTML=`<h2 class="h" style="font-size:
 $('#pubBtn').onclick=()=>publish();
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;D.mode=b.dataset.mode;if(!isHQ()&&brMany()&&D.branch===all0())D.branch=brHere();save();render();toast(isHQ()?'Вы в центре сети: меняете общее меню':'Вы в точке: общие позиции только для просмотра')};
 function crumb(t){$('#crumb').innerHTML=`${esc((soon&&GROUPS.find(g=>(g[3]||[]).includes(soon))||GROUPS.find(g=>g[0]==='menu'))[1])} · <b>${esc(t)}</b>`;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===D.mode))}
-function renderSoon(t){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();if(t==='Медкнижки')return medView();if(t==='Состояние касс')return fleetView();if(t==='Схема зала')return hallView();if(t==='Экраны')return scrView();if(t==='История изменений')return histView();if(t==='Перемещения')return moveView();if(t==='Точки и реквизиты')return shopView();
+function renderSoon(t){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();if(t==='Медкнижки')return medView();if(t==='Гости'||t==='Бонусы гостей'||t==='Специальные предложения')return guestView(t);if(t==='Состояние касс')return fleetView();if(t==='Схема зала')return hallView();if(t==='Экраны')return scrView();if(t==='История изменений')return histView();if(t==='Перемещения')return moveView();if(t==='Точки и реквизиты')return shopView();
  if(['Правила касс','Способы оплаты','Типы расходов','Внесения и изъятия'].includes(t))return rulesView(t);if(t==='Кассовые смены'||t==='Подозрительные действия')return ctrlView(t);if(t==='Остатки')return restView();if(t==='Расписание и табель'||t==='Зарплата')return staffView(t);
  if(REPV[t]||['Чеки','Журнал действий','Контроль сроков'].includes(t))return repView(t);if(STKV[t])return stkView(t);if(MONV[t])return monView(t);if(BALV[t])return balView(t);if(FORV[t])return forView(t);if(t==='Курсы валют')return fxView();if(t==='Что, если')return whatView();if(t==='Закрытие месяца')return closeView();if(t==='Месяц в Excel')return monthView();
  const w=WHERE[t],stage=GROUPS.find(g=>(g[3]||[]).includes(t))?.[2];
@@ -826,6 +827,15 @@ async function medView(){const T='Медкнижки',C=NMED.cloud,head=`<h1 cla
  await hrvLoad();const n=await C.take();if(soon!==T)return;const d=HRV.d;if(!d||n===null&&!C.at)return no('Нет связи с облаком, или касса ещё не присылала данные.','Обновить');
  $('#main').innerHTML=head+`<p class="sub">${d.branch?esc(d.branch)+'. ':''}Кто и до какого дня прошёл осмотр, касса напоминает сама.<span id="hrs"></span></p>${d.med?'':'<div class="banner">Записывать можно уже сейчас. Касса и телефоны начнут напоминать, когда обновите Nero на главной кассе.</div>'}<div id="medv"></div>`;Object.assign(REPS.med,{form:null,types:null});
  const U=NMED.mount($('#medv'),{doc:()=>C.doc,people:()=>(d.staff||[]).map(u=>({n:u.n,r:u.role||''})),edit:true,state:REPS.med,changed:()=>C.push()});C.on=()=>soon===T&&!REPS.med.form&&!REPS.med.types&&U.draw();C.say=(x,bad)=>{const e=$('#hrs');if(e){e.textContent=' '+x;e.className=bad?'warn':''}}}
+/* ---------- Маркетинг ---------- Guests, what they collect and what is offered to them (guest.js). Goes to the kasas by itself, without «Отправить в кассы». */
+const GSTS={st:null,list:{}};
+async function guestView(T){const head=`<h1 class="h">${T}</h1>`,no=(m,b)=>{$('#main').innerHTML=head+`<div class="soon" style="margin-top:18px">${m}<p style="margin:12px 0 0"><button class="btn" id="hrb">${b}</button></p></div>`};
+ $('#main').innerHTML=head+'<p class="sub">Загрузка…</p>';$('#main').onclick=e=>{if(e.target.id==='hrb')cloudIn()?guestView(T):cloudLogin(()=>soon===T&&guestView(T))};if(!cloudIn())return no('Гости приходят с касс через облако.','Войти в облако');
+ if(!GSTS.st){try{GSTS.st=JSON.parse(localStorage.getItem('nero-gst')||'null')}catch(e){}GSTS.st=GSTS.st||{};NGST.init(GSTS.st,()=>{try{localStorage.setItem('nero-gst',JSON.stringify(GSTS.st))}catch(e){}},()=>GSTS.on&&GSTS.on());setInterval(()=>{if(['Гости','Бонусы гостей','Специальные предложения'].includes(soon)&&cloudIn()&&document.visibilityState==='visible')NGST.sync()},60000)}
+ NGST.sync.force=1;GSTS.on=null;const n=await NGST.sync();if(soon!==T)return;if(n===null&&!NGST.sync.ok)return no('Нет связи с облаком.','Обновить');
+ const sub={'Гости':'Кто приходит, сколько накопил и когда был в последний раз.','Бонусы гостей':'За что гость возвращается: бесплатная чашка или баллы.','Специальные предложения':'Подарки и скидки гостям, которых касса узнала по номеру.'}[T];
+ $('#main').innerHTML=head+`<p class="sub">${sub}</p><div id="okn"></div><div id="gsv"></div>`;const o={cats:()=>cats('dish').map(c=>c.n),toast,many:plcs().length>1,who:()=>localStorage.getItem('nero-bo-who')||'Офис',state:GSTS.list};
+ if(T==='Гости'){const U=NGST.guests($('#gsv'),o);GSTS.on=()=>soon===T&&U.draw()}else NGST[T==='Бонусы гостей'?'program':'offers']($('#gsv'),o);oldKasas('гостей там ещё нет.','0.4.56')}
 /* ---------- Зал и экраны ---------- The hall (hall.js): the same document and the same editor as in the settings of the kasa. */
 async function hallView(){const T='Схема зала',C=NHALL.cloud,head=`<h1 class="h">${T}</h1>`,no=(m,b)=>{$('#main').innerHTML=head+`<div class="soon" style="margin-top:18px">${m}<p style="margin:12px 0 0"><button class="btn" id="hrb">${b}</button></p></div>`};
  $('#main').innerHTML=head+'<p class="sub">Загрузка…</p>';$('#main').onclick=e=>{if(e.target.id==='hrb')cloudIn()?hallView():cloudLogin(()=>soon===T&&hallView())};if(!cloudIn())return no('Схема зала уходит на кассы через облако.','Войти в облако');
