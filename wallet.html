@@ -139,7 +139,9 @@ function data(){
 }
 function days(d){
  const g={};d.work.forEach(w=>{const k=day(w.in);(g[k]=g[k]||{t:k,w:[],b:0,items:[]}).w.push(w)});
- d.sales.forEach(s=>{const k=day(s.ts);(g[k]=g[k]||{t:k,w:[],b:0,items:[]});const mine=s.by===user||!s.team;if(mine)g[k].b+=s.bonus||0;const tb=s.team&&s.team[user]||0;g[k].b+=tb;if(mine)(s.bItems||[]).forEach(x=>g[k].items.push({...x,ts:s.ts,agg:s.agg}));if(tb)g[k].items.push({n:'Стаканы (команда)',q:s.refund?-(s.cups||0):(s.cups||0),b:tb,ts:s.ts,agg:s.agg})});
+ d.sales.forEach(s=>{const k=day(s.ts);(g[k]=g[k]||{t:k,w:[],b:0,items:[]});const mine=s.by===user||!s.team;if(mine)g[k].b+=s.bonus||0;const tb=s.team&&s.team[user]||0,gb=s.g&&s.g[user]||0,cb=tb-gb;g[k].b+=tb;if(mine)(s.bItems||[]).forEach(x=>g[k].items.push({...x,ts:s.ts,agg:s.agg}));if(cb)g[k].items.push({n:'Стаканы (команда)',q:s.refund?-(s.cups||0):(s.cups||0),b:cb,ts:s.ts,agg:s.agg});
+  /* My part of the goods sold on my shift (kasa: shareGoods). */
+  if(gb){const all=Object.values(s.g).reduce((a,v)=>a+v,0);if((s.gi||[]).length)s.gi.forEach(x=>g[k].items.push({...x,b:x.b*gb/all,ts:s.ts,agg:s.agg}));else g[k].items.push({n:'Возврат товаров',q:1,b:gb,ts:s.ts})}});
  return Object.values(g).sort((a,b)=>b.t-a.t).map(x=>{const h=x.w.reduce((a,w)=>a+NPAY.hrs(w,now),0);
   const pay=!x.w.length?0:NPAY.wage(S.pay,STAFF.find(s=>s.n===user)||{},x.w,now).total;return {...x,h,pay}});
 }
@@ -200,7 +202,7 @@ function view(){
   <h2 class="cd">Последние дни</h2>${ds.slice(0,5).map(x=>`<div class="row"><div><b>${dt(x.t)}</b><div class="s">${x.w.length?x.w.map(w=>tm(w.in)+'–'+(w.out?tm(w.out):'сейчас')).join(', ')+' · '+hm(x.h):'смены нет'}</div></div><div class="r">${so(x.pay)}${x.b?`<div class="s acc">${pls(x.b)} бонус</div>`:''}</div></div>`).join('')}`;
  if(tab==='bonus'){const all=ds.flatMap(x=>x.items).sort((a,b)=>b.ts-a.ts);
   const by={};all.forEach(i=>{by[i.n]=by[i.n]||{q:0,b:0};by[i.n].q+=i.q;by[i.n].b+=i.b});
-  body=`<section class="bal"><div class="lbl">Твой бонус за продажи в этом месяце</div><div class="cd big acc">${pls(bon)}</div><div class="note">Сегодня: <b class="acc">${pls(td?td.b:0)}</b>. Процент с продажи товаров, которые отметил офис: снеки, платные добавки, кофе в пачках. Возвраты вычитаются. Выплачивается в конце месяца вместе с зарплатой.</div></section>
+  body=`<section class="bal"><div class="lbl">Твой бонус за продажи в этом месяце</div><div class="cd big acc">${pls(bon)}</div><div class="note">Сегодня: <b class="acc">${pls(td?td.b:0)}</b>. Процент с продажи товаров, которые отметил офис: снеки, платные добавки, кофе в пачках. Если на смене двое и больше, бонус делится по категории${(c=>c===''||c==null?'':c===0?'; стажёр бонус не получает':` (у тебя ${c})`)(NR.catOf(me&&me.cat))}. Возвраты вычитаются. Выплачивается в конце месяца вместе с зарплатой.</div></section>
   <h2 class="cd">По товарам</h2>${Object.entries(by).sort((a,b)=>b[1].b-a[1].b).map(([n,v])=>`<div class="row"><div><b>${esc(n)}</b><div class="s">${v.q} шт.</div></div><div class="r acc">${pls(v.b)}</div></div>`).join('')||`<p class="note">${bon>0?'Список по товарам начнётся с новых продаж.':'Продаж с бонусом пока нет.'}</p>`}
   ${all.length?`<h2 class="cd">Последние продажи</h2>${all.slice(0,15).map(i=>`<div class="row"><div><b>${i.q}× ${esc(i.n)}</b><div class="s">${dt(i.ts)} · ${i.agg?'за день':tm(i.ts)}</div></div><div class="r acc">${pls(i.b)}</div></div>`).join('')}`:''}`}
  if(tab==='mesai')body=`<section class="bal"><div class="lbl">Этот месяц</div><div class="cd big">${hm(hrs)}</div><div class="note">Приход и уход отмечаются на кассе по PIN. Здесь только просмотр.</div></section>

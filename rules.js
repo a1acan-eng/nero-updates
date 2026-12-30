@@ -110,5 +110,16 @@ window.NR=(()=>{
  function motText(c){const d=k=>k.slice(8)+'.'+k.slice(5,7)+'.'+k.slice(2,4),h=NPRC.hours(c),L=[];if(c.from||c.to)L.push([c.from?'с '+d(c.from):'',c.to?'по '+d(c.to):''].filter(Boolean).join(' '));if(c.d.length)L.push(NPRC.days(c.d));if(h!=='весь день')L.push(h);
   if(c.pays.length)L.push('оплата '+c.pays.join(', '));if(c.ot.length)L.push('заказ «'+c.ot.join('», «')+'»');if(c.cc.length)L.push(c.cc.join(', '));if(c.roles.length)L.push('получает '+c.roles.map(r=>ROLEN[r]||r).join(', '));if(c.thr)L.push('когда смена продала на '+c.thr.toLocaleString('ru-RU')+' сум');
   const t=L.length?L.join(' · '):'всегда, с каждой продажи';return t[0].toUpperCase()+t.slice(1)+(c.info?' · только показывается, не платится':'')}
- return{mot,motOn,motText,ROLEN,ACT,LEVEL,RANK,TYPE,CTO,goods,RISK,EV,EVR,SUSP,size,sz,szNew,def,norm,can,bday,bdayKey,bmonth,names,typeOf,fee,feeBy,risks,suspicious,describeSusp,hanging}
+ /* ---------- Who gets how much of a shared bonus (user 2026-12-30) ----------
+    Category of a barista: 0 = стажёр (never a bonus), 1, 2, 3; '' = not written yet. The bonus of a receipt is shared by those who are on shift at that moment: one category = equal parts,
+    different categories = by the shares w (as usual 4 : 5 : 6, so 3 with 1 is 60/40). Until everybody on the shift has a category, the parts are equal. */
+ const CATN={0:'Стажёр',1:'1 категория',2:'2 категория',3:'3 категория'},CATW={1:4,2:5,3:6},catOf=v=>v===0||v==='0'?0:[1,2,3].includes(+v)?+v:'';
+ function share(o){o=o&&typeof o==='object'?o:{};const w={};[1,2,3].forEach(k=>{const v=(o.w||{})[k];w[k]=v!=null&&v!==''&&+v>=0?Math.min(1000,+v):CATW[k]});return{on:o.on!==false,w}}
+ /* L = [{n, c}] → {name: sum}, whole sums that add up exactly; nobody to pay → null. */
+ function split(total,L,cfg){L=L.filter(x=>catOf(x.c)!==0);if(!total||!L.length)return null;let W=L.map(x=>catOf(x.c)===''?null:cfg.w[catOf(x.c)]);if(W.includes(null)||!W.some(x=>x>0))W=L.map(()=>1);
+  const all=W.reduce((a,x)=>a+x,0),R=W.map(x=>total*x/all),V=R.map(Math.floor);let rest=total-V.reduce((a,x)=>a+x,0);
+  R.map((x,i)=>[x-V[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,i])=>{if(rest>0){V[i]++;rest--}});const m={};L.forEach((x,i)=>{if(V[i])m[x.n]=V[i]});return m}
+ /* «1 и 3 категория: 46% / 54%» */
+ const shareText=c=>[[1,2],[2,3],[1,3]].map(([a,b])=>{const s=c.w[a]+c.w[b],p=s?Math.round(c.w[a]/s*100):50;return`${a} и ${b} категория: ${p}% / ${100-p}%`});
+ return{CATN,catOf,share,split,shareText,mot,motOn,motText,ROLEN,ACT,LEVEL,RANK,TYPE,CTO,goods,RISK,EV,EVR,SUSP,size,sz,szNew,def,norm,can,bday,bdayKey,bmonth,names,typeOf,fee,feeBy,risks,suspicious,describeSusp,hanging}
 })();

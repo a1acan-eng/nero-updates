@@ -100,6 +100,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="close.js"></script>
 <script src="rates.js"></script>
 <script src="balance.js"></script>
+<script src="room.js"></script>
+<script src="acct.js"></script>
 <script src="forecast.js"></script>
 <script src="med.js"></script>
 <script>
@@ -131,7 +133,9 @@ let mo=0;
 async function pull(){if(!window.NC||!NC.place)return;const r=await NC.walletGet(SRC==='cloud'&&!cErr?SAT:null);if(r&&r.same)return;
  if(!r||!r.data){const e=NC.error||'Касса ещё не отправила данные: войдите в облако на кассе';if(e!==cErr){cErr=e;view()}return}
  cErr='';const first=SRC!=='cloud';SRC='cloud';SAT=r.updated_at;const th=r.data.theme;norm(r.data);if(th)S.theme=th;if(first&&!has(0)&&has(1))mo=1;if(HUI)HUI.refresh();
- mnGet();if(typing())return;view()}
+ mnGet();if(!typing())view();door()}
+/* sahip.html#room opens the accounting room as soon as there is something to show. */
+const door=()=>{if(location.hash!=='#room'||!SRC)return;history.replaceState(null,'',location.pathname+location.search);repOpen('room')};
 /* The kasa's money book of this and last month (money.js). With it the profit here is the same number as on the page «Деньги»: with write-offs, missing goods
    and drawer differences, wages day by day. An older kasa does not send it: then the page adds up the summary itself. */
 const MN={docs:[],k:'',t:0,busy:false};
@@ -225,7 +229,7 @@ function view(){
  ${many()&&SH.L?'<section class="card" style="margin-bottom:16px"><div id="shs"></div></section>':''}
  <div class="hero"><section class="card"><div class="lbl">Чистая прибыль: ${esc(M)}</div><div class="cd big ${c.net<0?'neg':'pos'}">${mln(c.net)}</div><div class="lbl">сум${c.rev?` · ${String(Math.round(c.net/c.rev*100)).replace('-','−')}% выручки`:''}</div>
    ${!c.demo&&c.rev&&c.cov<.95?`<p class="note" style="color:var(--out)">${c.cov<.01?'Себестоимость ещё не посчитана, поэтому прибыль показана больше настоящей.':`Себестоимость известна для ${Math.round(c.cov*100)}% выручки: настоящая прибыль меньше.`} В Офисе проверьте цены ингредиентов и нажмите «Отправить в кассы».</p>`:''}
-   <p class="note">Себестоимость считает офис по техкартам; расходы из кассы записывает сотрудник на смене, аренду и другое записываете вы: ниже, в «Расходах».</p>${SRC?`<button class="btn2" data-rp="mon" style="margin:14px 8px 0 0">${RPV.mon[0]}</button><button class="btn2" data-rp="bal" data-rt="bal" style="margin-top:14px">${RPV.bal[0]}</button>`:''}</section>
+   <p class="note">Себестоимость считает офис по техкартам; расходы из кассы записывает сотрудник на смене, аренду и другое записываете вы: ниже, в «Расходах».</p>${SRC?`<button class="btn" data-rp="room" style="display:block">${RPV.room[0]}: все счета вместе</button><button class="btn2" data-rp="mon" style="margin:14px 8px 0 0">${RPV.mon[0]}</button><button class="btn2" data-rp="bal" data-rt="bal" style="margin-top:14px">${RPV.bal[0]}</button>`:''}</section>
   <section class="card casc">${casc}</section></div>
  <div class="two"><section><h2 class="cd">Сотрудники</h2>${staffTable(c)}${SRC?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn2" data-rp="pay">${RPV.pay[0]}</button><button class="btn2" data-rp="plan">${RPV.plan[0]}</button></div>`:''}</section>
   <section><h2 class="cd">Расходы</h2>${cats.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span class="v">${so(v)}</span><span class="bar"><i style="width:${v/cmax*100}%"></i></span></div>`).join('')||'<p class="lbl">В этом месяце расходов нет.</p>'}${c.paid?`<p class="note">Выплачено зарплаты из кассы: ${so(c.paid)}. Она уже входит в строку «Зарплаты».</p>`:''}${c.buy?`<p class="note">Закупка товара: ${so(c.buy)}. Второй раз не вычитается: этот товар уже посчитан в строке «Себестоимость». Какая статья «Товар», отмечают в правилах кассы.</p>`:''}${ownView(c)}</section></div>
@@ -256,10 +260,16 @@ async function staffPage(el,k){const cl=SRC==='cloud',C=NPLAN.cloud;el.innerHTML
  HUI=k==='plan'?NPLAN.sched(el.lastElementChild,{...o,edit:can,money:true,lock:k=>NCLS.shut(S.prd,k)&&NCLS.msg(S.prd,'График этих дней уже не меняют'),changed:()=>C.push()})
   :NPLAN.wages(el.lastElementChild,{...o,kinds:['adv','pay','acc','ded','bal'],src:[['safe','Из сейфа'],['card','На карту']],...(can?{give:(x,done)=>{[].concat(x).forEach(op=>NPLAN.queue.add({...op,by:'Владелец'}));done();say('Записано, касса получит сама')}}:{})})}
 /* Sales report, receipts and journal (report.js) open instead of the page, in an element of their own: the page behind goes on renewing itself. */
+const monCats=()=>[...new Set([...RL.exps.filter(x=>!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])];
+/* Where the pages named in the accounting room (room.js) are here: [report, its part]. */
+const ROOM={'Прибыль и убытки':['mon','pl'],'Движение денег':['mon','cf'],'Кассовая книга':['mon','book'],'Баланс':['bal','bal'],'Задолженность':['bal','debt'],'Зарплата':['pay'],'Документы':['stk','docs'],'Закупочные цены':['stk','buy'],'Пересчёты':['stk','cnt'],'Отчёт о продажах':['rep','items'],'Чеки':['checks']};
 const RPV={plan:['График смен','График',el=>staffPage(el,'plan'),1],pay:['Зарплата и авансы','Зарплата',el=>staffPage(el,'pay'),1],rep:['Отчёт о продажах','Продажи',(el,o)=>NREP.mount(el,o)],fc:['Прогноз и закупка','Прогноз',(el,o)=>NFOR.mount(el,{...o,by:'Владелец',edit:SRC==='cloud',plan:async()=>{if(SRC==='cloud')await NPLAN.cloud.take();return staffData()},...(SRC==='cloud'?{}:{load:(a,b,k)=>k==='st'?NSTK.load(a,b):NREP.load(a,b)})})],checks:['Чеки','Чеки',(el,o)=>NREP.checks(el,o)],log:['Журнал действий','Журнал',(el,o)=>NREP.journal(el,o)],stk:['Склад: движение и цены','Склад',(el,o)=>NSTK.mount(el,o)],lbl:['Сроки хранения','Сроки',(el,o)=>NREP.labels(el,{...o,now:()=>S.lab?{at:0,L:S.lab}:null})],
- mon:['Деньги подробно','Деньги',(el,o)=>{MUI=NMON.mount(el,{...o,by:'Владелец',shut:()=>S.prd&&S.prd.d,cats:()=>[...new Set([...RL.exps.filter(x=>!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])],...(SRC==='cloud'?{add:x=>{NMON.queue.add(x);MN.t=0},wait:L=>NMON.queue.left(L)}:{})})},2],
+ room:['Бухгалтерия','Всё вместе',(el,o)=>NROOM.mount(el,{...o,shut:()=>S.prd&&S.prd.d,wallet:async()=>{if(SRC==='cloud')await NPLAN.cloud.take();return{pay:staffData()}},waiting:L=>NMON.queue.left(L),has:p=>!!ROOM[p],
+  go:(p,m)=>{const [k,t]=ROOM[p],c=NR.bdayKey(Date.now(),RL.cut).slice(0,7);if(t)RPS[k].tab=t;if(k==='bal')RPS.bal.m=m===c?'':m;else if(RPS[k])NROOM.dates(RPS[k],m,c);repOpen(k)},
+  ...(SRC==='cloud'?{xls:async m=>NROOM.done(await NACT.save(m,{cut:RL.cut,shut:S.prd&&S.prd.d,wallet:async()=>{await NPLAN.cloud.take();return{data:S,pay:staffData()}}})),write:y=>{Object.assign(RPS.mon,{tab:'book',per:'m0',form:NROOM.form(y,monCats())});repOpen('mon')}}:{load:(a,b,k)=>(k==='st'?NSTK:NMON).load(a,b)})}),2],
+ mon:['Деньги подробно','Деньги',(el,o)=>{MUI=NMON.mount(el,{...o,by:'Владелец',shut:()=>S.prd&&S.prd.d,cats:monCats,...(SRC==='cloud'?{add:x=>{NMON.queue.add(x);MN.t=0},wait:L=>NMON.queue.left(L)}:{})})},2],
  bal:['Баланс и долги','Баланс',(el,o)=>NBAL.mount(el,{...o,by:'Владелец',edit:SRC==='cloud',shut:()=>S.prd&&S.prd.d,wallet:async()=>{if(SRC==='cloud')await NPLAN.cloud.take();return{pay:staffData()}},...(SRC==='cloud'?{money:x=>{NMON.queue.add(x);MN.t=0},waiting:L=>NMON.queue.left(L)}:{load:(a,b,k)=>(k==='st'?NSTK:NMON).load(a,b)}),
-  go:p=>{if(p==='Кассовая книга')RPS.mon.tab='book';if(p==='Пересчёты')RPS.stk.tab='cnt';if(p==='Закупочные цены')RPS.stk.tab='buy';repOpen({'Кассовая книга':'mon','Пересчёты':'stk','Закупочные цены':'stk','Зарплата':'pay'}[p])}}),2]},RPS={rep:{},fc:{},checks:{},log:{},stk:{},lbl:{},mon:{},bal:{}};let repY=0,MUI=null;
+  go:p=>{if(p==='Кассовая книга')RPS.mon.tab='book';if(p==='Пересчёты')RPS.stk.tab='cnt';if(p==='Закупочные цены')RPS.stk.tab='buy';repOpen({'Кассовая книга':'mon','Пересчёты':'stk','Закупочные цены':'stk','Зарплата':'pay'}[p])}}),2]},RPS={rep:{},fc:{},checks:{},log:{},stk:{},lbl:{},mon:{},bal:{},room:{}};let repY=0,MUI=null;
 function repOpen(k){const r=$('#repv');HUI=MUI=null;if(!k){mnGet();view();r.hidden=true;r.innerHTML='';$('#app').hidden=false;scrollTo(0,repY);return}
  const G=Object.entries(RPV).filter(([,x])=>x[3]===RPV[k][3]);if(r.hidden)repY=scrollY;$('#app').hidden=true;r.hidden=false;r.innerHTML=`<header><button class="home" data-rp="">← Назад</button><span class="cd mark">Nero <b>Владелец</b></span>${shopTag()}<span class="sp"></span>
   ${G.length>1?`<div class="seg">${G.map(([n,x])=>`<button class="${n===k?'on':''}" data-rp="${n}" aria-pressed="${n===k}">${x[1]}</button>`).join('')}</div>`:''}</header><div></div>`;
@@ -308,7 +318,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.id==='lgo'){const em=$('#le').value,pw=$('#lp').value;if(!em||!pw){$('#lerr').textContent='Введите почту и пароль';return}b.disabled=true;
   NC.signIn(em,pw).then(()=>{view();shGet(true);return pull()}).catch(x=>{b.disabled=false;$('#lerr').textContent=x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message});return}
  if(b.id==='cp'){const t=$('#app').dataset.rep;navigator.clipboard?.writeText(t).then(()=>{b.textContent='Скопировано'},()=>{b.textContent='Не удалось скопировать'})}});
-view();pull();mnGet();shGet();setInterval(()=>{if(document.hidden)return;pull();mnGet();shGet();if(HUI&&SRC==='cloud')NPLAN.cloud.take();if(MUI&&SRC==='cloud'&&!RPS.mon.form&&NMON.queue.all().length)MUI.reload()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+view();door();pull();mnGet();shGet();setInterval(()=>{if(document.hidden)return;pull();mnGet();shGet();if(HUI&&SRC==='cloud')NPLAN.cloud.take();if(MUI&&SRC==='cloud'&&!RPS.mon.form&&NMON.queue.all().length)MUI.reload()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 if(SRC==='local'&&window.NST){const T=local();NST.hydrate(T,62).then(()=>{if(SRC==='local'){norm(T);if(!has(0)&&has(1))mo=1;view();mnGet(true)}})}
 }
 </script>
