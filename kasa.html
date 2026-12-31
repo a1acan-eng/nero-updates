@@ -460,6 +460,7 @@ html.exe .top .logo{pointer-events:none}
 <script src="clock.js"></script>
 <script src="supply.js"></script>
 <script src="pay.js"></script>
+<script src="cash.js"></script>
 <script src="hr.js"></script>
 <script src="photos.js"></script>
 <script src="rules.js"></script>
@@ -1657,28 +1658,35 @@ function paySheet(o){
   const over=!cash&&e>r,lbl=!m?`Чем доплатят ${so(r)}?`:over?'Карта больше остатка':part?`Внести ${so(e)} · останется ${so(r-e)}`:cash&&e>r?`Провести · сдача ${so(e-r)}`:`Провести · ${parts.length?m+' · ':''}${so(r)}`;
   $('#sheet').innerHTML=`<h3>Оплата заказа №${o.no} · ${so(t)}</h3>
   <div class="grp"><h4>${m?'Способ оплаты':'<b class="ask">Выберите, чем доплатят '+so(r)+'</b>'}</h4><div class="pays">${PAY.map(x=>{const p=parts.find(y=>y.m===x);return `<button class="opt ${x===m?'on':''}" data-m="${esc(x)}">${esc(x)}${p?`<small>уже ${nf(p.a)}</small>`:!m||part&&x!==m?`<small>ещё ${nf(part?r-e:r)}</small>`:''}</button>`}).join('')}</div></div>
-  <div class="grp payg"><h4>${!m?'Осталось оплатить':cash?'Получено наличными':NR.typeOf(RULES,m)==='card'?'Сумма на терминале':'Сумма'}${m?' <span class="note">пусто = весь остаток</span>':''}</h4>
-   <div class="amt">${entry||!m?so(entry||r):`<span class="ph">${so(r)}</span>`}</div>
-   ${m?`<div class="opts">${(cash?[r,50000,100000,200000].filter((v,i,a)=>v>=r&&a.indexOf(v)===i):[r]).map(v=>`<button class="opt" data-q="${v}">${so(v)}</button>`).join('')}</div>`:''}
+  <div class="grp payg"><h4>${!m?'Осталось оплатить':cash?'Получено наличными':NR.typeOf(RULES,m)==='card'?'Сумма на терминале':'Сумма'}${m?' <span class="note">'+(cash||split?'пусто = весь остаток':'ровно к оплате')+'</span>':''}</h4>
+   <div class="amt">${entry||!m||!cash&&!split?so(entry||r):`<span class="ph">${so(r)}</span>`}</div>
+   ${m?`<div class="opts">${cash||split?(cash?NCASH.quick(r):[r]).map(v=>`<button class="opt" data-q="${v}">${so(v)}</button>`).join(''):'<button class="opt" data-spl="1">Оплатить только часть</button>'}</div>${cash&&e>r?cashSay(r,e,tap):''}`:''}
    ${over?`<div class="warn"><b>Нельзя.</b> По карте можно провести не больше остатка (${so(r)}). Сдача бывает только с наличных.</div>`:''}
    ${parts.length?`<div class="parts">${parts.map((p,i)=>`<div class="rw"><span>${esc(p.m)}</span><span>${so(p.a)} <button class="lk x" data-rmp="${i}" aria-label="Убрать оплату: ${esc(p.m)}">✕</button></span></div>`).join('')}<div class="rw"><b>Осталось</b><b>${so(r)}</b></div></div>`
     :over||cash&&e>=r?'':part?`<p class="note tip">Остальные <b>${so(r-e)}</b>: нажмите сверху, чем доплатят.</p>`:'<p class="note tip">Платят двумя способами? Наберите сумму первого и нажмите второй.</p>'}
    ${m&&!cash&&!over?`<p class="note tip">${NR.typeOf(RULES,m)==='card'?`Проведите <b>${so(e||r)}</b> на терминале`:`Проверьте, что <b>${so(e||r)}</b> пришли`}, потом нажмите кнопку внизу.</p>`:''}
-   <div class="kp">${[1,2,3,4,5,6,7,8,9,'000',0,'⌫'].map(k=>`<button data-kp="${k}" ${m?'':'disabled'}>${k}</button>`).join('')}</div></div>
-  <div class="sbar"><button class="btn2" id="cx">Назад</button><button class="btn ${m?'':'wait'}" id="go" ${over||!m?'disabled':''}>${lbl}</button></div>`};
- reset();$('#sheet').classList.add('wide','paysh');draw();open();
+   <div class="kp">${[1,2,3,4,5,6,7,8,9,'000',0,'⌫'].map(k=>`<button data-kp="${k}" ${cash||split?'':'disabled'}>${k}</button>`).join('')}</div></div>
+  <div class="sbar"><button class="btn2" id="cx">Назад</button><button class="btn ${m?'':'wait'}" id="go" ${over||!m||cash&&e>r&&!NCASH.real(r,e)?'disabled':''}>${cash&&e>r&&!NCASH.real(r,e)?'Проверьте сумму':lbl}</button></div>`};
+ let split=false,tap=false;reset();$('#sheet').classList.add('wide','paysh');draw();open();
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   /* Another method while a smaller amount stands typed: that amount is the first part (before 0.4.45 it was wiped). Less than 1 000 is a slip of the finger. */
-  if(b.dataset.m){const a=+entry||0;if(m&&b.dataset.m!==m&&a>=1000&&a<rem())put(a);m=b.dataset.m;entry='';draw()}
-  else if(b.dataset.q){entry=b.dataset.q;draw()}
-  else if(b.dataset.kp!==undefined){const k=b.dataset.kp;entry=k==='⌫'?entry.slice(0,-1):(entry+k).replace(/^0+/,'').slice(0,9);draw()}
+  if(b.dataset.m){const a=+entry||0;if(m&&b.dataset.m!==m&&a>=1000&&a<rem())put(a);m=b.dataset.m;entry='';split=false;draw()}
+  else if(b.dataset.q){entry=b.dataset.q;tap=true;draw()}
+  else if(b.dataset.spl){split=true;draw()}
+  else if(b.dataset.kp!==undefined){const k=b.dataset.kp;entry=k==='⌫'?entry.slice(0,-1):(entry+k).replace(/^0+/,'').slice(0,9);tap=false;draw()}
   else if(b.dataset.rmp){const p=parts.splice(+b.dataset.rmp,1)[0];m=m||p.m;draw()}
   else if(b.id==='cx'){close();render()}
   else if(b.id==='go'&&m){const r=rem(),a=+entry||r,cash=m===CASH;if(!cash&&a>r)return;
    /* The kasa never guesses the second method: a wrong one would spoil the count of the terminal. */
-   if(a<r){put(a);const L=PAY.filter(x=>x!==m);m=L.length===1?L[0]:'';draw();return}
+   if(a<r){put(a);split=false;const L=PAY.filter(x=>x!==m);m=L.length===1?L[0]:'';draw();return}
+   if(a>r&&!NCASH.real(r,a))return;
    put(r);finishPay(o,parts,cash?a-r:0)}};
 }
+/* Cash must be a sum a guest can really give (cash.js): anything else stops the payment and offers the likely sum. A card, QR, Click or Payme takes exactly
+   what is left; a smaller part only after «Оплатить только часть». */
+const cashSay=(r,e,tap)=>{const b=v=>`<div class="opts" style="margin-top:10px;color:var(--ink)"><button class="opt" style="border-color:currentColor" data-q="${v}"><b style="color:inherit">${so(v)}?</b></button></div>`,z=tap?0:NCASH.slip(r,e);
+ if(!NCASH.real(r,e))return `<div class="warn" role="alert"><b>${e-r<NCASH.NOTES[0]?'Такой суммы купюрами не собрать.':'Проверьте сумму.'}</b> Набрано ${so(e)}, а к оплате ${so(r)}. Может быть, гость дал:${b(NCASH.guess(r,e))}</div>`;
+ return z?`<div class="note tip">Гость дал именно <b>${so(e)}</b>? Если нет, нажмите:${b(z)}</div>`:''};
 const bonItems=(o,goods)=>{const seller=sellerOf(o),sh=disShare(o),f=gShare(o);return o.lines.map((l,i)=>({l,i})).filter(({l,i})=>lineBonus(l,seller,goods)*f(i)>0).map(({l,i})=>({n:COF.includes(P.find(x=>x.id===l.pid)?.c)&&!S.bonus[l.pid]?.on&&!NPAY.salesPct(S.pay,roleOf(seller),P.find(x=>x.id===l.pid)?.c)?l.name+' · сироп':l.name,q:l.qty,b:Math.round(lineBonus(l,seller,goods)*f(i)*sh)}))};
 function finishPay(o,parts,change){
  const t=total(o),d=discAmt(o),used=useStock(o.lines),b=orderBonus(o),R=gCalc(o),seller=sellerOf(o),ms=[...new Set(parts.map(p=>p.m))];
