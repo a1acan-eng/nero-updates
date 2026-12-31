@@ -82,8 +82,8 @@ window.NC=(()=>{
  if(window.NCLK)NCLK.on(()=>{walAt=snapAt=0});
  let wt=null;const wallet=d=>{walData=d;if(wt)return;wt=setTimeout(()=>{wt=null;flush()},Math.max(1500,WGAP-(Date.now()-walAt)+200))};
  /* Shared documents of one branch in device_snapshots: 'wallet' (kasa → phones, owner), 'main' (which kasa is the main one), 'ostop' (stop-list set in the office → kasas), 'ps2612-…' (sales report of a month, kasa → office, owner),
-    and of the whole business: 'supply' (office warehouse → kasas), 'sklad' (suppliers, between offices), 'bo' and 'bofoto' (copy of the office's menu, recipes and photos), 'own' (own dishes of a franchise shop), 'oh2612' (what was changed in the office in a month), 'fx' (currency rates). getDoc: undefined = no connection, null = not there yet, {same:true} = nothing new since `known`. b: the document of another branch. */
- const doc=(n,b)=>n+'-'+(/^(supply|sklad|bo|bofoto|own|fx|gst|gset|oh\d{4})$/.test(n)?place.tenant_id:b||place.branch_id||place.tenant_id);
+    and of the whole business: 'supply' (office warehouse → kasas), 'sklad' (suppliers, between offices), 'bo' and 'bofoto' (copy of the office's menu, recipes and photos), 'own' (own dishes of a franchise shop), 'oh2612' (what was changed in the office in a month), 'fx' (currency rates), 'cert' (certificates of goods). getDoc: undefined = no connection, null = not there yet, {same:true} = nothing new since `known`. b: the document of another branch. */
+ const doc=(n,b)=>n+'-'+(/^(supply|sklad|bo|bofoto|own|fx|cert|gst|gset|oh\d{4})$/.test(n)?place.tenant_id:b||place.branch_id||place.tenant_id);
  async function getDoc(n,known,b){if(!sb||!place||!await live())return undefined;const q=f=>sb.from('device_snapshots').select(f).eq('tenant_id',place.tenant_id).eq('device',doc(n,b)).limit(1);
   const bad=e=>{lastErr=e.message;if(expired(e))renew();return undefined};
   /* Cheap check first: only the time; the whole document is fetched only when it changed. */
@@ -184,6 +184,8 @@ window.NC=(()=>{
  /* Office pages (Telegram settings): plain table reads and RPCs with the shared sign-in. */
  const db=async(f)=>{if(!sb||!place)throw new Error('Сначала войдите в облако на кассе');if(!await live())throw new Error(SIGNIN_MSG);
   let r=await f(sb);if(r.error&&expired(r.error)&&await renew())r=await f(sb);if(r.error)throw r.error;return r.data};
- return{db,net,get hq(){return mineNt()?nt.hq:undefined},get netName(){return mineNt()?nt.n:''},places,pick,goTo,each,get list(){return plc?plc.L:[]},get many(){return!!(plc&&plc.L.length>1)},get away(){return!isK&&!!get(VW,null)},get role(){const x=plc&&place&&plc.L.find(x=>x.id===place.branch_id);return x?x.r:''},queue,queueAll,safe:f=>safe=f,waiting:()=>outbox().map(e=>e.client_id),getDoc,putDoc,docs,fleet,events,newest,lastEvent,flush,snapshot,wallet,walletGet,remoteEvents,signIn,signOut,menu,publishMenu,on:f=>subs.push(f),device,
+ /* The order page has no sign-in: it may only call the three functions of migration 0012. undefined = no connection. */
+ const guest=async(f,args)=>{try{const r=await (window.NCLK?NCLK.fetch:fetch)(URL+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});return r.ok?await r.json():undefined}catch(e){return undefined}};
+ return{guest,db,net,get hq(){return mineNt()?nt.hq:undefined},get netName(){return mineNt()?nt.n:''},places,pick,goTo,each,get list(){return plc?plc.L:[]},get many(){return!!(plc&&plc.L.length>1)},get away(){return!isK&&!!get(VW,null)},get role(){const x=plc&&place&&plc.L.find(x=>x.id===place.branch_id);return x?x.r:''},queue,queueAll,safe:f=>safe=f,waiting:()=>outbox().map(e=>e.client_id),getDoc,putDoc,docs,fleet,events,newest,lastEvent,flush,snapshot,wallet,walletGet,remoteEvents,signIn,signOut,menu,publishMenu,on:f=>subs.push(f),device,
   get ready(){return !!sb},get place(){return place},get state(){return state},get error(){return lastErr},get lastOk(){return lastOk},pending:()=>outbox().length}
 })();

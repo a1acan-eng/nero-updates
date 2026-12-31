@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Меню и заказ</title>
+<meta name="description" content="Меню кофейни: можно выбрать напитки и заказать доставку или забрать самому.">
+<link rel="icon" href="wallet-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the barista at the door: short and friendly.
+   IDEA: the shop's own menu board that also takes an order. Guests open it once, from a link or a QR code, on a phone.
+   LAYOUT: one column on a phone; name of the shop, menu, a bar with the cart at the bottom. */
+:root{color-scheme:light;--bg:#f6f3ee;--card:#fff;--card2:#efeae2;--ink:#1d1814;--mute:#6b6259;--line:#e2dbd1;--acc:#f28c1c;--bad:#b3341f;--ok:#2c7a45}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14110f;--card:#1f1b18;--card2:#2a2521;--ink:#f6f1ea;--mute:#b0a598;--line:#38312b;--bad:#ff8a73;--ok:#7fd49b}}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}a{color:inherit}
+.w{max-width:920px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right)) 120px max(16px,env(safe-area-inset-left))}
+header{margin:6px 0 18px}h1{font-size:clamp(28px,7vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;overflow-wrap:anywhere}h2{font-size:22px;margin:0 0 12px;letter-spacing:-.01em}p{margin:0 0 10px}.m{color:var(--mute)}
+.note{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;margin:0 0 16px}.note.bad{border-color:var(--bad)}
+.cartbar{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--line);z-index:5}.cartbar>*{max-width:888px;margin:0 auto}
+.b{min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#1d1814;font-weight:700;width:100%;padding:0 18px;display:flex;justify-content:center;align-items:center;gap:12px}.b.s{justify-content:space-between}.b:disabled{opacity:.5}.b2{min-height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px;text-decoration:none;display:inline-flex;align-items:center}
+.f{display:grid;gap:14px}.f label{display:grid;gap:6px;font-size:14px;color:var(--mute)}.f input:not([type=checkbox]){height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;padding:0 14px;width:100%}.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}.t{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.t.x{font-size:21px;font-weight:700}
+.st{list-style:none;margin:18px 0;padding:0;display:grid;gap:0}.st li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:18px;color:var(--mute);position:relative}.st li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:var(--bg);margin:3px 0 0 3px;z-index:1}.st li:not(:last-child)::after{content:"";position:absolute;left:11px;top:8px;bottom:-6px;width:2px;background:var(--line)}.st li.d{color:var(--ink)}.st li.d::before{background:var(--ok);border-color:var(--ok)}.st li.n{color:var(--ink);font-weight:700}.st li.n::before{background:var(--acc);border-color:var(--acc)}
+.err{color:var(--bad);font-weight:600;min-height:1.5em;margin:0}
+@media(max-width:480px){.ndv-g{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
+</head>
+<body><main class="w" id="app" aria-live="polite"><p class="m">Загрузка…</p></main>
+<script>window.NERO_DEVICE_KIND='site'</script>
+<script src="cloud.js"></script>
+<script src="deliv.js"></script>
+<script>
+{const $=s=>document.querySelector(s),app=$('#app'),V=NDLV,{esc,so}=V,code=(new URLSearchParams(location.search).get('s')||'').toLowerCase().slice(0,40),KEY='nero-site-'+code,get=(k,d)=>{try{return JSON.parse(localStorage.getItem(KEY+k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}};
+ let D=get('m',null),live={orders:false,can:false,stop:[]},view='menu',L=get('c',[]),pick={},ord=get('o',null),stat=null,mp=null,showMap=false,busy=false,err='';
+ const F={ph:'',nm:'',self:0,ad:V.adN(),z:'',when:0,dd:'',dt:'',pay:'',note:'',...get('f',{})};F.when=0;F.note='';
+ const S=()=>D.set,M=()=>D.menu,sdoc=()=>V.norm({on:1,pt:S().pt,zones:S().zones,self:S().self}),sum=()=>V.sumOf(M(),L),zone=()=>F.self?null:V.zone(sdoc(),F.z),fee=()=>V.fee(zone(),sum()),stop=()=>new Set(live.stop||[]),keep=()=>{put('c',L);put('f',{ph:F.ph,nm:F.nm,self:F.self,ad:F.ad,z:F.z,pay:F.pay})};
+ const ERR={closed:'Кофейня сейчас не принимает заказы.',phone:'Проверьте номер телефона.',address:'Напишите адрес.',empty:'Корзина пуста.',menu:'Меню изменилось: обновите страницу и проверьте корзину.',many:'Слишком много заказов подряд. Позвоните в кофейню.',bad:'Заказ не прошёл. Проверьте поля.'},tel=()=>S().tel?`<a class="b2" href="tel:${esc(S().tel.replace(/[^\d+]/g,''))}">Позвонить: ${esc(S().tel)}</a>`:'';
+ const off=()=>{if(mp){mp.off();mp=null}};
+ async function load(){const r=await NC.guest('site_menu',{p_code:code,p_known:D&&D.v||null});if(r===undefined)return D?'':'net';if(!r)return'none';if(!r.same){D={v:r.v,menu:r.menu,set:r.set};put('m',D)}live={orders:r.orders,can:r.can,stop:r.stop||[]};
+  /* A dish that left the menu leaves the cart too. */
+  const n=L.length;L=L.filter(l=>M().p.some(p=>p.i===l.p&&p.z.some(z=>z[0]===l.s)));if(n!==L.length)put('c',L);return''}
+ const can=()=>live.orders&&(S().dl||S().self);
+ function menu(){off();view='menu';document.title=S().n;app.innerHTML=`<header><h1>${esc(S().n)}</h1>${S().hi?`<p>${esc(S().hi)}</p>`:''}<p class="m">${[S().ad,S().tel].filter(Boolean).map(esc).join(' · ')}</p></header>${ord?`<div class="note"><b>Ваш заказ${stat&&stat.no?' №'+stat.no:''}</b><p class="m">${word()}</p><button class="b2" data-a="st">Посмотреть</button></div>`:''}${live.can&&!can()?`<div class="note">Сейчас заказы не принимаем. Меню можно посмотреть.</div>`:''}<div id="p"></div><div id="bar"></div>`;
+  const bar=()=>{const n=L.reduce((a,l)=>a+l.q,0);$('#bar').innerHTML=can()&&n?`<div class="cartbar"><button class="b s" data-a="cart"><span>Корзина: ${n}</span><span>${so(sum())}</span></button></div>`:''};
+  const box=$('#p');V.pick(box,{menu:M,L,state:pick,photos:true,look:!can(),stop,changed:()=>{keep();bar()}});bar()}
+ const p2=x=>String(x).padStart(2,'0'),dk=t=>{const d=new Date(t);return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`},inp=(k,l,v,x='')=>`<label>${l}<input data-i="${k}" value="${esc(v)}" ${x}></label>`;
+ function cart(){off();view='cart';if(!S().dl)F.self=1;else if(!S().self)F.self=0;const Z=sdoc().zones,t=new Date(Math.ceil((Date.now()+45*6e4)/9e5)*9e5);
+  app.innerHTML=`<button class="b2" data-a="menu" style="margin-bottom:16px">← Меню</button><h1>Ваш заказ</h1><div class="c" id="ct"></div><div class="c"><div class="f">
+   ${S().dl&&S().self?`<div class="ndv"><div class="ndv-w"><button data-sf="0" class="${F.self?'':'on'}" aria-pressed="${!F.self}">Доставка</button><button data-sf="1" class="${F.self?'on':''}" aria-pressed="${!!F.self}">Заберу сам</button></div></div>`:''}${F.self&&S().ad?`<p class="m">Забрать: ${esc(S().ad)}</p>`:''}
+   ${inp('ph','Телефон',F.ph,'type="tel" autocomplete="tel" placeholder="90 123-45-67" maxlength="20"')}${inp('nm','Имя',F.nm,'autocomplete="given-name" maxlength="60"')}
+   ${F.self?'':`${inp('s','Улица и дом',F.ad.s,'autocomplete="street-address" maxlength="120"')}<div class="r3">${inp('e','Подъезд',F.ad.e,'maxlength="10"')}${inp('f','Этаж',F.ad.f,'maxlength="10"')}${inp('k','Квартира',F.ad.k,'maxlength="10"')}</div>${inp('c','Ориентир для курьера',F.ad.c,'maxlength="160"')}
+    <div class="ndv"><div class="ndv-w"><button data-a="map" class="${showMap?'on':''}">${F.ad.p?'Точка на карте ✓':'Показать на карте'}</button>${navigator.geolocation?'<button data-a="geo">Я сейчас здесь</button>':''}</div>${showMap?'<div id="map" style="--mh:300px"></div>':''}
+    ${Z.length?`<div><p class="m" style="margin:0 0 6px;font-size:14px">Куда везём</p><div class="ndv-w">${Z.map(z=>`<button data-z="${esc(z.id)}" class="${F.z===z.id?'on':''}" aria-pressed="${F.z===z.id}">${esc(z.n)}<small>${z.fee?so(z.fee):'бесплатно'}</small></button>`).join('')}</div>${zone()?`<p class="m" style="margin:8px 0 0;font-size:14px">${esc(V.feeTxt(zone()))}</p>`:''}</div>`:''}</div>`}
+   <div class="ndv"><div class="ndv-w"><button data-w="0" class="${F.when?'':'on'}">Как можно скорее</button><button data-w="1" class="${F.when?'on':''}">К времени</button></div></div>${F.when?`<div class="r3" style="grid-template-columns:1fr 1fr">${inp('dd','День',F.dd||dk(t),`type="date" min="${dk(Date.now())}" max="${dk(Date.now()+6*864e5)}"`)}${inp('dt','Время',F.dt||p2(t.getHours())+':'+p2(t.getMinutes()),'type="time"')}</div>`:''}
+   <div class="ndv"><p class="m" style="margin:0;font-size:14px">Оплата, когда получите заказ</p><div class="ndv-w">${(S().pays||[]).map(p=>`<button data-m="${esc(p)}" class="${F.pay===p?'on':''}" aria-pressed="${F.pay===p}">${esc(p)}</button>`).join('')}</div></div>${inp('note','Комментарий',F.note,'maxlength="200"')}</div></div>
+   <p class="err" id="er" role="alert">${esc(err)}</p><button class="b" data-a="send" ${busy?'disabled':''}>${busy?'Отправляем…':'Заказать'}</button><p class="m" style="margin-top:12px;font-size:14px">Телефон и адрес получит только кофейня, чтобы привезти заказ.</p>`;lines();
+  if(showMap&&!F.self)V.map($('#map'),{doc:sdoc(),at:F.ad.p,pick:at}).then(m=>mp=m)}
+ function lines(){const s=sum(),z=zone(),f=fee(),bad=L.filter(l=>stop().has(l.p));$('#ct').innerHTML=L.length?`${V.cart(M(),L)}${F.self?'':`<div class="t"><span>Доставка</span><span>${z?f?so(f):'бесплатно':sdoc().zones.length?'выберите зону':'бесплатно'}</span></div>`}<div class="t x"><span>Итого</span><span>${so(s+f)}</span></div>${z&&z.min>s?`<p class="err">В эту зону заказ от ${so(z.min)}</p>`:''}${bad.length?`<p class="err">Закончилось: ${esc(bad.map(l=>l.n).join(', '))}</p>`:''}`:'<p class="m">Корзина пуста.</p>'}
+ const at=p=>{read();F.ad.p=p;const z=V.zoneAt(sdoc(),p);if(z){F.z=z.id;err=''}else if(V.drawn(sdoc()))err='Эта точка вне зон доставки.';keep();cart()};
+ const read=()=>app.querySelectorAll('[data-i]').forEach(i=>{const k=i.dataset.i;if('sefkc'.includes(k)&&k.length===1)F.ad[k]=i.value;else F[k]=i.value});
+ async function send(){read();keep();const d=F.when?new Date(`${F.dd}T${F.dt||'00:00'}`).getTime():0,z=zone(),say=t=>{err=t;$('#er').textContent=t;$('#er').scrollIntoView({block:'center'})};if(!L.length)return say(ERR.empty);if(!V.ph(F.ph))return say('Напишите телефон: 9 цифр, например 90 123 45 67.');if(!F.self&&!F.ad.s.trim()&&!F.ad.p)return say(ERR.address);if(!F.self&&sdoc().zones.length&&!z)return say('Выберите, куда везти.');if(z&&z.min>sum())return say(`В эту зону заказ от ${so(z.min)}.`);if(L.some(l=>stop().has(l.p)))return say('Уберите из корзины то, что закончилось.');if(F.when&&!(d>Date.now()))return say('Это время уже прошло.');
+  busy=true;err='';cart();const r=await NC.guest('site_order',{p_code:code,p:{nm:F.nm.trim(),ph:V.ph(F.ph),self:F.self,ad:F.self?{}:V.adN(F.ad),z:F.self?'':F.z,due:d,pay:F.pay,note:F.note.trim(),L,sum:sum()+fee()}});busy=false;
+  if(!r||r.err){err=r?ERR[r.err]||ERR.bad:'Нет интернета: заказ не отправлен. Попробуйте ещё раз.';if(r&&(r.err==='closed'||r.err==='menu'))await load();cart();return $('#er').scrollIntoView({block:'center'})}
+  ord={id:r.id,t:Date.now(),self:F.self,it:L.map(l=>`${l.q}× ${l.n}`)};put('o',ord);L.length=0;F.note='';F.when=0;keep();stat=null;await ask();status();scrollTo(0,0)}
+ const STEP=()=>[['sent','Отправлен'],['ok','Принят кофейней'],['cook','Готовится'],...(ord.self?[['ready','Готов, можно забирать'],['done','Выдан']]:[['ready','Готов, ждёт курьера'],['way','Курьер в пути'],['done','Доставлен']])];
+ const cur=()=>!stat?'sent':stat.st==='new'?'sent':stat.t1&&stat.st!=='off'?'done':stat.st,word=()=>{const c=cur();return c==='off'?'Кофейня не смогла принять заказ.':c==='sent'?'Ждём ответа кофейни.':STEP().find(x=>x[0]===c)[1]+'.'};
+ const ask=async()=>{if(!ord)return;const r=await NC.guest('site_status',{p_code:code,p_id:ord.id});if(r)stat=r;else if(r===null&&Date.now()-ord.t>6e5&&stat)stat={...stat}};
+ function status(){off();view='st';const c=cur(),I=STEP().findIndex(x=>x[0]===c);app.innerHTML=`<h1>${stat&&stat.no?'Заказ №'+stat.no:'Ваш заказ'}</h1>${c==='off'?`<div class="note bad"><b>Заказ отменён.</b><p class="m" style="margin:4px 0 0">${esc(stat.why||'Позвоните в кофейню, чтобы уточнить.')}</p></div>`:`<ol class="st">${STEP().map(([k,n],i)=>`<li class="${i<I||c==='done'?'d':i===I?'n':''}">${n}</li>`).join('')}</ol>`}
+  <div class="c"><p>${ord.it.map(esc).join('<br>')}</p>${stat&&stat.sum?`<div class="t x"><span>К оплате</span><span>${so(stat.sum)}</span></div>`:''}${stat&&stat.due?`<p class="m">${esc(V.dueT(stat.due))}</p>`:''}</div><div style="display:flex;gap:10px;flex-wrap:wrap">${tel()}<button class="b2" data-a="menu">Меню</button>${c==='done'||c==='off'?'<button class="b2" data-a="new">Новый заказ</button>':''}</div>`}
+ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('#p'))return;const d=b.dataset,a=d.a;if(view==='cart')read();
+  if(a==='menu'){await load();return menu()}if(a==='cart'){err='';cart();return scrollTo(0,0)}if(a==='st'){status();return scrollTo(0,0)}if(a==='new'){ord=stat=null;put('o',null);return menu()}if(a==='send')return busy?0:send();if(a==='again')return go();
+  if(d.lq){V.cartQ(L,d.lq);keep();return L.length?lines():menu()}if(a==='geo'){b.textContent='Ищем…';return navigator.geolocation.getCurrentPosition(p=>{showMap=true;at([p.coords.latitude,p.coords.longitude])},()=>{b.textContent='Не получилось: отметьте на карте'},{timeout:10000,enableHighAccuracy:true})}
+  if(a==='map')showMap=!showMap;else if(d.sf)F.self=+d.sf;else if(d.z){F.z=d.z;err=''}else if(d.w)F.when=+d.w;else if(d.m)F.pay=d.m;else return;keep();cart()});
+ /* While somebody waits for an answer: every 15 seconds, later once a minute. */
+ let n=0;setInterval(async()=>{if(document.hidden||!ord||['done','off'].includes(cur()))return;if(++n>40&&n%4)return;const o=JSON.stringify(stat);await ask();if(JSON.stringify(stat)!==o){if(view==='st')status();else if(view==='menu'&&!app.querySelector('.ndv-o'))menu()}},15000);
+ async function go(){const e=code?await load():'none';if(e){app.innerHTML=e==='net'?'<h1>Нет интернета</h1><p class="m">Меню не загрузилось.</p><button class="b2" data-a="again">Попробовать ещё раз</button>':'<h1>Страница не найдена</h1><p class="m">Проверьте ссылку или попросите новую в кофейне.</p>';return}if(ord&&Date.now()-ord.t>864e5){ord=null;put('o',null)}if(ord){await ask();if(!['done','off'].includes(cur()))return status()}menu()}
+ V.style();go()}
+</script>
+</body>
+</html>

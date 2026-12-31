@@ -10,6 +10,7 @@
     'cnt'  L:[[key, by the book (null = first count), counted, used since the last count, allowed difference]]
     'out'  why, what: dish or label, L:[[key, amount]]
     'mv'   to: the other shop, L:[[key, amount: minus = gone, plus = come, 1 = nobody knew the balance before]], tr: id of the transfer when it went through the cloud (shops.js), fx: 1 = correction after the other shop counted
+    'cut'  «Разбор»: one good became others. note, L:[[key, amount: minus = taken apart, plus = came out of it, 1 = nobody knew the balance before, its cost, price before]]. Its amounts stand in the column of the other shops.
     'back' no: receipt, L:[[key, amount]] */
 window.NSTK=(()=>{
  const {esc,num,so,pc,sm,dash,change,share,plus,ym,dm,dw,days,clock,hm,at,period,range,setPer,setDate,paint,table,sortBy,box,why,signIn,dayEnd,kasa,pickList}=NREP.kit;
@@ -26,6 +27,9 @@ window.NSTK=(()=>{
  function buy(B,k,left,q,sum){const o=price(B,k),l=o?Math.max(0,left||0):0;if(!(q>0&&sum>0))return o;B.pr[k]=[Math.round((l*o+sum)/(l+q)*1e4)/1e4,B.pr[k]?B.pr[k][1]:0];return o}
  /* A count may be off by a share of what was used since the count before (tolerance), at least by 20 г / мл: scales and drops. */
  const allow=(used,tol,f)=>r2(Math.max((used||0)*(tol??3)/100,f>1?20:0));
+ /* What a good that was taken apart cost, shared by what came out of it: by its usual prices when all are known, else by amount when all are weighed the same way, else equally.
+    outs: [[key, amount, unit]] → the sums, together exactly `cost`. */
+ function split(B,cost,outs){const p=outs.map(([k,q])=>price(B,k)*q),w=p.every(x=>x>0)?p:outs.every(x=>x[2]===outs[0][2])?outs.map(x=>x[1]):outs.map(()=>1),T=w.reduce((a,x)=>a+x,0),r=w.map(x=>Math.round(cost*x/T));if(r.length)r[r.indexOf(Math.max(...r))]+=Math.round(cost)-r.reduce((a,x)=>a+x,0);return r}
  const blank=m=>({v:1,m,g:{},bal:{},pr:{},days:{},ev:[]});
  /* Months the book has something for. */
  const months=(B,cut)=>[...new Set([...Object.keys(B.d).map(ym),...B.ev.map(e=>ym(NR.bdayKey(e.t,cut)))])].sort();
@@ -45,10 +49,10 @@ window.NSTK=(()=>{
     That count said what was really there, so after it only the difference it had found changes. allow(good, used): tolerance for the corrected count.
     → {good: what to add to the stock now, null = unknown again}, or a text why it can't be done. */
  function undo(B,e,by,cut,allow){const day=NR.bdayKey(e.t,cut),after=B.ev.filter(z=>!z.x&&z.n>e.n).sort((x,y)=>x.n-y.n),has=(z,k)=>z.L.some(l=>l[0]===k),out={};
-  const first=l=>e.y==='cnt'?l[1]==null:e.y==='in'?l[4]:e.y==='mv'&&l[2];
+  const first=l=>e.y==='cnt'?l[1]==null:e.y==='in'?l[4]:(e.y==='mv'||e.y==='cut')&&l[2];
   if(e.L.some(l=>first(l)&&after.some(z=>has(z,l[0]))))return'Сначала отмените более поздние документы по этим товарам: этот был для них первым';
   e.L.forEach(l=>{const k=l[0],z=after.find(x=>x.y==='cnt'&&has(x,k)),zd=z?NR.bdayKey(z.t,cut):'',w=z&&z.L.find(x=>x[0]===k),row=B.d[day]&&B.d[day][k];
-   const q=e.y==='cnt'?l[1]==null?0:l[2]-l[1]:l[1],col=e.y==='cnt'?'dif':e.y,d=e.y==='out'?q:-q;if(row)row[COL[col]]=r2(row[COL[col]]-q);
+   const q=e.y==='cnt'?l[1]==null?0:l[2]-l[1]:l[1],col=e.y==='cnt'?'dif':e.y==='cut'?'mv':e.y,d=e.y==='out'?q:-q;if(row)row[COL[col]]=r2(row[COL[col]]-q);
    /* Used since the last count: a cancelled write-off was not used, a cancelled count no longer divides the time. */
    const u=e.y==='out'?-q:e.y==='cnt'?l[3]||0:0;if(u){if(w)w[3]=r2(Math.max(0,(w[3]||0)+u));else B.u[k]=r2(Math.max(0,(B.u[k]||0)+u))}
    /* Months that began between the document and the next count began with a wrong balance. */
@@ -58,7 +62,7 @@ window.NSTK=(()=>{
     if(!z)out[k]=r2((out[k]||0)+d);else if(w[1]!=null){w[1]=r2(w[1]+d);const r=B.d[zd]&&B.d[zd][k];if(r)r[COL.dif]=r2(r[COL.dif]-d)}
     if(!w||w[1]!=null)fix(d)}
    if(w&&w[1]!=null)w[4]=allow(k,w[3]||0);
-   if(e.y==='in'&&l[2]>0&&!after.some(x=>x.y==='in'&&x.L.some(v=>v[0]===k&&v[2]>0))){if(l[3]>0&&B.pr[k])B.pr[k][0]=l[3];else delete B.pr[k]}});
+   const pd=(x,v)=>x.y==='in'&&v[2]>0||x.y==='cut'&&v[3]>0,was=e.y==='cut'?l[4]:l[3];if(pd(e,l)&&!after.some(x=>x.L.some(v=>v[0]===k&&pd(x,v)))){if(was>0&&B.pr[k])B.pr[k][0]=was;else delete B.pr[k]}});
   e.x={t:Date.now(),by};return out}
 
  /* ---------- Office, owner, kasa: reading ---------- */
@@ -85,17 +89,17 @@ window.NSTK=(()=>{
   const rows=[...G].map(([k,x])=>{const c=x.cur,o0=x.o===undefined?x.cur:x.o,first=o0==null&&c!=null,o=first?r2(c-net(x.q)):o0,pe=priceAt(last,k,b),ps=x.od?priceAt(x.od[0],k,plus(x.od[1],-1)):pe;
    return{k,g:g.get(k)||GOOD(k),o,c,first,q:x.q.map(r2),s:x.s,p:pe,os:o!=null&&ps!=null?Math.max(0,o)*ps:null,cs:c!=null&&pe!=null?Math.max(0,c)*pe:null}});
   const ev=docs.flatMap(d=>(d.ev||[]).map(e=>{const day=NR.bdayKey(e.t,cut),L=e.L.map(l=>{const p=priceAt(d,l[0],day),x={k:l[0],g:g.get(l[0])||GOOD(l[0]),p};
-     if(e.y==='cnt'){x.was=l[1];x.q=l[1]==null?null:r2(l[2]-l[1]);x.now=l[2];x.used=l[3]||0;x.bad=x.q!=null&&Math.abs(x.q)>(l[4]??0)+1e-6;x.s=x.q==null||p==null?null:x.q*p}else{x.q=l[1];x.s=e.y==='in'&&l[2]>0?l[2]:p==null?null:l[1]*p;x.old=l[3]||0;x.sum=l[2]||0}return x});
+     if(e.y==='cnt'){x.was=l[1];x.q=l[1]==null?null:r2(l[2]-l[1]);x.now=l[2];x.used=l[3]||0;x.bad=x.q!=null&&Math.abs(x.q)>(l[4]??0)+1e-6;x.s=x.q==null||p==null?null:x.q*p}else{x.q=l[1];x.s=e.y==='in'&&l[2]>0?l[2]:e.y==='cut'&&l[3]?l[3]:p==null?null:l[1]*p;x.old=l[3]||0;x.sum=l[2]||0}return x});
     return{...e,L,day,s:L.every(x=>x.s==null)?null:L.reduce((z,x)=>z+(x.s||0),0)}})).sort((x,y)=>y.t-x.t);
   return{rows,ev:ev.filter(e=>e.day>=a&&e.day<=b),all:ev.filter(e=>e.day<=b),docs}}
 
  /* ---------- Screen ---------- */
  const TABS=[['turn','Оборот'],['docs','Документы'],['cnt','Пересчёты'],['out','Списания'],['buy','Закупочные цены']];
- const KIND={in:'Приход',cnt:'Пересчёт',out:'Списание',mv:'Другая точка',back:'Возврат гостя'};
+ const KIND={in:'Приход',cnt:'Пересчёт',out:'Списание',mv:'Другая точка',cut:'Разбор',back:'Возврат гостя'};
  const qn=(g,q)=>{const f=g[2]||1,n=q/f,x=Math.abs(n);return(n<0?'−':'')+x.toLocaleString('ru-RU',{maximumFractionDigits:f===1?1:x<1?3:x<10?2:1})};
  const qu=(g,q)=>qn(g,q)+' '+g[1],sg=(g,q)=>(q>0?'+':'')+qu(g,q),z=(g,q)=>q?qn(g,q):'<span style="color:var(--mute)">·</span>',mz=v=>v?sm(v):'<span style="color:var(--mute)">·</span>';
  const mon=v=>v==null?'<span style="color:var(--mute)">—</span>':`<span${v<0?' class="nrp-neg"':''}>${v>0?'+':''}${sm(v)}</span>`;
- const what=e=>e.y==='in'?e.sup||'Без поставщика':e.y==='out'?[e.why,e.what].filter(Boolean).join(' · '):e.y==='mv'?e.fx?'поправка: приёмка в '+e.to:(e.L[0]&&e.L[0].q<0?'в ':'из ')+(e.to||'другую точку'):e.y==='back'?'чек №'+e.no:'';
+ const what=e=>e.y==='in'?e.sup||'Без поставщика':e.y==='out'?[e.why,e.what].filter(Boolean).join(' · '):e.y==='mv'?e.fx?'поправка: приёмка в '+e.to:(e.L[0]&&e.L[0].q<0?'в ':'из ')+(e.to||'другую точку'):e.y==='cut'?e.note||'':e.y==='back'?'чек №'+e.no:'';
 
  /* opt: state, tab, cut, load(a, b), login, file: false = no Excel, off(id) → cancel a document (kasa), can(document) → may be cancelled here,
     card(key) → price of one unit in the office card, take([[key, price]…]) → put purchase prices into the cards, on(tab): another part was opened. */
@@ -120,12 +124,12 @@ window.NSTK=(()=>{
   const V={
    turn(R,E){const rows=R.rows.filter(r=>r.c!=null||r.q.some(Boolean)),T=i=>rows.reduce((x,r)=>x+r.s[i],0),end=rows.reduce((x,r)=>x+(r.cs||0),0),neg=rows.filter(r=>r.c<0),dn=R.ev.filter(e=>e.y==='cnt').flatMap(e=>e.L),miss=dn.reduce((x,l)=>x+Math.min(0,l.s||0),0),more=dn.reduce((x,l)=>x+Math.max(0,l.s||0),0);
     const show=rows.filter(r=>hit(r.g[0])&&grp(r.g)),m=st.sh==='s',c=(h,i,w,x)=>({h,r:1,w,v:r=>m?Math.round(r.s[i])*(x||1):r2(r.q[i]/r.g[2])*(x||1),t:r=>{const v=(m?r.s[i]:r.q[i])*(x||1);return(i>2&&i!==4&&v>0?'+':'')+(m?mz(v):z(r.g,v))}}),any=i=>rows.some(r=>r.q[i]),F={};
-    [['Пришло',0,1],['Продано',1,1],['Списано',2,1],['Пересчёт',3,1],['Возврат',4,1],['Другие точки',5,1]].forEach(([h,i])=>{if(m)F[h]=sm(show.reduce((x,r)=>x+r.s[i],0))});
+    [['Пришло',0,1],['Продано',1,1],['Списано',2,1],['Пересчёт',3,1],['Возврат',4,1],[R.ev.some(e=>e.y==='cut')?'Точки и разбор':'Другие точки',5,1]].forEach(([h,i])=>{if(m)F[h]=sm(show.reduce((x,r)=>x+r.s[i],0))});
     return`<div class="nrp-k">${card('Товара на складе',so(end),(n=>`${num(n)} ${n%100>10&&n%100<20||n%10>4||!(n%10)?'товаров':n%10===1?'товар':'товара'} посчитано`)(rows.filter(r=>r.c!=null).length))}${card('Куплено',so(T(0)))}${card('Ушло в продажи',so(T(1)),'по закупочной цене')}${card('Списано',so(T(2)),T(1)>0?pc(T(2)/T(1),1)+' от проданного':'')}${card('Недостача',miss?so(-miss):'0',more?'излишки '+so(more):'',miss?'nrp-neg':'')}</div>
      ${neg.length?`<p class="nrp-note nrp-neg">Остаток меньше нуля: ${neg.slice(0,6).map(r=>esc(r.g[0])).join(', ')}${neg.length>6?` и ещё ${neg.length-6}`:''}. Приход не записали или давно не считали.</p>`:''}
      <div class="nrp-row">${E.tools}<button class="nrp-c ${m?'':'on'}" data-set="sh" data-v="q" aria-pressed="${!m}">Количество</button><button class="nrp-c ${m?'on':''}" data-set="sh" data-v="s" aria-pressed="${m}">Сумма</button></div>
      ${table(st,[{h:'Товар',v:r=>r.g[0],t:name},{h:'Группа',e:1,v:r=>r.g[3]||''},{h:'Ед.',e:1,v:r=>m?'сум':r.g[1]},
-       {h:'Было',r:1,w:1,v:r=>m?r.os&&Math.round(r.os):r.o==null?null:r2(r.o/r.g[2]),t:r=>m?dash(r.os):r.o==null?dash(null):qn(r.g,r.o)+(r.first?'*':'')},c('Пришло',0,1),c('Продано',1),c('Списано',2,1),c('Пересчёт',3,1),...(any(4)?[c('Возврат',4,2)]:[]),...(any(5)?[c('Другие точки',5,2)]:[]),
+       {h:'Было',r:1,w:1,v:r=>m?r.os&&Math.round(r.os):r.o==null?null:r2(r.o/r.g[2]),t:r=>m?dash(r.os):r.o==null?dash(null):qn(r.g,r.o)+(r.first?'*':'')},c('Пришло',0,1),c('Продано',1),c('Списано',2,1),c('Пересчёт',3,1),...(any(4)?[c('Возврат',4,2)]:[]),...(any(5)?[c(R.ev.some(e=>e.y==='cut')?'Точки и разбор':'Другие точки',5,2)]:[]),
        {h:'Осталось',r:1,v:r=>m?r.cs&&Math.round(r.cs):r.c==null?null:r2(r.c/r.g[2]),t:r=>r.c==null?'<span style="color:var(--mute)">не считали</span>':`<b class="${r.c<0?'nrp-neg':''}">${m?dash(r.cs):qu(r.g,r.c)}</b>`},...(m?[]:[{h:'На сумму',r:1,w:1,d:1,v:r=>r.cs==null?null:Math.round(r.cs),t:r=>dash(r.cs)}])],
        show,'Движение товаров',m?{'Товар':`Итого: ${show.length}`,...F,'Осталось':sm(show.reduce((x,r)=>x+(r.cs||0),0))}:{'Товар':`Товаров: ${show.length}`,'На сумму':sm(show.reduce((x,r)=>x+(r.cs||0),0))},'',1e9,
        {id:r=>r.k,html:r=>`<p class="nrp-note nrp-only" style="margin:0 0 8px">${[['было',r.o],['пришло',r.q[0]],['списано',r.q[2]],['пересчёт',r.q[3]]].filter(x=>x[1]).map(([n,q])=>`${n} ${qu(r.g,q)}`).join(' · ')}</p>`+moves(R,E,r.k,r.g)})}
@@ -185,5 +189,5 @@ window.NSTK=(()=>{
     From the month files, a … b: {n: days the shop worked, w:{key:[Mon … Sun]}}. A week day seen only once is no pattern: it takes the average of all days. A good counts from the day it was first used. */
  function daily(docs,a,b){const W={},use={};docs.forEach(d=>Object.entries(d.days||{}).forEach(([k,D])=>{if(k<a||k>b)return;Object.entries(D).forEach(([g,r])=>{if(r[1]>0)W[k]=(NREP.kit.noon(k).getDay()+6)%7;const q=r[1]+r[2];if(q>0){const U=use[g]=use[g]||{};U[k]=(U[k]||0)+q}})}));
   const all=Object.keys(W).sort(),w={};Object.entries(use).forEach(([g,U])=>{const f=Object.keys(U).sort()[0],L=all.filter(k=>k>=f),c=Array(7).fill(0),s=Array(7).fill(0);let t=0;L.forEach(k=>{const q=U[k]||0;c[W[k]]++;s[W[k]]+=q;t+=q});if(L.length)w[g]=s.map((x,i)=>r2(c[i]>1?x/c[i]:t/L.length))});return{n:all.length,w}}
- return{daily,qu,COL,END,norm,add,price,office,buy,allow,blank,months,take,trim,undo,load,files,sum,mount,priceAt,loss,KIND,net}
+ return{daily,qu,COL,END,norm,add,price,office,buy,split,allow,blank,months,take,trim,undo,load,files,sum,mount,priceAt,loss,KIND,net}
 })();

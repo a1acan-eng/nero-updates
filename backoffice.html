@@ -195,6 +195,10 @@ body:has(.shade.on) .toast{bottom:auto;top:18px} /* over an open window the mess
 <script src="food.js"></script>
 <script src="tags.js"></script>
 <script src="hist.js"></script>
+<script src="deliv.js"></script>
+<script src="banq.js"></script>
+<script src="office-dlv.js"></script>
+<script src="cert.js"></script>
 <script src="franchise.js"></script>
 <script src="guest.js"></script>
 <script>
@@ -479,12 +483,13 @@ const GROUPS=[
  ['sales','Продажи',3,['Сводка','Чеки','Смены']],
  ['reports','Отчёты',5,['Отчёт о продажах','Свой отчёт','ABC / XYZ анализ','Что не продаётся','Прогноз продаж','Месяц в Excel','Акционный стакан']],
  ['menu','Меню и цены',0,null],
- ['stock','Склад',3,['Рабочий стол','Остатки','Движение товаров','Документы','Перемещения','Пересчёты','Списания','Что закупить','Контроль сроков','Закупочные цены','Себестоимость','Наборы для пересчёта','Склады','Контрагенты','Фасовки','Прейскурант цен']],
+ ['stock','Склад',3,['Рабочий стол','Остатки','Движение товаров','Документы','Перемещения','Пересчёты','Списания','Что закупить','Контроль сроков','Закупочные цены','Себестоимость','Наборы для пересчёта','Сертификаты','Алкогольная декларация','Журнал продаж алкоголя','Склады','Контрагенты','Фасовки','Прейскурант цен']],
  ['fin','Финансы',5,['Бухгалтерия','Прибыль и убытки','Движение денег','Кассовая книга','Баланс','Задолженность','Что, если','Закрытие месяца','Кассовые смены','Способы оплаты','Типы расходов','Внесения и изъятия','Курсы валют','Приём платежей']],
  ['mkt','Маркетинг',6,['Гости','Бонусы гостей','Специальные предложения','Скидки','Персональная скидка','Промокоды','Группы гостей','Отзывы']],
  ['staff','Персонал',4,['Сотрудники','Должности и права','Расписание и табель','Зарплата','Бонус за продажи','Медкнижки']],
  ['ctrl','Контроль',4,['Состояние касс','Подозрительные действия','Фотоотчёты и чек-листы','Журнал действий','История изменений']],
  ['hall','Зал и экраны',7,['Схема зала','Экраны']],
+ ['dlv','Доставка и банкеты',7,['Колл-центр','Зоны и настройки','Отчёт по доставке','Сайт заказов','Банкеты и резервы']],
  ['set','Настройки сети',7,['Франшиза','Правила касс','Точки и реквизиты','Организации','Печатные формы','Оборудование и терминалы','Интеграции']]];
 const MENU=[['dishes','Блюда',()=>D.prods.filter(p=>!p.del).length],['mods','Модификаторы',()=>D.mods.length],['ing','Ингредиенты',()=>D.ing.length],['semis','Полуфабрикаты',()=>D.semis.length],['keep','Сроки хранения',()=>stRows().length||''],
  ['sale','Блюда в продаже',null],['prices','Изменение цен',()=>(D.pch||[]).filter(c=>!c.done).length||''],['periods','Периоды цен',()=>(D.per||[]).filter(r=>!r.off).length||''],['food','Состав и аллергены',()=>fdBegun()&&fdGoods().filter(x=>!NFOOD.of(x).st).length||''],['plist','Прайс-лист и ценники',null],['preorder','Блюда в продаже — предзаказы',null],['tk','Техкарты и себестоимость',null],['stop','Стоп-листы',()=>D.stop.filter(s=>s.br===D.branch).length||''],['sets','Наборы модификаторов',()=>D.sets.length||''],
@@ -507,7 +512,8 @@ const MONV={'Прибыль и убытки':'pl','Движение денег':
 /* What the shop has and owes (balance.js). */
 const BALV={'Баланс':'bal','Задолженность':'debt'};
 const FORV={'Прогноз продаж':'days','Что закупить':'buy'}; /* forecast.js */
-const READY=['Бухгалтерия','Гости','Бонусы гостей','Специальные предложения',...Object.keys(BALV),...Object.keys(FORV),'Курсы валют',...Object.keys(REPV),...Object.keys(STKV),...Object.keys(MONV),'Что, если','Закрытие месяца','Месяц в Excel','Внесения и изъятия','Контроль сроков','Чеки','Журнал действий','История изменений','Остатки','Расписание и табель','Зарплата','Бонус за продажи','Медкнижки','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия','Состояние касс','Схема зала','Экраны','Перемещения','Точки и реквизиты','Франшиза'];
+const DLVV=['Колл-центр','Зоны и настройки','Отчёт по доставке','Сайт заказов','Банкеты и резервы'],CRTV=['Сертификаты','Алкогольная декларация','Журнал продаж алкоголя'];
+const READY=['Бухгалтерия','Гости','Бонусы гостей','Специальные предложения',...Object.keys(BALV),...Object.keys(FORV),'Курсы валют',...Object.keys(REPV),...Object.keys(STKV),...Object.keys(MONV),'Что, если','Закрытие месяца','Месяц в Excel','Внесения и изъятия','Контроль сроков','Чеки','Журнал действий','История изменений','Остатки','Расписание и табель','Зарплата','Бонус за продажи','Медкнижки','Правила касс','Способы оплаты','Типы расходов','Кассовые смены','Подозрительные действия','Состояние касс','Схема зала','Экраны','Перемещения','Точки и реквизиты','Франшиза',...DLVV,...CRTV];
 let view='dishes',openGrp='menu',soon=null;
 let F={q:'',cat:'',wo:'',del:false,open:{}};
 /* Branches of this business the account may open. The whole Office shows one of them (NC.place); the menu is common. */
@@ -597,10 +603,10 @@ async function publish(force){if(window.NC&&NC.place&&NC.state!=='signin'){const
  if(!window.NC||!NC.place)return cloudLogin();
  if(NC.state==='signin'){try{await NC.signOut()}catch(e){}return cloudLogin()}
  const b=$('#pubBtn');b.disabled=true;b.textContent='Отправка…';
- try{const r=await NC.publishMenu(doc);toast(`Отправлено в кассы сети ${r.network}: ${dishN(doc.prods.length)}, версия ${r.version}`)}catch(e){if(NC.state==='signin'||/permission denied|JWT|войдите/i.test(e.message)){try{await NC.signOut()}catch(_){}cloudLogin();$('#lerr').textContent='Вход в облако закончился. Войдите снова.'}else toast('Ошибка: '+e.message)}finally{b.disabled=false;b.textContent=pubText()}}
+ try{const r=await NC.publishMenu(doc);toast(`Отправлено в кассы сети ${r.network}: ${dishN(doc.prods.length)}, версия ${r.version}`);NDOF.again()}catch(e){if(NC.state==='signin'||/permission denied|JWT|войдите/i.test(e.message)){try{await NC.signOut()}catch(_){}cloudLogin();$('#lerr').textContent='Вход в облако закончился. Войдите снова.'}else toast('Ошибка: '+e.message)}finally{b.disabled=false;b.textContent=pubText()}}
 /* The own dishes of a franchise shop: a document of its own business, its kasas put them beside the menu of the centre. */
 async function publishOwn(){const b=$('#pubBtn');if(!cloudIn())return cloudLogin(publish);if(D.shopOf!==NC.place.tenant_id)return toast('Меню центра ещё загружается, подождите минуту');const tw=ownDishes().filter(netTwin);if(tw.length)return toast(`Такое блюдо уже есть в меню центра: ${tw[0].n}`);
- const doc=menuDoc(true),n=ownDishes().length-doc.prods.length;b.disabled=true;b.textContent='Отправка…';const at=await NC.putDoc('own',doc);b.disabled=false;b.textContent=pubText();if(!at)return toast('Не отправилось: '+(NC.error||'нет связи'));D.ownAt=Date.now();save();render();
+ const doc=menuDoc(true),n=ownDishes().length-doc.prods.length;b.disabled=true;b.textContent='Отправка…';const at=await NC.putDoc('own',doc);b.disabled=false;b.textContent=pubText();if(!at)return toast('Не отправилось: '+(NC.error||'нет связи'));D.ownAt=Date.now();save();render();NDOF.again();
  toast((doc.prods.length?`Свои блюда отправлены: ${doc.prods.length}. Кассы возьмут их за пять минут`:'Своих блюд на кассах больше нет')+(n>0?`. Без цены, не отправлены: ${n}`:''))}
 function cloudLogin(next){$('#sheet').innerHTML=`<h2 class="h" style="font-size:22px">Вход в облако</h2><p class="sub">Аккаунт офиса сети (тот же, что в кассе). Нужен один раз на этом компьютере.</p>
  <div class="f"><label for="le">Почта</label><input id="le" type="email" autocomplete="username"></div><div class="f"><label for="lp">Пароль</label><input id="lp" type="password" autocomplete="current-password"></div>
@@ -611,7 +617,7 @@ document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-mode]
 function crumb(t){$('#crumb').innerHTML=`${esc((soon&&GROUPS.find(g=>(g[3]||[]).includes(soon))||GROUPS.find(g=>g[0]==='menu'))[1])} · <b>${esc(t)}</b>`;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===D.mode));
  const sh=SHOP(),P=$('#pubBtn');document.querySelector('.seg').hidden=sh;P.hidden=sh&&!ownDishes().length&&!D.ownAt;if(!P.disabled){P.textContent=pubText();P.title=sh?'Отправить на свои кассы блюда, которые добавили вы. Меню центра приходит на кассы само':'Отправить меню и цены во все кассы сети'}}
 const pubText=()=>SHOP()?'Отправить свои блюда':'Отправить в кассы';
-function renderSoon(t){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();if(t==='Медкнижки')return medView();if(t==='Гости'||t==='Бонусы гостей'||t==='Специальные предложения')return guestView(t);if(t==='Состояние касс')return fleetView();if(t==='Схема зала')return hallView();if(t==='Экраны')return scrView();if(t==='История изменений')return histView();if(t==='Перемещения')return moveView();if(t==='Точки и реквизиты')return shopView();if(t==='Франшиза'&&navOf([t]).length)return franView();
+function renderSoon(t){$('#main').onchange=$('#main').onclick=null;side();crumb(t);if(t==='Бонус за продажи')return bonusView();if(t==='Медкнижки')return medView();if(t==='Гости'||t==='Бонусы гостей'||t==='Специальные предложения')return guestView(t);if(t==='Состояние касс')return fleetView();if(t==='Схема зала')return hallView();if(t==='Экраны')return scrView();if(DLVV.includes(t))return dlvView(t);if(CRTV.includes(t))return certView(t);if(t==='История изменений')return histView();if(t==='Перемещения')return moveView();if(t==='Точки и реквизиты')return shopView();if(t==='Франшиза'&&navOf([t]).length)return franView();
  if(['Правила касс','Способы оплаты','Типы расходов','Внесения и изъятия'].includes(t))return rulesView(t);if(t==='Кассовые смены'||t==='Подозрительные действия')return ctrlView(t);if(t==='Остатки')return restView();if(t==='Расписание и табель'||t==='Зарплата')return staffView(t);
  if(REPV[t]||['Чеки','Журнал действий','Контроль сроков'].includes(t))return repView(t);if(STKV[t])return stkView(t);if(MONV[t])return monView(t);if(BALV[t])return balView(t);if(t===NROOM.T)return roomView();if(FORV[t])return forView(t);if(t==='Курсы валют')return fxView();if(t==='Что, если')return whatView();if(t==='Закрытие месяца')return closeView();if(t==='Месяц в Excel')return monthView();
  const w=WHERE[t],stage=GROUPS.find(g=>(g[3]||[]).includes(t))?.[2];
@@ -883,6 +889,19 @@ async function hallView(){const T='Схема зала',C=NHALL.cloud,head=`<h1 
  const sw=()=>{const e=$('#hlon');if(e)e.checked=!!C.doc.on};sw();const U=NHALL.mount($('#hlv'),{doc:()=>C.doc,state:REPS.hall,toast,changed:()=>{sw();C.push()}});
  C.on=()=>{if(soon===T){sw();U.draw()}};C.say=(x,bad)=>{const e=$('#hrs');if(e){e.textContent=' '+x;e.className=bad?'warn':''}};
  $('#main').onchange=e=>{if(e.target.id!=='hlon')return;C.doc.on=e.target.checked?1:0;C.doc.set=Date.now();C.push();if(C.doc.on&&!NHALL.count(C.doc))toast('Теперь нарисуйте столы')};oldKasas('столов там ещё нет.','0.4.52')}
+/* ---------- Доставка и банкеты (deliv.js, banq.js, office-dlv.js). Everything is off until the shop switches it on. ---------- */
+async function dlvView(t){const C=NDLV.cloud,sub={'Колл-центр':'Заказы на доставку всех точек. Новый заказ уходит на главную кассу выбранной точки, там его принимают и готовят.','Зоны и настройки':'Куда возим и сколько это стоит. Настройки свои у каждой точки.','Отчёт по доставке':'Сколько везём, куда, как быстро и кто.','Сайт заказов':'Страница с меню для гостей: ссылку можно послать, поставить в профиль или напечатать как QR-код. На ней можно заказать доставку или самовывоз.','Банкеты и резервы':'Что записано на кассах: дни, столы, гости, меню и предоплата.'}[t];
+ $('#main').innerHTML=`<h1 class="h">${t}</h1><p class="sub">${sub}<span id="hrs"></span></p><div id="okn"></div><div id="dlvv"></div>`;const el=$('#dlvv'),again=()=>soon===t&&dlvView(t);
+ if(!cloudIn()){el.innerHTML='<div class="soon">Заказы и настройки ходят через облако.<p style="margin:12px 0 0"><button class="btn" id="hrb">Войти в облако</button></p></div>';$('#hrb').onclick=()=>cloudLogin(again);return}
+ oldKasas('доставки и банкетов там ещё нет.','0.4.59');C.on=C.say=null;C.say=(x,bad)=>{const e=$('#hrs');if(e){e.textContent=' '+x;e.className=bad?'warn':''}};const opt={toast,go:goSoon,by:boWho,cut:()=>D.settings.rulesOn?NR.norm(D.rules).cut:HRV.d&&HRV.d.rules?NR.norm(HRV.d.rules).cut:5,changed:()=>C.push()};
+ if(t==='Колл-центр')return NDOF.call(el,{...opt,state:REPS.dlv});if(t==='Отчёт по доставке')return NDOF.report(el,{...opt,state:REPS.dlr});if(t==='Банкеты и резервы')return NDOF.banq(el,{...opt,state:REPS.bq});
+ el.innerHTML='<p class="sub">Загрузка…</p>';const n=await C.take();if(soon!==t||!el.isConnected)return;if(n===null&&!C.at){el.innerHTML='<div class="soon">Нет связи с облаком.<p style="margin:12px 0 0"><button class="btn" id="hrb">Обновить</button></p></div>';$('#hrb').onclick=again;return}
+ if(t==='Сайт заказов')return NDOF.site(el,{...opt,state:REPS.site});
+ el.innerHTML='<div class="card" style="padding:4px 14px;margin-bottom:14px"><div class="sw"><label style="flex:1;cursor:pointer"><input type="checkbox" id="dlon"> <b>Принимать доставку в этой точке</b><span class="note">Без этого касса работает как раньше. Главная касса берёт изменения раз в десять минут или сразу, когда на ней открывают настройки доставки.</span></label></div></div><div class="card" style="padding:16px"><div id="dlst"></div></div>';
+ const sw=()=>{const e=$('#dlon');if(e)e.checked=!!C.doc.on};sw();const U=NDLV.mount($('#dlst'),{doc:()=>C.doc,state:REPS.dls,toast,changed:()=>C.push()});C.on=()=>{if(soon===t){sw();U.draw()}};$('#dlon').onchange=e=>{C.doc.on=e.target.checked?1:0;C.doc.set=Date.now();C.push()}}
+/* ---------- Склад → Сертификаты, Алкогольная декларация, Журнал продаж алкоголя (cert.js) ---------- */
+function certView(t){$('#main').innerHTML=`<h1 class="h">${t}</h1><div id="crtv" style="margin-top:14px"></div>`;const again=()=>soon===t&&certView(t);
+ NCERT.mount($('#crtv'),{tab:t,state:t==='Сертификаты'?REPS.crt:REPS.alc,toast,by:boWho,login:()=>cloudLogin(again),on:cloudIn(),shop:rqOf,goods:()=>[...D.ing.map(g=>({k:'g:'+g.id,n:g.n,u:g.u||g.unit||''})),...D.prods.filter(p=>!p.del).map(p=>({k:'g:'+p.id,n:p.n,u:'шт'}))],cut:()=>D.settings.rulesOn?NR.norm(D.rules).cut:5})}
 /* Screens: what can be put up, what is on now, and how fast the bar is. The numbers come with what every kasa says about itself (kst-…), a bar screen is heard every five minutes. */
 async function scrView(){const T='Экраны',K=NREP.kit,head=`<h1 class="h">${T}</h1>`,url=h=>new URL('bar.html'+h,location.href).href,hm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),mins=s=>NBAR.clock(s*1000);
  const kinds=[['Экран бара','','Планшет или телефон у кофемашины: что приготовить, самые старые заказы первыми. Бариста нажимает «Готово».'],['Очередь для гостей','#queue','Телевизор в зале: какие номера готовятся и какие можно забрать.'],['Экран покупателя',null,'Второй монитор кассы: заказ, сумма и номера готовых заказов. Включается на кассе: «Ещё» → «Настройки» → «Экран покупателя».']];
@@ -918,10 +937,10 @@ async function staffView(t){const C=NPLAN.cloud,head=`<h1 class="h">${esc(t)}</h
   :NPLAN.sched($('#hrv'),{...o,state:HRV.plan,edit:true,money:true,lock:k=>NCLS.shut(prdOf(),k)&&NCLS.msg(prdOf(),'График этих дней уже не меняют'),changed:()=>C.push()})}
 /* While one of the two pages is open: news of the kasa once a minute. */
 setInterval(async()=>{if(document.hidden||!HRV.ui||!['Расписание и табель','Зарплата'].includes(soon)||!cloudIn())return;await NPLAN.cloud.take();if(await hrvLoad()&&HRV.ui)HRV.ui.refresh()},60000);
-addEventListener('beforeunload',e=>{if(NPLAN.cloud.dirty||NHALL.cloud.dirty)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(NPLAN.cloud.dirty||NHALL.cloud.dirty||NDLV.cloud.dirty||NCERT.cloud.dirty)e.preventDefault()});
 
 /* ---------- Отчёты, Чеки, Журнал действий (report.js): the pages of the sales report share their dates and what was already loaded. ---------- */
-const REPS={mv:{},sh:{},rep:{},checks:{},log:{},lbl:{},stk:{},mon:{},bal:{},room:{},fx:{},fc:{},med:{},hall:{},fr:{},wi:{per:'30',a:'',b:'',ing:{},dish:{},all:'',dem:'',q:'',cat:'',only:false,pct:'',r:500}};
+const REPS={mv:{},sh:{},rep:{},checks:{},log:{},lbl:{},stk:{},mon:{},bal:{},room:{},fx:{},fc:{},med:{},hall:{},fr:{},dlv:{},dlr:{},dls:{},site:{},bq:{},crt:{},alc:{},wi:{per:'30',a:'',b:'',ing:{},dish:{},all:'',dem:'',q:'',cat:'',only:false,pct:'',r:500}};
 /* The hour a business day ends: the office's rule, or what the kasa's files say. */
 const repCut=s=>()=>D.settings.rulesOn?D.rules.cut:s.data?.docs.at(-1)?.cut,repLogin=f=>()=>cloudLogin(()=>{Object.values(REPS).forEach(s=>s.data=null);f()});
 function repView(t){const costs=new Map();$('#main').innerHTML=`<h1 class="h">${esc(t)}</h1><div id="rep" style="margin-top:18px"></div>`;
