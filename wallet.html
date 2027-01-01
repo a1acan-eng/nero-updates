@@ -149,7 +149,7 @@ function days(d){
 }
 async function pull(){if(!REMOTE||!window.NC||!NC.place)return;const r=await NC.walletGet(cloudErr?null:snapAt);if(r&&r.same)return;if(!r){cloudErr=NC.error||'Касса ещё не отправила данные';return view()}
  cloudErr='';const old=snapGet();const loc=(old?.data?.expenses||[]).filter(e=>e.local);r.data.expenses=[...(r.data.expenses||[]),...loc.filter(e=>!(r.data.expenses||[]).some(x=>(x.ots||x.ts)===e.ts&&x.by===e.by))];
- try{localStorage.setItem(WK,JSON.stringify({at:r.updated_at,data:r.data}))}catch(e){}if(r.data.branch)BRANCH=r.data.branch;supApply(r.data.supply);snapAt=r.updated_at;if(r.data.staff)STAFF=r.data.staff;S=Object.assign(S||{},r.data);view()}
+ try{localStorage.setItem(WK,JSON.stringify({at:r.updated_at,data:r.data}))}catch(e){}if(r.data.branch)BRANCH=r.data.branch;supApply(r.data.supply);snapAt=r.updated_at;if(r.data.staff)STAFF=r.data.staff;S=Object.assign(S||{},r.data,{hand:r.data.hand||[]});if(!(document.activeElement&&document.activeElement.dataset.hf&&handMine()))view()}
 /* Phone: the shop's warehouse list and orders come from the kasa summary; orders sent from this phone stay marked until the kasa has taken them. */
 function supApply(sp){if(!sp||!Array.isArray(sp.items)||!window.NS)return;let old=null;try{old=JSON.parse(localStorage.getItem('nero-supply')||'null')}catch(e){}
  const mine=(old&&old.orders||[]).filter(o=>o.local&&!sp.orders.some(x=>x.id===o.id)&&Date.now()-o.ts<3*86400000);
@@ -158,6 +158,27 @@ function loginView(err){$('#app').innerHTML=`<header><a class="home" href="index
  <p class="note">Один раз на этом телефоне: вход заведения (почта и пароль от управляющего). Потом каждый входит своим PIN.</p>
  <input class="in" id="le" type="email" placeholder="почта" autocomplete="username" style="font-size:16px;font-weight:400;margin-top:14px"><input class="in" id="lp" type="password" placeholder="пароль" autocomplete="current-password" style="font-size:16px;font-weight:400;margin-top:10px">
  ${err?`<p class="note" style="color:#ff6b6b">${esc(err)}</p>`:''}<button class="go" id="lgo">Войти</button></div></div>`}
+/* Report of a shift this person has handed over: counted and written on the phone while the next one sells at the kasa. What was typed stays on the phone until it is sent. */
+const HK='nero-hand-rep',handGet=()=>{try{return JSON.parse(localStorage.getItem(HK)||'null')||{}}catch(e){return{}}},handPut=x=>{try{localStorage.setItem(HK,JSON.stringify(x))}catch(e){}};
+const handMine=()=>REMOTE&&(S.hand||[]).find(h=>h.go.includes(user));
+const handOf=h=>{let f=handGet();if(f.id!==h.id||f.cut!==h.cut||f.by!==user){f={id:h.id,cut:h.cut,by:user,left:{},lt:{},cash:'',pay:'',exp:[{d:'',a:''}]};handPut(f)}return f};
+const handDiff=(h,f)=>f.cash===''?null:(+f.cash)+h.leave-(h.cash-(+f.pay||0)-f.exp.reduce((a,e)=>a+(+e.a||0),0));
+function handCard(){const h=handMine();if(!h)return'';const f=handOf(h),inp=(id,v,l)=>`<input class="in" data-hf="${id}" inputmode="numeric" placeholder="0" value="${esc(v||'')}" aria-label="${esc(l)}" style="font-size:18px;margin-top:4px">`,D=handDiff(h,f);
+ if(f.sent)return`<section class="bal"><div class="lbl">Смена №${h.id}</div><div class="cd big" style="font-size:26px">Отчёт отправлен</div><div class="note">Касса примет его, как только будет на связи. <button class="chip" id="hred">Исправить</button></div></section>`;
+ return`<section class="bal"><div class="lbl">Смена №${h.id} · сдана в ${tm(h.cut)}</div><div class="cd big" style="font-size:26px">Заполни отчёт</div><div class="note">Продажи уже считаются на сменщика (${esc(h.to)}). Выручка твоей смены: ${so(h.net)}, чеков: ${h.n}.</div></section>
+ <h2 class="cd">Стаканы: сколько сейчас</h2>${h.cups.map(([k,n,v])=>`<label class="note" style="display:block;margin-top:10px">${esc(n)}${v==null?'':` · по учёту ${v}`}${inp('l:'+k,f.left[k],n)}</label>`).join('')}
+ <h2 class="cd">Деньги</h2><label class="note" style="display:block">Наличные, которые ты забрал(а) из кассы. ${so(h.leave)} остались сменщику, их не считай.${inp('cash',f.cash,'Наличные')}</label>
+ <label class="note" style="display:block;margin-top:10px">Зарплата, которую ты взял(а) из кассы. В наличные выше её не включай${inp('pay',f.pay,'Зарплата')}</label>
+ <h2 class="cd">Расходы, которых нет в кассе</h2>${f.exp.map((e,i)=>`<input class="in" data-hf="d:${i}" placeholder="на что" value="${esc(e.d)}" style="font-size:16px;font-weight:400;margin-top:8px">${inp('a:'+i,e.a,'Сумма расхода')}`).join('')}<button class="chip" id="hadd" style="margin-top:8px">+ Ещё расход</button>
+ <p class="note" id="hdif" style="margin-top:14px">${handSay(h,D)}</p><button class="go" id="hsend" style="margin-bottom:18px">Отправить отчёт</button>`}
+const handSay=(h,D)=>`Должно быть с остатком: ${so(h.cash)}. `+(D===null?'Наличные ещё не посчитаны.':D?`<b style="color:var(--bad)">Расхождение ${pls(D)}</b>`:'<b>Сходится.</b>');
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.hf,h=k&&handMine();if(!h)return;const f=handOf(h),[a,b]=k.split(':');if(a!=='d')e.target.value=e.target.value.replace(/\D/g,'');const v=e.target.value;
+ if(a==='l'){f.left[b]=v;f.lt[b]=Date.now()}else if(a==='d')f.exp[+b].d=v;else if(a==='a')f.exp[+b].a=v;else f[a]=v;handPut(f);const p=$('#hdif');if(p)p.innerHTML=handSay(h,handDiff(h,f))});
+document.addEventListener('click',e=>{const id=e.target.id;if(!['hadd','hsend','hred'].includes(id))return;const h=handMine();if(!h)return;const f=handOf(h);
+ if(id==='hadd'&&f.exp.length<20)f.exp.push({d:'',a:''});if(id==='hred')delete f.sent;
+ if(id==='hsend'){if(f.cash===''){$('#hdif').innerHTML='<b style="color:var(--bad)">Сначала посчитай наличные.</b>';return}
+  const ts=Date.now();if(NC.queue('hand_rep',{id:h.id,cut:h.cut,by:user,ts,left:f.left,lt:f.lt,cash:f.cash,pay:f.pay,exp:f.exp.filter(x=>+x.a)},ts,'h'+h.id+'-'+ts)===false){$('#hdif').textContent='Память телефона заполнена, отчёт не отправлен.';return}f.sent=ts;NC.flush()}
+ handPut(f);view()});
 function pinView(){if(REMOTE&&(!window.NC||!NC.place))return loginView();
  $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a></header><div class="pin"><div><div class="cd mark" style="font-size:34px">Nero <b>Wallet</b></div><p class="note">Смотри свой заработок, бонус и часы.</p>
   <div class="dots">${[0,1,2,3].map(i=>`<span class="dot ${i<pin.length?'f':''}"></span>`).join('')}</div>
@@ -248,7 +269,7 @@ function view(){
   <label class="note" for="on" style="display:block;margin-top:16px">Комментарий для офиса</label><input class="in" id="on" style="font-weight:400;font-size:16px" value="${esc(ord.note)}" placeholder="напр. молоко до 10 утра">
   <button class="go" id="osend" ${n?'':'disabled'}>Отправить заказ</button>${list}`:lock('Отправлять заказы')+list}
  $('#app').innerHTML=`<header><a class="home" href="index.html" aria-label="Вернуться на главную Nero">←</a><div class="cd mark">Nero <b>Wallet</b></div><span class="sp"></span><button class="chip" id="out">${esc(user)} · выйти</button></header>
-  ${REMOTE?`<div class="note" style="margin:-6px 0 8px">${cloudErr?'<span style="color:#ff6b6b">'+esc(cloudErr)+'</span>':snapAt?'Данные кассы на '+tm(new Date(snapAt).getTime()):'Загрузка…'} · <button class="chip" id="rf" style="padding:2px 10px">Обновить</button></div>`:''}${demo?'<span class="demo">Демо-данные: на кассе пока нет твоих продаж</span>':''}<div class="note" style="margin:-6px 0 12px">${esc(NPAY.ROLES[me?.role]||me?.role||'')} · ${esc(REMOTE&&NC.many?NC.place.branch:'Caffelito')} · ${sh?`<span class="live"></span>на смене с ${tm(sh.in)}: расходы и заказы открыты`:'не на смене: только просмотр'}</div>${body}
+  ${REMOTE?`<div class="note" style="margin:-6px 0 8px">${cloudErr?'<span style="color:#ff6b6b">'+esc(cloudErr)+'</span>':snapAt?'Данные кассы на '+tm(new Date(snapAt).getTime()):'Загрузка…'} · <button class="chip" id="rf" style="padding:2px 10px">Обновить</button></div>`:''}${demo?'<span class="demo">Демо-данные: на кассе пока нет твоих продаж</span>':''}<div class="note" style="margin:-6px 0 12px">${esc(NPAY.ROLES[me?.role]||me?.role||'')} · ${esc(REMOTE&&NC.many?NC.place.branch:'Caffelito')} · ${sh?`<span class="live"></span>на смене с ${tm(sh.in)}: расходы и заказы открыты`:'не на смене: только просмотр'}</div>${handCard()}${body}
   <nav${boss||DLV.d?` class="many${boss&&DLV.d?' more':''}"`:''} aria-label="Разделы">${[['ozet','Обзор'],['bonus','Бонус'],['mesai','Часы'],...(boss?[[shop,'Филиал'+(newSusp&&tab!=='kon'?' · '+newSusp:'')]]:[]),['gider','Расход'],['zakaz','Заказ'],...(DLV.d?[['dost','Доставка'+(dlvMine().length?' · '+dlvMine().length:'')]]:[])].map(([k,n])=>`<button class="${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</nav>`;
  if(tab==='pik'){const el=document.getElementById('pkv');if(el)NPEAK.mount(el,peakRows,{state:PKS})}
  const pv=document.getElementById('plv');if(pv)NPLAN.sched(pv,{data:()=>PD,state:PLS.st,plain:true})
@@ -266,7 +287,7 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  if(b.id==='rf'){pull();return}
  if(b.id==='wsave'&&RL().exps.find(x=>x.n===ex.cat)?.note&&!ex.note.trim()){$('#wn').focus();$('#wn').placeholder='Для этой статьи нужна заметка';return}
  if(b.id==='wsave'&&REMOTE){reload();if(!onShift())return view();if(!+ex.amt){$('#wa').focus();return}
-  const e={ts:Date.now(),by:user,shift:S.shift?.id||null,cat:ex.cat,note:ex.note,amount:+ex.amt,from:'wallet'};NC.queue('expense',e,e.ts,'w'+e.ts);
+  const e={ts:Date.now(),by:user,shift:(handMine()||S.shift)?.id||null,cat:ex.cat,note:ex.note,amount:+ex.amt,from:'wallet'};NC.queue('expense',e,e.ts,'w'+e.ts);
   const c=snapGet();if(c){c.data.expenses=c.data.expenses||[];c.data.expenses.push({...e,local:true});try{localStorage.setItem(WK,JSON.stringify(c))}catch(x){}}S.expenses=(S.expenses||[]).concat([e]);ex.amt='';ex.note='';view();return}
  if(b.id==='wsave'){reload();if(!onShift())return view();if(!+ex.amt){$('#wa').focus();return}let T=null;try{T=JSON.parse(localStorage.getItem('cfl-pos')||'null')}catch(e){}T=T||S;T.expenses=T.expenses||[];T.expenses.push({ts:Date.now(),by:user,shift:T.shift?.id||null,cat:ex.cat,note:ex.note,amount:+ex.amt,from:'wallet'});try{localStorage.setItem('cfl-pos',JSON.stringify(T))}catch(e){}S.expenses=T.expenses;S.shift=T.shift;ex.amt='';ex.note='';view()}
  if(b.dataset.acc){const id=b.dataset.acc,a={id,acc:true,by:user,ts:Date.now()};

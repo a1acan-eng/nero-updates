@@ -1,0 +1,22 @@
+/* The kasa and the Telegram bot that keeps hours and wages («Ещё» → «Бот смен»). A start of work made on the kasa goes to the bot with its own time;
+   without the internet it waits here. Once a minute the kasa says that it runs: only while it is silent may a phone start a shift in this shop.
+   'nero-up' keeps when this kasa was running, so that afterwards it can tell the bot whether a start from a phone was needed.
+   Nothing is sent before an address and a code are set. */
+window.NLNK=(()=>{
+ const CF='nero-bot',Q='nero-bot-q',UP='nero-up',GAP=180000,KEEP=14*86400000;
+ const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+ let ppl=[],ok=0,err='',busy=null,was=[];
+ const conf=()=>get(CF,{}),set=c=>{put(CF,{url:String(c.url||'').replace(/\/+$/,''),code:c.code||''});ppl=[];ok=0;err=''};
+ const on=()=>{const c=conf();return !!(c.url&&c.code)};
+ function alive(){const n=Date.now(),L=get(UP,[]).filter(x=>x[1]>n-KEEP&&x[0]<=n+GAP),l=L.at(-1);if(l&&n-l[1]<GAP&&n>=l[0])l[1]=Math.max(l[1],n);else L.push([n,n]);put(UP,L)}
+ const ran=t=>get(UP,[]).some(([a,b])=>t>=a&&t<=b);
+ function start(u,ts){if(!on()||!u.bot)return;put(Q,[...get(Q,[]),{id:`${window.NC?NC.device:'kasa'}:${ts}:${u.bot}`,k:'start',uid:u.bot,ts}]);tick()}
+ async function go(){alive();const c=conf();if(!c.url||!c.code)return;const ev=get(Q,[]).slice(0,50),told=was,ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+  try{const r=await fetch(c.url+'/api/kasa',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({code:c.code,dev:window.NC?NC.device:'kasa',ev,was:told}),signal:ctl.signal}),a=await r.json().catch(()=>({}));
+   if(!r.ok||!a.ok){err=r.status===403?'Бот не принял код точки':`Бот ответил ошибкой (${r.status})`;return}
+   const done=new Set(a.done||[]);put(Q,get(Q,[]).filter(x=>!done.has(x.id)));ppl=a.people||[];was=(a.ask||[]).map(x=>({id:x.id,up:ran(x.ts)?1:0}));ok=Date.now();err='';if(was.length)again=true}
+  catch(e){err='Нет связи с ботом: время начала смены ждёт на кассе'}finally{clearTimeout(t)}}
+ let again=false;const tick=()=>busy?(again=true,busy):busy=(async()=>{for(let i=0;i<4;i++){again=false;await go();if(!again)break}})().finally(()=>busy=null);
+ setInterval(tick,60000);setTimeout(tick,1500);addEventListener('online',tick);
+ return{conf,set,on,start,tick,ran,people:()=>ppl,state:()=>({ok,err,q:get(Q,[]).length})}
+})();
