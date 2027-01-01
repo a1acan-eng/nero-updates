@@ -2151,9 +2151,9 @@ function handForm(a){const H=S.hand.find(h=>String(h.sh.id)===String(a&&a.id)&&M
 const handSum=()=>S.hand.map(h=>{const x=summ(h.sh),s0=h.sh.stock0||{};return{id:h.sh.id,cut:h.cut,go:h.go,to:h.to,leave:h.leave,cash:Math.round(x.cashExp),net:x.net,n:x.sales.length,cups:CUPK.filter(k=>stkKeys().includes(k)&&s0[k]!=null).map(k=>[k,ING[k][0],h.kn[k]?Math.round(h.stk[k]+handMv(h,k)):null])}});
 
 /* «Бот смен»: the Telegram bot in which hours and wages are kept hears from the kasa who has started (link.js). */
-function linkSheet(){const C=NLNK.conf();let err='';reset();const draw=()=>{const L=NLNK.people(),st=NLNK.state();$('#sheet').innerHTML=`<h3>Бот смен</h3><p class="note">Когда человек начинает смену на кассе, бот получает это время сам. Без интернета время ждёт здесь и уйдёт позже. С телефона в этой точке смену можно начать, только если касса не работает.</p>
+function linkSheet(){const C=NLNK.conf();let err='';reset();const draw=()=>{const L=NLNK.people(),st=NLNK.state();$('#sheet').innerHTML=`<h3>Бот смен</h3><p class="note">Когда человек начинает смену на кассе, бот получает это время сам. Без интернета время ждёт здесь и уйдёт позже. С телефона в этой точке смену можно начать, только если компьютер выключен или без интернета. Nero открывается вместе с Windows.</p>
   <div class="grp rf"><h4>Адрес бота</h4><input class="w" id="lku" placeholder="https://…" value="${esc(C.url||'')}"><h4 style="margin-top:12px">Код точки</h4><input class="w" id="lkc" placeholder="код от владельца" value="${esc(C.code||'')}"><button class="btn2" id="lkt" style="margin-top:10px">Сохранить и проверить</button><p class="note ${err||st.err?'neg':''}">${esc(err||st.err||(st.ok?`Связь есть, ${tm(st.ok)}${st.q?` · ждут отправки: ${st.q}`:''}`:'Ещё не подключено'))}</p></div>
-  ${L.length?`<div class="grp rf"><h4>Кто есть кто</h4><table class="rows">${staff().map((u,i)=>`<tr><td>${esc(u.n)}</td><td><select data-lk="${i}" aria-label="${esc(u.n)} в боте"><option value="">не связан</option>${L.map(p=>`<option value="${esc(p.id)}" ${String(u.bot||'')===String(p.id)?'selected':''}>${esc(p.n)}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`:''}
+  ${L.length?`<div class="grp rf"><h4>Кто есть кто</h4><table class="rows">${staff().map((u,i)=>`<tr><td>${esc(u.n)}</td><td><select data-lk="${i}" aria-label="${esc(u.n)} в боте"><option value="">не связан</option>${L.map(p=>`<option value="${esc(p.id)}" ${String(u.bot||'')===String(p.id)?'selected':''}>${esc(p.n)}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`:st.ok?'<p class="note neg">Бот пока не прислал людей. Кто работает здесь, должен написать боту /start, а владелец подтвердить его.</p>':''}
   <div class="sbar"><button class="btn" id="cx">Готово</button></div>`};draw();open();
  $('#sheet').onchange=e=>{const i=e.target.dataset.lk;if(i!==undefined){const u=S.staff[+i];if(e.target.value)u.bot=e.target.value;else delete u.bot;save()}};
  $('#sheet').onclick=async e=>{if(e.target.id==='cx')close();if(e.target.id==='lkt'){C.url=$('#lku').value.trim();C.code=$('#lkc').value.trim();NLNK.set(C);err='Проверяю…';draw();await NLNK.tick();err='';if($('#lku'))draw()}}}
@@ -2809,6 +2809,10 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Смена начинается с кнопки','После PIN касса спрашивает «Начать смену». Кто уже на смене, сразу работает дальше.',''],
+ ['Nero открывается вместе с Windows','Там, где подключён бот смен. Телефон начинает смену, только если компьютер выключен или без интернета.','Ещё → Бот смен'],
+ ['«Сдать смену»','Сменщик продаёт сразу, а вы считаете деньги и стаканы в Nero Wallet или позже на кассе.','Смена → Сдать смену']]],
+['Версия 0.4.60',[
  ['«Убрать» подальше от «+»','Кнопка теперь слева, отдельно. Если в строке несколько штук, касса сначала спросит: убрать все или только одну.',''],
  ['Экран покупателя без панели Windows','Панель задач больше не видна гостю: экран покупателя закрывает её.','']]],
 ['Версия 0.4.59',[

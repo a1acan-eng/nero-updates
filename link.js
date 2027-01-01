@@ -6,7 +6,9 @@ window.NLNK=(()=>{
  const CF='nero-bot',Q='nero-bot-q',UP='nero-up',GAP=180000,KEEP=14*86400000;
  const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
  let ppl=[],ok=0,err='',busy=null,was=[];
- const conf=()=>get(CF,{}),set=c=>{put(CF,{url:String(c.url||'').replace(/\/+$/,''),code:c.code||''});ppl=[];ok=0;err=''};
+ const conf=()=>get(CF,{}),set=c=>{put(CF,{url:String(c.url||'').replace(/\/+$/,''),code:c.code||''});ppl=[];ok=0;err='';pc()};
+ /* Nero.exe: starts with Windows, and a silent part of it says «the computer is on» while the kasa is closed (src-tauri/src/watch.rs). An older exe does not know the command. */
+ const pc=()=>{const f=window.__TAURI__?.core?.invoke,c=conf();if(f&&localStorage.getItem(CF))f('pc_watch',{url:c.url&&c.code?c.url:'',code:c.code||''}).catch(()=>{})};
  const on=()=>{const c=conf();return !!(c.url&&c.code)};
  function alive(){const n=Date.now(),L=get(UP,[]).filter(x=>x[1]>n-KEEP&&x[0]<=n+GAP),l=L.at(-1);if(l&&n-l[1]<GAP&&n>=l[0])l[1]=Math.max(l[1],n);else L.push([n,n]);put(UP,L)}
  const ran=t=>get(UP,[]).some(([a,b])=>t>=a&&t<=b);
@@ -17,6 +19,6 @@ window.NLNK=(()=>{
    const done=new Set(a.done||[]);put(Q,get(Q,[]).filter(x=>!done.has(x.id)));ppl=a.people||[];was=(a.ask||[]).map(x=>({id:x.id,up:ran(x.ts)?1:0}));ok=Date.now();err='';if(was.length)again=true}
   catch(e){err='Нет связи с ботом: время начала смены ждёт на кассе'}finally{clearTimeout(t)}}
  let again=false;const tick=()=>busy?(again=true,busy):busy=(async()=>{for(let i=0;i<4;i++){again=false;await go();if(!again)break}})().finally(()=>busy=null);
- setInterval(tick,60000);setTimeout(tick,1500);addEventListener('online',tick);
+ setInterval(tick,60000);setTimeout(()=>{tick();pc()},1500);addEventListener('online',tick);
  return{conf,set,on,start,tick,ran,people:()=>ppl,state:()=>({ok,err,q:get(Q,[]).length})}
 })();
