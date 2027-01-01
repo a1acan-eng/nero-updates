@@ -45,7 +45,7 @@ window.NFRN=(()=>{
   if(doc.storage&&Array.isArray(doc.storage.rows)){storage={ver:doc.storage.ver,notes:doc.storage.notes,rows:doc.storage.rows.map(({items,zone,...r})=>{(items||[]).forEach(n=>{const x=byN.get(n);if(x)x.st=r.id});return{...r,zone:ZR[zone]||'fridge'}})}}
   const pcs={};P.forEach(d=>{if(d.bon&&d.bon.on)pcs[d.bon.pct]=(pcs[d.bon.pct]||0)+1});const pct=+(Object.entries(pcs).sort((a,b)=>b[1]-a[1])[0]||[5])[0],B=doc.bonus;
   const per=(doc.per||[]).map(r=>({id:r.id,n:r.n,d:r.d||[],a:r.a||'',b:r.b||'',f:r.f||'',t:r.t||'',cats:(r.c||[]).map(n=>cat('dish',n)),ids:r.p||[],k:r.k,v:r.v,r:r.r}));
-  return{cats:[...cats.values()],ing,semis,mods:[...mods.values()],prods,per,storage,rules:doc.rules||null,settings:{modStock:doc.modStock!==false,shopsSetPrices:false,...(doc.rules?{rulesOn:true}:{}),...(B?{bonus:{pct,syrup:B.syrup||{on:false,pct:0},...(B.cup?{cup:B.cup}:{}),...(B.mot?{mot:B.mot}:{})}}:{})}}}
+  return{cats:[...cats.values()],ing,semis,mods:[...mods.values()],prods,per,storage,rules:doc.rules||null,settings:{modStock:doc.modStock!==false,shopsSetPrices:false,...(doc.rules?{rulesOn:true}:{}),...(doc.paycat?{paycat:{on:true,c:doc.paycat}}:{}),...(B?{bonus:{pct,syrup:B.syrup||{on:false,pct:0},...(B.cup?{cup:B.cup}:{}),...(B.mot?{mot:B.mot}:{})}}:{})}}}
 
  /* The data of a shop's Office after a new menu came: everything of the centre is made anew, everything of the shop itself stays. */
  function sync(D,X){const mine=L=>(L||[]).filter(x=>x.net===false),P=mine(D.prods),I=mine(D.ing),M=mine(D.mods),S=mine(D.semis),ids=new Set(X.cats.map(c=>c.id)),

@@ -104,15 +104,15 @@ window.NPLAN=(()=>{
  const dayOf=D=>NR.bdayKey(D.now,D.cut),curM=D=>dayOf(D).slice(0,7);
  /* Wages of every day: hours (a night shift is split where the business day ends), pay per shift, a day's part of a monthly salary, bonus, extra pay minus deductions. */
  function byDay(D,a,b){const R=new Map(span(a,b).map(k=>[k,{k,h:0,pay:0,bon:0,op:0,sum:0,rev:(D.days.get(k)||{}).rev||0}])),seen=new Set(),fix=new Set(),today=dayOf(D);
-  D.work.forEach(w=>{const u=who(D,w.n),rate=NPAY.rateOf(D.pay,u)*(w.k!=null?+w.k:1),pos=NPAY.posOf(D.pay,u.role),k0=NR.bdayKey(w.in,D.cut);let t=w.in,left=NPAY.hrs(w,D.now);
-   if(+w.k!==0){const d=w.n+key(w.in);if(!seen.has(d)){seen.add(d);const r=R.get(k0);if(r)r.pay+=pos.sh}}if(pos.mo)fix.add(w.n+'|'+k0.slice(0,7));
+  D.work.forEach(w=>{const u=who(D,w.n),bs=NPAY.base(D.pay,u),rate=bs.h*(w.k!=null?+w.k:1),pos=NPAY.posOf(D.pay,u.role),k0=NR.bdayKey(w.in,D.cut);let t=w.in,left=NPAY.hrs(w,D.now);
+   if(+w.k!==0){const d=w.n+key(w.in);if(!seen.has(d)){seen.add(d);const r=R.get(k0);if(r)r.pay+=bs.sh}}if(pos.mo)fix.add(w.n+'|'+k0.slice(0,7));
    for(let i=0;left>1e-6&&i<40;i++){const e=Math.max(t+MIN,NR.bday(t,D.cut)+DAY),h=Math.min(left,(e-t)/3600000),r=R.get(NR.bdayKey(t,D.cut));if(r){r.h+=h;r.pay+=h*rate}left-=h;t+=h*3600000}});
   fix.forEach(x=>{const i=x.lastIndexOf('|'),m=x.slice(i+1),s=NPAY.monthFix(D.pay,who(D,x.slice(0,i)))/len(m);R.forEach(r=>{if(r.k.slice(0,7)===m&&r.k<=today)r.pay+=s})});
   D.hr.ops.forEach(o=>{if(o.del||o.k!=='acc'&&o.k!=='ded')return;const r=R.get(key(o.d));if(r)r.op+=o.k==='acc'?+o.s:-o.s});
   R.forEach(r=>{Object.values((D.days.get(r.k)||{}).bon||{}).forEach(v=>r.bon+=v);r.sum=r.pay+r.bon+r.op});return R}
  const coef=(D,k)=>{const a=k&&(D.hr.att||[]).find(x=>x.k===k);return a?+a.c:1};
  /* What the plan of a day costs. */
- function planDay(D,k){let h=0,sum=0,n=0;D.staff.forEach(u=>{const s=shift(k,val(D.plan,u.n,k)),pos=NPAY.posOf(D.pay,u.role);if(s){n++;h+=s.h;sum+=s.h*NPAY.rateOf(D.pay,u)*coef(D,s.k)+pos.sh}sum+=pos.mo/len(k.slice(0,7))});return{h,sum,n}}
+ function planDay(D,k){let h=0,sum=0,n=0;D.staff.forEach(u=>{const s=shift(k,val(D.plan,u.n,k)),pos=NPAY.posOf(D.pay,u.role),bs=NPAY.base(D.pay,u);if(s){n++;h+=s.h;sum+=s.h*bs.h*coef(D,s.k)+bs.sh}sum+=pos.mo/len(k.slice(0,7))});return{h,sum,n}}
  /* Expected revenue: the sales forecast (forecast.js) where the page has it, else the last four same weekdays that are over. */
  function expect(D,k){const today=dayOf(D),L=[],f=window.NFOR?NFOR.expect(D.days,today,k):null;if(f!=null)return f;for(let d=plus(k,-7),i=0;i<16&&L.length<4;i++,d=plus(d,-7)){const x=d<today&&D.days.get(d);if(x&&x.rev>0)L.push(x.rev)}return L.length?L.reduce((a,v)=>a+v,0)/L.length:0}
 
@@ -135,7 +135,7 @@ window.NPLAN=(()=>{
  /* One person, day by day (iiko «Персональный отчет»). */
  function person(D,n,m){const today=dayOf(D),a=m+'-01',e=m+'-'+p2(len(m)),b=e<today?e:today;if(a>b)return[];const T=track(D.plan,n,D.work,a,b,D.now,D.cut,D.since),u=who(D,n),seen=new Set();
   return span(a,b).map(k=>{const W=D.work.filter(w=>w.n===n&&NR.bdayKey(w.in,D.cut)===k),h=W.reduce((x,w)=>x+NPAY.hrs(w,D.now),0),bon=Math.round(((D.days.get(k)||{}).bon||{})[n]||0),ops=D.hr.ops.filter(o=>!o.del&&o.n===n&&key(o.d)===k);
-   let pay=0;W.forEach(w=>{pay+=NPAY.hrs(w,D.now)*NPAY.rateOf(D.pay,u)*(w.k!=null?+w.k:1);const d=key(w.in);if(+w.k!==0&&!seen.has(d)){seen.add(d);pay+=NPAY.posOf(D.pay,u.role).sh}});return{k,t:T[k],W,h,pay,bon,ops}}).filter(r=>r.t.v||r.W.length||r.bon||r.ops.length)}
+   let pay=0;W.forEach(w=>{pay+=NPAY.hrs(w,D.now)*NPAY.rateOf(D.pay,u)*(w.k!=null?+w.k:1);const d=key(w.in);if(+w.k!==0&&!seen.has(d)){seen.add(d);pay+=NPAY.base(D.pay,u).sh}});return{k,t:T[k],W,h,pay,bon,ops}}).filter(r=>r.t.v||r.W.length||r.bon||r.ops.length)}
  /* Coming shifts of a person, with who is there at the same time. */
  function ahead(p,staff,n,now,days=21){const R=[],k0=key(now);span(plus(k0,-1),plus(k0,days)).forEach(k=>{const v=val(p,n,k),s=shift(k,v),x=parse(v);if(x&&x.x&&k>=k0)R.push({k,v,x:x.x});if(!s||s.b<=now)return;
    R.push({k,v,s,mates:staff.filter(u=>u.n!==n&&[-1,0,1].some(i=>{const j=plus(k,i),z=shift(j,val(p,u.n,j));return z&&Math.min(z.b,s.b)-Math.max(z.a,s.a)>=3600000})).map(u=>u.n)})});return R}
