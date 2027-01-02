@@ -34,9 +34,11 @@ window.NC=(()=>{
  const SIGNIN_MSG='Вход в облако закончился. Нажмите «Выйти» и войдите снова: продажи ждут в кассе и уйдут после входа.';
  const gone=()=>{state='signin';lastErr=SIGNIN_MSG};
  const live=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(session)return true}catch(e){}if(place){gone();emit()}return false};
- if(sb)sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'&&place){gone();emit()}});
+ /* Saving a sign-in wakes the other windows even when it is the same one (expires_in counts down): answering that would wake this one again,
+    once a second for as long as two windows are open. Only a new token is taken. */
+ let tok='';if(sb)sb.auth.onAuthStateChange((ev,ses)=>{if(ses)tok=ses.access_token;if(ev==='SIGNED_OUT'&&place){gone();emit()}});
  if(sb)addEventListener('storage',e=>{if(e.key!=='nero-auth'||!e.newValue)return;const t=authRaw();
-  if(t&&t.access_token&&t.refresh_token)sb.auth.setSession({access_token:t.access_token,refresh_token:t.refresh_token}).then(()=>{if(state==='error')flush()}).catch(()=>{})});
+  if(t&&t.access_token&&t.refresh_token&&t.access_token!==tok)tok=t.access_token,sb.auth.setSession({access_token:t.access_token,refresh_token:t.refresh_token}).then(()=>{if(state==='error')flush()}).catch(()=>{})});
  /* The outbox is parsed again only when it changed (another window may write it too). */
  let obRaw=null,obArr=[];
  /* Another window moved this browser to another branch: a page that stayed open would go on writing into the old one. */

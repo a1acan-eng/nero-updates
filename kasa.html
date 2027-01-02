@@ -946,7 +946,7 @@ function sumDays(list){const hrs=new Map(),ppl=new Map(),days=new Map(),m0=NR.bm
 function walletSum(){const m=new Date();m.setDate(1);m.setHours(0,0,0,0);const t0=m.getTime()-86400000*31,d0=bdayStart(Date.now()),all=S.sales.filter(x=>x.ts>=t0),now=all.filter(x=>x.ts>=d0),old=all.filter(x=>x.ts<d0);
  /* Past days don't change (a refund is a new record), so they are added up once a day. */
  const sig=[d0,old.length,AB.sales,CLOUDMENU&&CLOUDMENU.version,RULES.cut].join('|');if(DAYC.sig!==sig){DAYC.sig=sig;DAYC.v=sumDays(old)}const A=DAYC.v,B=sumDays(now);
- return{v:2,at:Date.now(),device:window.NC&&NC.device,branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,...(S.hand.length?{hand:handSum()}:{}),staff:staff().map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l,rk:x.role,rate:+x.rate||0,...(x.pc?{pc:x.pc}:NR.catOf(x.cat)===''?{}:{cat:NR.catOf(x.cat)})})),team:{v:1,a:S.teamAck||[]},geo:{...(S.geo||{}),on:NLNK.on(),ok:NLNK.geoOk()},
+ return{v:2,at:Date.now(),device:window.NC&&NC.device,branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,...(S.hand.length?{hand:handSum()}:{}),staff:staff().map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l,rk:x.role,rate:+x.rate||0,...(x.pc?{pc:x.pc}:NR.catOf(x.cat)===''?{}:{cat:NR.catOf(x.cat)})})),team:{v:1,a:S.teamAck||[]},geo:{...(S.geo||{}),on:NLNK.on(),ok:NLNK.geoOk(),...(NLNK.on()?{url:NLNK.conf().url}:{})},
   work:S.work.filter(w=>w.in>=t0||!w.out).map(wEnd),plan:NPLAN.lean(S.plan),hr:{att:S.hr.att,acc:S.hr.acc,ded:S.hr.ded,ops:S.hr.ops.filter(o=>!o.del&&o.d>=t0),mon:Object.fromEntries(Object.entries(S.hr.mon||{}).sort().slice(-3))},expenses:S.expenses.filter(e=>e.ts>=t0),prd:{d:(S.prd||{}).d||'',t:(S.prd||{}).t||0},med:S.med,cc:S.concepts,ot:S.otypes,lab:(S.labels||[]).slice(-80).map(l=>[l.n,l.ts,l.exp||0,l.by||'',l.rule||'']),
   sales:[...A.ppl,...now.map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,bInfo:x.bInfo||0,teamInfo:x.teamInfo||null,team:x.team||null,...(x.g?{g:x.g,gi:x.gi||[]}:{}),cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)}))],
   hrs:[...A.hrs,...B.hrs],days:[...A.days.filter(d=>!B.days.some(z=>z.d===d.d)),...B.days],
@@ -1955,7 +1955,7 @@ function shiftSheet(){
  <div class="sbar"><button class="btn2" id="cx">Закрыть</button><button class="btn2" id="xr">X-отчёт</button><button class="btn2" id="hnd">Сдать смену</button><button class="btn" id="z">Z-отчёт · закрыть смену</button></div>`;
  open();$('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;if(id==='cx')close();if(id==='xr')xSheet();if(id==='z')zCheck();if(id==='addP')addPerson();if(id==='hnd')handSheet();if(b.dataset.hr)need('xrep',null,'Отчёт смены №'+b.dataset.hr,()=>{const H=S.hand.find(h=>String(h.sh.id)===b.dataset.hr);if(H)reportSheet(H)});
   if(b.dataset.cash){S.user=b.dataset.cash;save();render();shiftSheet();toast(`За кассой: ${S.user}`)}
-  if(b.dataset.end){const n=b.dataset.end,w=S.work.find(w=>w.n===n&&!w.out);if(w)endWork(w);log('clock_out',{item:n});planSoon();toast(`${n}: отработано ${hm(hrs(w||{in:Date.now()}))}${nextShift(n)}`);
+  if(b.dataset.end){const n=b.dataset.end,w=S.work.find(w=>w.n===n&&!w.out);if(w)endWork(w);log('clock_out',{item:n});planSoon();if(NLNK.on())setTimeout(NLNK.tick);toast(`${n}: отработано ${hm(hrs(w||{in:Date.now()}))}${nextShift(n)}`);
    if(n===S.user){S.user=onShift()[0]||null}save();render();if(S.user)shiftSheet();else close()}};
 }
 /* A second (third…) person joins the shift with their own PIN; the cashier at the till does not change. */
@@ -2089,9 +2089,11 @@ function reportSheet(H,form){
    /* An average shift: one that hung open for days says nothing about it. */
    if(!NR.hanging(RULES,sh,T1))stkKeys().forEach(k=>{const u=s0[k]-stk(k);if(u>0)S.use[k]=S.use[k]?Math.round(S.use[k]*.7+u*.3):Math.round(u)});
    const cl=items.filter(typed).map(k=>[k,Math.max(0,cnt(k)+(H?handMv(H,k):0))]);if(cl.length)stkCount(cl,'смена №'+sh.id);
+   /* The cups of this shift go to the hours bot with the end of the day. */
+   const bc={};[500,400,300,200,100].forEach(n=>{const k='c'+n;if(items.includes(k))bc['ml'+n]=Math.max(0,Math.round(s0[k]-stk(k)))});S.work.forEach(w=>{if(!w.out&&(H?w.hs===sh.id:w.hs==null))w.cups=bc});
    if(H){S.work.forEach(w=>{if(!w.out&&w.hs===sh.id){endWork(w);if(form&&form.at>w.in&&form.at<w.out)w.out=form.at}});S.hand=S.hand.filter(h=>h!==H)}
    /* Who still counts a shift handed over earlier goes on: their day ends with their own report. */
-   else{S.work.forEach(w=>{if(!w.out&&w.hs==null)endWork(w)});S.shift=null}R=null;planSoon();mvSoon(2000);save();if(form)return;reset();
+   else{S.work.forEach(w=>{if(!w.out&&w.hs==null)endWork(w)});S.shift=null}R=null;planSoon();mvSoon(2000);save();if(NLNK.on())NLNK.tick();if(form)return;reset();
    $('#sheet').innerHTML=`<h3>Отчёт готов</h3><p class="note">Не нужно заполнять бумагу и фотографировать. ${window.NC&&NC.place?'Отчёт сам уходит управляющему в Nero Wallet, владельцу и в Telegram-группу, если она подключена.':'Касса не подключена к облаку, поэтому отчёт остаётся только здесь. Подключить: «Ещё» → «Облако».'}</p><div class="rep">${esc(txt)}</div>
    <div class="sbar"><button class="btn2" id="cp">Копировать / поделиться</button><button class="btn2" id="zp">Печать</button><button class="btn" id="ok">Готово</button></div>`;
    $('#sheet').onclick=ev=>{if(ev.target.id==='zp')printHtml(xSlip(x,sh,true)+'<br>'+textHtml(txt));if(ev.target.id==='cp'){if(navigator.share)navigator.share({text:txt}).catch(()=>{});else navigator.clipboard?.writeText(txt).then(()=>toast('Скопировано'),()=>toast('Не удалось скопировать'))}
@@ -2813,6 +2815,9 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Смена закрывается в двух местах сразу','Закрыли на кассе: закрыта и в Telegram. Закрыли в Telegram: часы на кассе тоже остановлены.','Ещё → Бот смен',1],
+ ['Меньше нагрузки на облако','Два открытых окна Nero больше не будят друг друга.','']]],
+['Версия 0.4.64',[
  ['Место кофейни задаёт владелец','Точка на карте и расстояние, с которого можно начать смену с телефона.','Владелец → Управление → Место кофейни',1],
  ['В группу: кто начал смену','Сообщение уходит, когда человек ввёл PIN и нажал «Начать смену». Передача кассы больше не пишет «смена открыта».','']]],
 ['Версия 0.4.63',[
@@ -3529,6 +3534,11 @@ async function pullRemoteAck(){if(!MAIN||!window.NC||!NC.place)return;const rows
   if(a.acc&&!x.acc){x.acc={by:String(a.by||'Wallet'),ts:+a.ts||Date.now()};n++}});save();if(n)toast('Смены: изменения с телефона/офиса')}
 /* Money given out, a bonus or a deduction written in the office or on the owner's phone: into this kasa's books, each once. */
 /* The place of the shop, set on the owner's page (place.js): the newest stays and goes to the hours bot at once. */
+/* The end of a working day, both ways. w.be = the bot knows it (or it was there first). Days older than 12 hours are not sent when the link is new. */
+NLNK.work({ended:()=>{const o=[];S.work.forEach(w=>{if(!w.out||w.be)return;w.be=1;const u=S.staff.find(u=>u.n===w.n);if(u&&u.bot&&w.out>Date.now()-432e5)o.push({uid:u.bot,ts:w.out,...(w.cups?{cups:w.cups}:{})});delete w.cups});if(o.length)save();return o.sort((a,b)=>a.ts-b.ts)},
+ end:L=>{const o=[];for(const x of L){const u=S.staff.find(u=>u.bot&&String(u.bot)===String(x.u)),w=u&&S.work.find(w=>w.n===u.n&&!w.out);if(!w||w.hs!=null||x.at<w.in)continue;w.out=Math.min(x.at,Date.now());w.be=1;log('clock_out',{by:u.n,item:u.n,comment:'закрыл(а) смену в боте'});o.push(u.n)}
+  if(!o.length)return;planSoon();save();if(!$('#shade').classList.contains('on'))render();toast(`${o.join(', ')}: смена закрыта в Telegram, часы остановлены`)}});
+NLNK.who(()=>staff().filter(u=>u.bot&&u.pin).map(u=>({n:u.n,pin:u.pin,bot:u.bot})));
 NLNK.geo({get:()=>S.geo&&S.geo.lat!=null?S.geo:null,set:g=>{const p=NPLC.norm(g);if(p){S.geo={...p,at:+g.at||0,by:''};save()}}});
 async function pullRemoteGeo(){if(!MAIN||!window.NC||!NC.place)return;const rows=await NC.remoteEvents('geo_op',S.remoteGeoAt);if(!rows.length)return;let n=0;
  for(const r of rows){const o=r.payload,p=NPLC.norm(o),at=Math.min(Date.now(),+(o&&o.ts)||0);S.remoteGeoAt=r.received_at;if(!p||!at||S.geo&&S.geo.at>=at)continue;S.geo={...p,at,by:String(o.by||'Владелец').slice(0,40)};n++;log('staff',{by:S.geo.by,item:`место кофейни: ${p.lat}, ${p.lon}, ${p.r} м`})}
