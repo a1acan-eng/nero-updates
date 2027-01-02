@@ -20,6 +20,9 @@ window.NeroPhone=(()=>{
   try{const r=await old(N.BOT+u,o);if(u==='/api/state'){if(r.ok){up=true;hide()}else if(r.status===401||r.status===403){N.set(N.KEY+'-t','');location.replace('index.html')}else if(first)show('Сервер Nero сейчас не отвечает.','Попробовать ещё раз')}return r}
   catch(e){if(first)show('Нет интернета. Nero откроется, как только появится связь.','Попробовать ещё раз');throw e}};
  addEventListener('online',()=>{if(!up&&box)location.replace('index.html')});
+ /* An Android whose own web part (WebView) was never updated: Nero works, some colours are missing. Said once a week, with the way to update it. */
+ addEventListener('load',()=>{const K='nero-app-webview';if(N.os!=='android'||CSS.supports('color','color-mix(in srgb,red 50%,blue)')||Date.now()-(+N.get(K)||0)<6048e5)return;
+  setTimeout(()=>{N.bar('Обновите «Android System WebView» в Google Play: Nero будет выглядеть как надо.','Обновить',()=>window.open('https://play.google.com/store/apps/details?id=com.google.android.webview','_blank'));N.set(K,String(Date.now()))},4000)});
  const WHY={DENIED:'denied',OFF:'off'};
  return{os:N.os,base:N.BOT,info:'',out:()=>N.out(),owner:()=>location.replace('index.html#owner'),settings:()=>N.call('NeroPlace','settings').catch(()=>{}),
   place:async()=>{try{const x=await N.call('NeroPlace','get');return{lat:x.lat,lon:x.lon,acc:x.acc,mock:!!x.mock}}catch(e){throw{code:WHY[e&&e.code]||'nowhere'}}}};

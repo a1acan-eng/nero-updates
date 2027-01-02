@@ -38,7 +38,7 @@ window.NAPP=(()=>{
 
  /* ---------- New pages ----------
     A phone keeps its pages inside, so it opens without the internet. When newer ones are on the web, they are taken in the background, every file is compared
-    with its checksum, and they are shown at the next start. They stay only after they have really opened; otherwise the phone goes back to what it had by itself. */
+    with its checksum, and they are shown at the next start, or at once with «Обновить». They stay only after they have really opened; otherwise the phone goes back to what it had by itself. */
  const hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
  const own=()=>fetch('app-files.json',{cache:'no-store'}).then(r=>r.json());
  const NEXT='nero-app-next',DIR='ionic_built_snapshots/';
@@ -52,7 +52,7 @@ window.NAPP=(()=>{
     const x=await fetch(mine.files[f]===h?f:WEB+f+'?'+h,{cache:'no-store'});if(!x.ok)return;const b=await x.blob();if(await hex(await b.arrayBuffer())!==h)return;
     last=(await call('Filesystem','writeFile',{path:d+'/'+f,data:await b64(b),directory:'LIBRARY_NO_CLOUD',recursive:true})).uri}
    await call('Filesystem','writeFile',{path:d+'/app-files.json',data:await b64(new Blob([JSON.stringify(web)])),directory:'LIBRARY_NO_CLOUD',recursive:true});
-   if(last)set(NEXT,JSON.stringify({v:web.v}))
+   if(last){set(NEXT,JSON.stringify({v:web.v}));if(page!=='index.html')bar('Новая версия Nero готова','Обновить',()=>location.replace('index.html'))}
   }catch(e){/* no internet: next time */}finally{upd=''}}
  /* At a start: are newer pages waiting? They are tried once. → true when the phone is about to open them. */
  async function swap(){const n=native&&get(NEXT);if(!n)return false;set(NEXT,'');try{const {v}=JSON.parse(n);if((await own()).v===v||get(TRY)===v)return false;set(TRY,v);
