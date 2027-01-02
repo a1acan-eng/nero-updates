@@ -101,14 +101,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
  /* The short messages show over the top bar, never over the products. */
  .toast{top:5px;max-width:560px;pointer-events:none}}
 /* Options of a drink on a wide screen: everything at once in two columns, what must be chosen on the left, extras on the right. */
-.shade:has(.psh){align-items:center;padding-top:0}
-.sheet.psh,.sheet.more,.sheet.paysh{scrollbar-gutter:auto}.sheet.psh{width:min(1140px,98%);max-height:calc(97vh*var(--z,1));border-radius:20px;padding:14px 18px 0}.sheet.psh.p1{width:min(620px,98%)}.sheet.psh.wide{width:min(1500px,98%)}
-.sheet.psh>.sbody{margin:0 -18px;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0 12px;align-content:start;align-items:start}.psh.p1>.sbody{grid-template-columns:minmax(0,1fr)}.psh.wide>.sbody{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
+/* The options window takes the whole screen: there is no grey edge beside it that a finger could hit and lose the drink. */
+.shade:has(.psh){align-items:stretch;padding-top:0}
+.sheet.psh,.sheet.more,.sheet.paysh{scrollbar-gutter:auto}.sheet.psh,.sheet.psh.wide{width:100%;max-height:none;border-radius:0;padding:14px 18px 0}
+.sheet.psh>.sbody{margin:0 -18px;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0 12px;align-content:start;align-items:start}.psh.p1>.sbody{grid-template-columns:minmax(0,900px);justify-content:center}.psh.wide>.sbody{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
 .psh .pt{grid-column:1/-1;display:flex;align-items:baseline;gap:12px}.psh .pt h3{margin:0}.ocb{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}.ocb.on{border-color:var(--selb);background:var(--sel);box-shadow:inset 0 0 0 1px var(--selb)}.psh .ocb{margin-left:auto;align-self:center}.sheet:not(.psh) .ocb{margin-top:10px}.ded .fdb{min-height:0;padding:2px 6px;font-size:inherit;vertical-align:baseline}
 .psh .cap{margin:8px 0 0;padding:8px 10px 10px;border-radius:12px}.psh .cap h4{margin:0 0 6px}.psh .cap .pl{padding:2px 10px}
-.psh .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:6px}.psh .opt{min-height:var(--oh,46px);min-width:0;padding:3px 10px;border-radius:10px;font-weight:600;line-height:1.12;font-size:14.5px;overflow-wrap:break-word;display:flex;flex-direction:column;justify-content:center}.psh .opt small{font-size:12.5px;margin-top:1px}
+.psh .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(146px,26%),1fr));gap:6px}.psh.wide .opts{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}.psh .opt{min-height:var(--oh,46px);min-width:0;padding:3px 10px;border-radius:10px;font-weight:600;line-height:1.12;font-size:14.5px;overflow-wrap:break-word;display:flex;flex-direction:column;justify-content:center}.psh .opt small{font-size:12.5px;margin-top:1px}
 .psh .opt.mph{display:grid;grid-template-columns:34px minmax(0,1fr);align-content:center;column-gap:7px;padding:3px 5px 3px 4px}.psh .opt.mph img{width:34px;height:min(34px,var(--oh,46px) - 8px);border-radius:7px}
 .psh .opt.on::after{top:3px;right:3px;width:19px;height:19px;font-size:12px;line-height:19px}.psh .opt.mph.on::after{top:1px;left:1px;right:auto}.psh .opts.szs{grid-template-columns:repeat(var(--c,4),minmax(0,1fr))}.psh .opts.szs .opt{min-width:0;min-height:58px;text-align:center;font-size:19px;font-weight:700}
+/* High buttons: bigger letters and pictures in them. */
+.psh.roomy .opt{font-size:17px}.psh.roomy .opt small{font-size:14px}.psh.roomy .opt.mph{grid-template-columns:48px minmax(0,1fr);column-gap:10px;padding-left:7px}.psh.roomy .opt.mph img{width:48px;height:48px}.psh.roomy .opts.szs .opt{min-height:68px;font-size:22px}
 .psh.tight{padding-top:10px}.tight .pt h3{font-size:20px}.psh.tight .cap{margin-top:5px;padding:6px 8px 7px}.psh.tight .cap h4{margin:0 0 4px;font-size:13px}.psh.tight .opts{gap:5px}.psh.tight .opt{font-size:14px}.psh.tight .sbar{padding:8px 0 10px}.psh.tight .sbar .btn,.psh.tight .sbar .btn2{height:54px;min-height:54px}
 .psh .ded{margin-top:8px;padding:8px 12px;font-size:12px}.psh .sbar{padding:10px 0 14px}.psh .sbar .btn,.psh .sbar .btn2{height:60px;min-height:60px}.psh .sbar .btn2{flex:0 0 28%}
 /* Order (receipt) on the LEFT, products on the right: 30 / 70. Pay buttons stay at the bottom of the order. */
@@ -1705,12 +1708,12 @@ function foodSheet(){reset();$('#sheet').classList.add('wide');const no=new Set(
   if(c){no.has(c)?no.delete(c):no.add(c);all=false;b.classList.toggle('on',no.has(c));b.setAttribute('aria-pressed',no.has(c));draw()}else if(b.id==='fdn'){all=true;draw()}else if(b.id==='bk')frame();
   else if(b.id==='fdo'){const {p,r}=one;if(!S.shift)return openShift();if(!p.g.length&&Object.keys(p.pr).length===1){close();addProduct(p);toast(p.n+' добавлен')}else productSheet(p,put(p,r))}else if(b.id==='cx')close()}}
 /* The options window is as high as the screen allows; its buttons take the height that is left, so nothing has to be scrolled. */
-function fitOpts(){const s=$('#sheet'),b=$('#sheet .sbody'),fit=(...a)=>a.some(h=>{s.style.setProperty('--oh',h+'px');return b.scrollHeight<=b.clientHeight+1});if(!s.classList.contains('psh'))return;s.classList.add('fit');
- if(fit(54,50,46,43))return;
+function fitOpts(){const H=[72,66,60,54,50,46,43],s=$('#sheet'),b=$('#sheet .sbody'),fit=(...a)=>a.some(h=>{s.style.setProperty('--oh',h+'px');s.classList.toggle('roomy',h>=60);return b.scrollHeight<=b.clientHeight+1});if(!s.classList.contains('psh'))return;s.classList.add('fit');
+ if(fit(...H))return;
  /* The comment moves under the shorter column. */
- const [l,r]=b.querySelectorAll('.co'),cm=b.querySelector('.cmb');if(r&&r.offsetHeight+cm.offsetHeight<l.offsetHeight){r.append(cm);if(fit(54,50,46,43))return}
+ const [l,r]=b.querySelectorAll('.co'),cm=b.querySelector('.cmb');if(r&&r.offsetHeight+cm.offsetHeight<l.offsetHeight){r.append(cm);if(fit(...H))return}
  /* A low but wide screen: more columns before smaller buttons. */
- if(!s.classList.contains('p1')&&s.parentNode.clientWidth>1240){s.classList.add('wide');if(fit(54,50,46,43))return}
+ if(!s.classList.contains('p1')&&s.parentNode.clientWidth>1240){s.classList.add('wide');if(fit(...H))return}
  s.classList.add('tight');if(!fit(46,43,40,37,34))s.classList.remove('fit')}
 function productSheet(p,pre,mode,idx){
  const sizes=Object.keys(p.pr),okS=sizes.filter(k=>!sizeMiss(p,k));let size=pre?pre.size:(okS.length?okS:sizes).reduce((a,b)=>(+p.pr[b]<+p.pr[a]?b:a),(okS.length?okS:sizes)[0]);
@@ -2848,6 +2851,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Окно напитка на весь экран','Размер, молоко и добавки открываются на весь экран: случайное касание у края больше не закрывает окно. Закрыть: «Отмена».','Товар → размер и добавки']]],
+['Версия 0.4.77',[
  ['Комментарий не печатается на чеке','«Без сахара» и другие комментарии видны на экране, на баре и в «Чеках», но на чек гостя больше не выходят.','']]],
 ['Версия 0.4.76',[
  ['Кнопки готовых комментариев видны сразу','«+ В готовые» зелёная, «Убрать лишние» красная: их не спутать с самими комментариями.','Строка заказа → комментарий']]],
