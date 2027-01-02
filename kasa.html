@@ -204,6 +204,7 @@ button:active:enabled,button.dn:enabled{outline:3px solid var(--selb);outline-of
 .grp{margin:18px 0 0}.grp h4{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:500}
 .grp h4 em{font-style:normal;color:var(--acc)}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
+.ntq{margin-top:8px}.ntq .opt{max-width:100%;min-height:46px;overflow-wrap:anywhere}@media(min-width:900px){.wide .ntq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.wide .ntq .opt{padding:4px 10px;line-height:1.1}}.ntq .ntn{border-style:dashed!important;color:var(--mute);font-weight:600}.ntq .ntd b{color:#c62828;margin-left:4px}
 @media(max-width:520px){.opts.stg{flex-wrap:nowrap;overflow-x:auto;margin-right:-20px;padding:0 20px 4px 0}.stg .opt{flex:none}}
 @media(min-width:900px){.sheet.more{width:min(1240px,98%);max-height:calc(97vh*var(--z,1))}.more .mgr{grid-template-columns:repeat(5,minmax(0,1fr))}.more .mg{margin-bottom:9px}.more .mgt{margin-bottom:4px}.more .mgr .opt{gap:10px;padding-left:10px;padding-right:8px}.more .mgr .opt .mi{flex-basis:34px;width:34px;height:34px}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start;margin-top:8px}.hq{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:16px 0 2px}.hq input{flex:1 1 260px;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 14px}@media(max-width:620px){.two{gap:0 16px}.two .rows td{font-size:13px;padding:7px 0;letter-spacing:-.01em}.two .rows td+td{white-space:nowrap;padding-left:4px}}.opts.eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.opts.eq .opt{text-align:left;min-height:58px}
@@ -1581,13 +1582,25 @@ function pinView(){
 /* The comment is the last part of the description: receipts, refunds and the Office read the description, and two drinks with different wishes stay two lines. */
 const noteDesc=(l,n)=>{const w=x=>x?`“${x}”`:'',o=w(l.note),d=l.desc||'';return[o&&d.endsWith(o)?d.slice(0,-o.length).replace(/ · $/,''):d,w(n)].filter(Boolean).join(' · ')};
 /* Comment on a line (user 2026-12-20): the note button left of the name opens a short box; the note goes to the bar slip and receipt. */
-function noteSheet(i){const o=cur(),l=o&&o.lines[i];if(!l)return;reset();
+/* Ready comments (user 2027-01-02): what is typed often is kept as a button, for everyone at this kasa. */
+const NOTE0=['Без сахара','Меньше пены','Погорячее','Поменьше льда','С собой'],notes=()=>Array.isArray(S.notes)?S.notes:NOTE0,NOTEMAX=24;
+function noteSheet(i){const o=cur(),l=o&&o.lines[i];if(!l)return;let ed=false;reset();
  $('#sheet').innerHTML=`<h3>Комментарий</h3><p class="note">${esc(l.name)}</p><textarea id="ntx" class="auto" rows="2" placeholder="Напр. меньше пены, без сахара, горячее">${esc(l.note||'')}</textarea>
- <div class="opts" style="margin-top:8px">${['Без сахара','Меньше пены','Погорячее','Поменьше льда','С собой'].map(t=>`<button class="opt" data-t="${t}">${t}</button>`).join('')}</div>
+ <div class="opts ntq" id="ntq"></div>
  <div class="sbar">${l.note?'<button class="btn2" id="nclr">Удалить</button>':''}<button class="btn2" id="cx">Отмена</button><button class="btn" id="nok">Сохранить</button></div>`;
- const t=$('#ntx');grow(t);t.oninput=()=>grow(t);open();setTimeout(()=>{t.focus();t.setSelectionRange(t.value.length,t.value.length)},30);
+ const t=$('#ntx'),chips=()=>{$('#sheet').classList.toggle('wide',notes().length>8);$('#ntq').innerHTML=notes().map((n,i)=>ed?`<button class="opt ntd" data-nx="${i}" aria-label="Убрать «${esc(n)}»">${esc(n)} <b>×</b></button>`:`<button class="opt" data-t="${esc(n)}">${esc(n)}</button>`).join('')+(ed?'<button class="opt ntn" id="ned">Готово</button>':`<button class="opt ntn" id="nad">+ В готовые</button>${notes().length?'<button class="opt ntn" id="ned">Убрать лишние</button>':''}`)};
+ chips();grow(t);t.oninput=()=>grow(t);open();setTimeout(()=>{t.focus();t.setSelectionRange(t.value.length,t.value.length)},30);
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.t){t.value=t.value.trim()?t.value.trim()+', '+b.dataset.t.toLowerCase():b.dataset.t;grow(t);t.focus();return}
+  const d=b.dataset;
+  if(d.t){t.value=t.value.trim()?t.value.trim()+', '+d.t[0].toLowerCase()+d.t.slice(1):d.t;grow(t);t.focus();return}
+  if(d.nx){const L=[...notes()],[n]=L.splice(+d.nx,1);S.notes=L;if(!L.length)ed=false;save();chips();toast(`«${n}» больше нет в готовых`);return}
+  if(b.id==='ned'){ed=!ed;chips();return}
+  if(b.id==='nad'){const v=t.value.trim().replace(/\s+/g,' '),n=v&&v[0].toUpperCase()+v.slice(1),L=notes();t.focus();
+   if(!n)return toast('Сначала напишите комментарий, потом «+ В готовые»');
+   if(n.length>40)return toast('Для кнопки слишком длинно: до 40 знаков');
+   if(L.some(x=>x.toLowerCase()===n.toLowerCase()))return toast('Такой комментарий уже есть');
+   if(L.length>=NOTEMAX)return toast(`Уже ${NOTEMAX} готовых: сначала уберите лишние`);
+   S.notes=[...L,n];save();chips();toast(`«${n}» теперь в готовых`);return}
   if(b.id==='cx')return close();
   {const n=b.id==='nclr'?'':t.value.trim().slice(0,200);l.desc=noteDesc(l,n);l.note=n}save();close();render()}}
 const modRows=(l,fx)=>{const p=P.find(x=>x.id===l.pid);if(!p)return esc(l.desc||'');
@@ -2836,6 +2849,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Свои готовые комментарии','Напишите комментарий и нажмите «+ В готовые»: он станет кнопкой рядом с «Без сахара». Ненужные убираются через «Убрать лишние».','Строка заказа → комментарий']]],
+['Версия 0.4.73',[
  ['Касса всегда светлая','Остался один вид: белый. Чёрная, тёмная и синяя темы убраны.','']]],
 ['Версия 0.4.72',[
  ['Yagona QR: чек не печатается','Пока нет фискального модуля, после оплаты Yagona QR чек не выходит. Для показа есть кнопка «Пробный чек».','Настройки → Чек при оплате Yagona QR']]],
@@ -2973,7 +2988,7 @@ function setSheet(){if(LOWN===null)lownLoad().then(()=>{if($('#sheet .lpics'))dr
   else if(d.win){S.win=d.win;save();applyWin();draw()}else if(b.id==='updC'){close();window.neroUpd&&neroUpd(true)}else if(b.id==='updW'){save();location.reload()}else if(d.zm){S.zoom=+d.zm;setZoom();save();draw();render()}else if(d.scr){S.scr=d.scr;cat='';save();draw();render()}else if(d.szm){S.szm=d.szm;save();draw();render()}else if(b.id==='lpnew'||d.lpic==='own'&&!LOWN)lownPick(draw);else if(d.lpic){S.lpic=d.lpic;save();draw()}else if(b.id==='plc')need('staff',null,'Расставить товары',()=>{mv={i:null};close();render()});else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
   else if(b.id==='qmn')need('staff',null,'Быстрое меню',()=>quickSheet());else if(b.id==='refs')need('staff',null,'Справочники продаж',()=>refsSheet());
   else if(b.id==='hh')need('staff',null,'Счастливые часы',()=>hhSheet());else if(b.id==='bon')OFFICEBON?bonusSheet():need('staff',null,'Товары с бонусом',()=>bonusSheet());else if(b.id==='rul')OFFICERULES?rulesSheet():need('staff',null,'Изменить правила кассы',()=>rulesSheet());else if(b.id==='ppay')need('staff',null,'Изменить оплату',()=>posPaySheet());else if(b.id==='stf')need('staff',null,'Изменить сотрудников',()=>staffSheet());else if(b.id==='tg')need('staff',null,'Списание по модификаторам',()=>{S.modDeduct=!S.modDeduct;log('staff',{item:'списание по модификаторам: '+(S.modDeduct?'вкл.':'выкл.')});save();render();setSheet()});
-  else if(b.id==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно удалить?';return}need('staff',null,'Удалить все продажи этой кассы',()=>{const keep={staff:S.staff,bonus:S.bonus,pay:S.pay};S=blank();Object.assign(S,keep);init();arcInit();applyOfficeBonus();save();close();render();toast('Демо-данные сброшены')})}else if(b.id==='cx'){close();render()}};
+  else if(b.id==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно удалить?';return}need('staff',null,'Удалить все продажи этой кассы',()=>{const keep={staff:S.staff,bonus:S.bonus,pay:S.pay,...(S.notes?{notes:S.notes}:{})};S=blank();Object.assign(S,keep);init();arcInit();applyOfficeBonus();save();close();render();toast('Демо-данные сброшены')})}else if(b.id==='cx'){close();render()}};
 }
 function bonusSheet(){if(OFFICEBON)return bonusView();
  const draw=()=>{const ids=Object.keys(S.bonus),free=P.filter(p=>!COF.includes(p.c)&&!ids.includes(p.id)&&p.pr.x);
