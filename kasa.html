@@ -542,11 +542,13 @@ function rcRows(l){const p=P.find(x=>x.id===l.pid),q=l.q;
  return [{n:l.n,q,u:l.p,mx:p?.mxik||''},...(l.desc?[{n:l.desc,q,u:0,mod:1}]:[])]}
 const dtf=(ts,sec)=>{const d=new Date(ts),z=x=>String(x).padStart(2,'0');return{d:`${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()}`,t:`${z(d.getHours())}:${z(d.getMinutes())}${sec?':'+z(d.getSeconds()):''}`}};
 const needFisc=s=>!s.refund&&S.prn.fisc!=='off'&&(S.prn.fisc==='all'||(s.parts||[{m:s.m}]).some(p=>p.m!==CASH));
+/* Until the fiscal module is here a sale paid by Yagona QR gives no paper by itself; «Пробный чек» prints one by hand (copy==='try'), marked as a trial. */
+const noSlip=s=>!S.prn.yq&&!s.refund&&(s.parts||[{m:s.m}]).some(p=>/yagona/i.test(p.m)),cpT=c=>c==='try'?' (ПРОБНЫЙ)':c?' (КОПИЯ)':'';
 function orderSlip(s,copy){const P=S.prn,D=dtf(s.ts),st='<div class="st">'+'*'.repeat(60)+'</div>',dl='<div class="st">'+'-'.repeat(80)+'</div>',head=P.head||'Caffelito';
  const rows=(s.lines||[]).flatMap(rcRows);
  return `${st}<div>${esc(head)}</div>${P.org?`<div>----- ${esc(P.org)}</div>`:''}<div>ИНН${P.inn?' '+esc(P.inn):''}</div>${st}
  <div>Касса: ${esc(P.kassa||'1')} ${esc(head)}</div>${pr2('Кассовая смена:',esc(s.shift??''))}
- <div class="c">${s.refund?'Возврат по заказу №'+s.refundOf:'Квитанция об оплате заказа'}${copy?' (КОПИЯ)':''}</div>
+ <div class="c">${s.refund?'Возврат по заказу №'+s.refundOf:'Квитанция об оплате заказа'}${cpT(copy)}</div>
  ${pr2('Дата:',D.d+' '+D.t)}${pr2('Кассир: '+esc(s.doneBy||s.cashier||s.by||''),'Заказ № '+s.no)}<div>Официант: ${esc(s.by||'')}</div>
  <div>Зал:&nbsp; ${esc(s.type||'С собой')} Гостей: 1</div>${s.tb?`<div>Стол: ${esc(s.tb.replace(/^Стол /,''))}</div>`:''}${s.name?`<div>Гость: ${esc(s.name)}</div>`:''}${dl}
  <div class="r3"><span>Наименование</span><span>К-во</span><span>Сумма</span></div>${dl}
@@ -564,12 +566,12 @@ function fiscSlip(s,copy){const P=S.prn,D=dtf(s.ts,true),hr='<hr class="sol">';
  ${rows.map(r=>`<div class="it">${esc(r.n)}<br>${r.u} x ${r.q} dona = ${r.u*r.q} so'm<br>QQS 0% 0<br>MXIK kodi: ${r.mx||'—'}</div>${hr}`).join('')}
  ${s.disc?pr2('Chegirma:',s.disc.a):''}${pr2('<b class="big">JAMI:</b>','<b class="big">'+s.total+'</b>')}${pr2('JAMI QQS:',0)}${pr2("To'lov:",s.total)}${pr2('Naqd:',cash)}${pr2('Elektron pul:',s.total-cash)}${pr2('Chek turi:','Xarid')}
  <div class="c"><b>Fiskal ma'lumot</b></div>${hr}
- <div class="c fx">FISKAL MODUL ULANMAGAN<br>Фискальный модуль не подключён:<br>это не фискальный чек${copy?'<br>(KOPIYA)':''}</div>
+ <div class="c fx">FISKAL MODUL ULANMAGAN<br>Фискальный модуль не подключён:<br>это не фискальный чек${copy==='try'?'<br>(SINOV CHEKI)':copy?'<br>(KOPIYA)':''}</div>
  <br><div class="c"><b>Xarid uchun raxmat!</b></div></div>`}
 async function printSale(s,copy,auto){const parts=[];if(needFisc(s))parts.push(fiscSlip(s,copy));parts.push(orderSlip(s,copy));if(S.prn.tov&&!s.refund)parts.push(tovSlip(s,copy));
  const r=await printHtml(parts.join(PB),auto);
  /* Counted when it came out: a receipt that got stuck may be printed again without becoming a «repeated» one. */
- if(r.ok!==false&&S.sales&&S.sales.includes(s)){s.prints=(s.prints||0)+1;arcTouch('sales',s);if(s.prints>1)log('reprint',{order:s.no,sum:s.total});save()}return r}
+ if(copy!=='try'&&r.ok!==false&&S.sales&&S.sales.includes(s)){s.prints=(s.prints||0)+1;arcTouch('sales',s);if(s.prints>1)log('reprint',{order:s.no,sum:s.total});save()}return r}
 /* Sum in Russian words for «На сумму» (like iiko's товарный чек). */
 function sumWords(n){n=Math.round(Math.abs(n));if(!n)return 'Ноль сум';
  const U=['','один','два','три','четыре','пять','шесть','семь','восемь','девять'],UF=['','одна','две'],T=['десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'],
@@ -584,7 +586,7 @@ function tovSlip(s,copy){const P=S.prn,D=dtf(s.ts),st='<div class="st">'+'*'.rep
  const rows=(s.lines||[]).flatMap(l=>{const p=P_(l.pid),u=p&&Object.keys(p.pr).some(k=>k!=='x')?'порц':'шт';return rcRows(l).filter(r=>!r.cm).map(r=>({...r,un:r.mod?'порц':u}))}),
   sh=(S.shifts||[]).find(x=>x.id===s.shift)||(S.shift&&S.shift.id===s.shift?S.shift:null);
  return `${st}<div>${esc(head)}</div>${P.org?`<div>----- ${esc(P.org)}</div>`:''}<div>ИНН${P.inn?' '+esc(P.inn):''}</div>${st}
- <div class="tt">ТОВАРНЫЙ ЧЕК${copy?' (КОПИЯ)':''}</div>
+ <div class="tt">ТОВАРНЫЙ ЧЕК${cpT(copy)}</div>
  <div>Касса: ${esc(P.kassa||'1')} ${esc(head)}</div>${pr2('Кассовая смена:',esc(s.shift??''))}${sh&&sh.at?pr2('Смена открыта:',esc(String(sh.at).replace(/:\d\d$/,'').replace(',',''))):''}
  ${pr2('Дата:',D.d+' '+D.t)}${pr2('Кассир: '+esc(s.doneBy||s.cashier||s.by||''),'Заказ № '+s.no)}${dl}
  ${pr2('Наименование','Сумма')}${dl}
@@ -1894,18 +1896,18 @@ function finishPay(o,parts,change){o.lines.forEach(l=>{if(l.note)l.desc=noteDesc
   lines:o.lines.map((l,i)=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,...(l.note?{note:l.note}:{}),q:l.qty,p:l.price,...(l.sv?{sv:1}:{}),...(R&&R.g[i]?{g:R.g[i]}:{}),...(R&&R.e[i]?{e:R.e[i]}:{}),...(l.oc?{oc:1}:{}),...(l.per?{per:l.per,p0:l.p0}:{})})),bonus:b,team:teamSplit(teamBonus(o),seller),cups:teamCups(o),bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
   bItems:bonItems(o)};
  if(R)gPaid(sale,o,R);applyMot(sale,o);barAdd(o,o.lines.filter(l=>!l.sent));S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;paidMore(sale,o);save();if(!o.bqk)drwAuto(parts.filter(p=>!p.pre));custPaid(sale);receipt(sale,used)}
-function receipt(s,used){reset();const own=printOwn();
+function receipt(s,used){reset();const own=printOwn(),tr=noSlip(s);
  $('#sheet').innerHTML=`<h3>Чек №${s.no}</h3><div class="note">${s.at} · ${esc(s.by)} · ${esc(s.type||'')}${s.tb?' · '+esc(s.tb):''}${s.name?' · '+esc(s.name):''}</div>
  ${s.change?`<p style="font-size:30px;font-weight:700;margin:12px 0">Сдача: ${so(s.change)}</p>`:''}
  <table class="rows">${s.items.map(i=>`<tr><td style="text-align:left">${esc(i)}</td></tr>`).join('')}${s.disc?`<tr><td style="text-align:left">${esc(discLabel(s.disc))}: −${so(s.disc.a)}</td></tr>`:''}${(s.parts||[]).map(p=>`<tr><td style="text-align:left">${esc(p.m)}: ${so(p.a)}</td></tr>`).join('')}<tr><td><b>Итого ${so(s.total)}</b></td></tr></table>${s.gst?`<p class="note"><b>${esc(s.gst.t)}</b></p>`:''}${s.bonus?`<p class="bon">+${so(s.bonus)} бонус начислен ${esc(s.by)} (выплата в конце месяца)</p>`:''}
  ${s.g?`<p class="bon">Бонус за товары: ${esc(whoGets(s.g))}</p>`:''}
  ${Object.keys(used).length?`<div class="ded"><b>Списано со склада:</b> ${Object.entries(used).map(([k,q])=>`${esc(ING[k][0])} ${ip(k,q)}`).join(' · ')}</div>`:''}
- <p class="note" id="rst" role="status">${own?'':'Чек печатается на принтере Windows (не фискальный). Фискализация ОФД: следующий этап.'}</p><div class="sbar"><button class="btn2" id="rp">Печать чека</button><button class="btn2" id="tc">Товарный чек</button><button class="btn" id="nx">Новый заказ</button></div>`;open();
+ <p class="note" id="rst" role="status">${tr?'Оплата Yagona QR: чек не печатается.':own?'':'Чек печатается на принтере Windows (не фискальный). Фискализация ОФД: следующий этап.'}</p><div class="sbar"><button class="btn2" id="rp">${tr?'Пробный чек':'Печать чека'}</button><button class="btn2" id="tc">Товарный чек</button><button class="btn" id="nx">Новый заказ</button></div>`;open();
  /* The sheet closes by itself when there is no change to give and nobody touches it. */
  const nx=$('#nx'),next=()=>{showO=false;close();render()},here=()=>nx.isConnected&&$('#shade').classList.contains('on'),bk=S.prn.next&&!s.change?setTimeout(()=>{if(here())next()},4000):0,hold=()=>clearTimeout(bk);
- const say=(t,bad)=>{if(here()){const e=$('#rst');e.className=bad?'warn':'note';e.textContent=t}},print=async auto=>{if(own)say('Чек печатается…');const r=await printSale(s,false,auto);if(!own)return;
-  if(r.ok===false){if(here()){hold();say('Чек не напечатан: '+r.err,1)}else toast(`Чек №${s.no} не напечатан: ${r.err}`)}else{say(r.ok?'Чек напечатан.':'');if(here())$('#rp').textContent='Напечатать ещё раз'}};
- if(S.prn.auto&&!s.refund)setTimeout(()=>print(true),150);
+ const say=(t,bad)=>{if(here()){const e=$('#rst');e.className=bad?'warn':'note';e.textContent=t}},print=async auto=>{if(own)say('Чек печатается…');const r=await printSale(s,tr&&'try',auto);if(!own)return;
+  if(r.ok===false){if(here()){hold();say('Чек не напечатан: '+r.err,1)}else toast(`Чек №${s.no} не напечатан: ${r.err}`)}else{say(r.ok?(tr?'Пробный чек напечатан.':'Чек напечатан.'):'');if(here()&&!tr)$('#rp').textContent='Напечатать ещё раз'}};
+ if(S.prn.auto&&!s.refund&&!tr)setTimeout(()=>print(true),150);
  $('#sheet').onpointerdown=hold;
  $('#sheet').onclick=e=>{if(e.target.id==='rp')print();if(e.target.id==='tc')printTov(s);if(e.target.id==='nx')next()};
 }
@@ -2845,6 +2847,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Yagona QR: чек не печатается','Пока нет фискального модуля, после оплаты Yagona QR чек не выходит. Для показа есть кнопка «Пробный чек».','Настройки → Чек при оплате Yagona QR']]],
+['Версия 0.4.71',[
  ['В строке заказа нет «Убрать»','Лишнюю позицию убирает «−»: нажмите, пока не останется ни одной. Позицию на баре можно убрать по одной или все сразу, с причиной.','']]],
 ['Версия 0.4.70',[
  ['Смену закрыли в Telegram: касса сама просит PIN','Ничего нажимать не нужно. Открытые заказы остаются и ждут следующего. Если на смене больше никого нет, бот сначала попросит закрыть заказы на кассе.','']]],
@@ -2958,6 +2962,7 @@ function setSheet(){if(LOWN===null)lownLoad().then(()=>{if($('#sheet .lpics'))dr
  <div class="tog"><div><b>Карточки товаров</b><div class="note">Цветные: цвет категории. С фото: цвет + фото товара, фото всегда видно целиком, без обрезки.</div></div><div class="opts" style="margin:0">${[['col','Цветные'],['pic','С фото'],['plain','Простые']].map(([v,n])=>`<button class="opt ${(S.tiles||'col')===v?'on':''}" data-t="${v}">${n}</button>`).join('')}</div></div>
  <div class="tog"><div><b>Цены на карточках</b><div class="note">Выключено: на карточке только фото и название, и фото крупнее. Цена видна в окне напитка и в заказе.</div></div><button class="sw ${S.tpr?'on':''}" id="tpr" role="switch" aria-checked="${!!S.tpr}" aria-label="Цены на карточках"></button></div>
  <div class="tog"><div><b>Печатать чек после оплаты</b><div class="note">Чек выходит сам, как только заказ оплачен.</div></div><button class="sw ${S.prn.auto?'on':''}" id="pau" role="switch" aria-checked="${S.prn.auto}" aria-label="Печатать чек после оплаты"></button></div>
+ <div class="tog"><div><b>Чек при оплате Yagona QR</b><div class="note">Выключено: чек не выходит, пока нет фискального модуля. После оплаты есть кнопка «Пробный чек».</div></div><button class="sw ${S.prn.yq?'on':''}" id="pyq" role="switch" aria-checked="${!!S.prn.yq}" aria-label="Чек при оплате Yagona QR"></button></div>
  <div class="tog"><div class="full"><b>Чековый принтер</b>${custT()?`<div id="prnl">${prnBlock()}</div>`:`<div class="note">Чек «Квитанция об оплате заказа». Печать идёт на принтер Windows, который стоит «по умолчанию». В окне печати один раз выберите свой чековый принтер.</div>`}
   <div class="pf"><label>Заведение<input id="prh" value="${esc(S.prn.head)}" placeholder="Франшиза Caffelito …"></label><label>Касса №<input id="prk" value="${esc(S.prn.kassa)}"></label><label>Владелец (ИП)<input id="pro" value="${esc(S.prn.org||'')}" placeholder="Ф. И. О."></label><label>ИНН<input id="pri" inputmode="numeric" value="${esc(S.prn.inn||'')}"></label><label class="w2">Внизу чека<input id="prf" value="${esc(S.prn.foot)}"></label></div>
   <div class="opts lft">${['80','58'].map(v=>`<button class="opt ${S.prn.paper===v?'on':''}" data-pp="${v}">${v} мм</button>`).join('')}<button class="opt" id="ptest">Тестовый чек</button><button class="opt ${S.prn.tov?'on':''}" id="ptov">+ Товарный чек к каждому чеку</button><button class="opt ${S.prn.bar?'on':''}" id="pbar">Бегунок по кнопке «На бар»</button></div>
@@ -2973,7 +2978,7 @@ function setSheet(){if(LOWN===null)lownLoad().then(()=>{if($('#sheet .lpics'))dr
  if(custT())drwList().then(()=>{if($('#drwb')){$('#drwb').innerHTML=drwBlock();$('#prnl').innerHTML=prnBlock()}});
  $('#sheet').onchange=e=>{if(e.target.id==='prh')S.prn.head=e.target.value;if(e.target.id==='chi')S.cust.hi=e.target.value.trim();if(e.target.id==='prf')S.prn.foot=e.target.value;const PF={prk:'kassa',pro:'org',pri:'inn',pfo:'fOrg',pfs:'fStir',pfa:'fAddr'}[e.target.id];if(PF)S.prn[PF]=e.target.value.trim();save();draw()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.pp){S.prn.paper=d.pp;save();draw()}else if(d.pf){S.prn.fisc=d.pf;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='pnx'){S.prn.next=!S.prn.next;save();draw()}else if(b.id==='tpr'){S.tpr=!S.tpr;save();draw();render()}else if(d.ph){S.prn.how=d.ph;save();draw()}else if(d.dp!==undefined){S.drw.p=d.dp;save();draw()}else if(b.id==='drc'){S.drw.cash=!S.drw.cash;save();draw()}else if(b.id==='drt')need('drawer',null,'Открыть ящик без продажи',ok=>{if(!can(me(),'drawer'))setSheet();drwHand(ok,{item:'проверка из настроек'})});else if(b.id==='ptest')testPrint();else if(b.id==='ptov'){S.prn.tov=!S.prn.tov;save();draw()}else if(b.id==='pbar'){S.prn.bar=!S.prn.bar;save();draw()}
+  if(d.pp){S.prn.paper=d.pp;save();draw()}else if(d.pf){S.prn.fisc=d.pf;save();draw()}else if(b.id==='pau'){S.prn.auto=!S.prn.auto;save();draw()}else if(b.id==='pyq'){S.prn.yq=!S.prn.yq;save();draw()}else if(b.id==='pnx'){S.prn.next=!S.prn.next;save();draw()}else if(b.id==='tpr'){S.tpr=!S.tpr;save();draw();render()}else if(d.ph){S.prn.how=d.ph;save();draw()}else if(d.dp!==undefined){S.drw.p=d.dp;save();draw()}else if(b.id==='drc'){S.drw.cash=!S.drw.cash;save();draw()}else if(b.id==='drt')need('drawer',null,'Открыть ящик без продажи',ok=>{if(!can(me(),'drawer'))setSheet();drwHand(ok,{item:'проверка из настроек'})});else if(b.id==='ptest')testPrint();else if(b.id==='ptov'){S.prn.tov=!S.prn.tov;save();draw()}else if(b.id==='pbar'){S.prn.bar=!S.prn.bar;save();draw()}
   else if(b.id==='brs')barSet();else if(b.id==='hls')hallSet();else if(b.id==='dls')need('staff',null,'Настройки доставки',()=>dlvSet());else if(b.id==='cts')need('staff',null,'Разбор товара',()=>{S.cutOn=S.cutOn?0:1;save();setSheet()});else if(b.id==='bqs')need('staff',null,'Банкеты и резервы',()=>{bqSet();setSheet()});else if(b.id==='cust'){S.cust.on=!S.cust.on;save();draw();S.cust.on?custOpen():custClose()}else if(b.id==='cop')custOpen();else if(b.id==='cimg')custPick(draw);else if(b.id==='cimx'){localStorage.removeItem('nero-cust-img');custBC&&custBC.postMessage(1);draw()}
   else if(d.win){S.win=d.win;save();applyWin();draw()}else if(b.id==='updC'){close();window.neroUpd&&neroUpd(true)}else if(b.id==='updW'){save();location.reload()}else if(d.zm){S.zoom=+d.zm;setZoom();save();draw();render()}else if(d.scr){S.scr=d.scr;cat='';save();draw();render()}else if(d.szm){S.szm=d.szm;save();draw();render()}else if(b.id==='lpnew'||d.lpic==='own'&&!LOWN)lownPick(draw);else if(d.lpic){S.lpic=d.lpic;save();draw()}else if(b.id==='plc')need('staff',null,'Расставить товары',()=>{mv={i:null};close();render()});else if(d.lay){S.layout=d.lay;save();close();render();toast(d.lay==='classic'?'Экран входа: Классика':'Экран входа: Nero')}else if(d.th){S.theme=d.th;setTheme();save();draw()}else if(d.t){S.tiles=d.t;save();draw();render()}else if(d.dt){S.defType=d.dt;save();draw()}
   else if(b.id==='qmn')need('staff',null,'Быстрое меню',()=>quickSheet());else if(b.id==='refs')need('staff',null,'Справочники продаж',()=>refsSheet());
