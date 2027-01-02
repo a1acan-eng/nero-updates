@@ -367,7 +367,7 @@ html.exe .home{display:none}
 @media(max-width:1100px){.top .logo{display:none}.top .btn2{padding:0 10px;font-size:14px}.top{gap:6px;padding:0 10px}}
 @media(max-width:900px){.top .pill.cloud{max-width:96px}.top .who{max-width:130px}.top .btn2{padding:0 8px;font-size:13px}}
 /* Phone: «← Nero» becomes an arrow and a healthy cloud only a tick, so the cashier's name fits. */
-@media(max-width:480px){.home .ht{display:none}.top .pill.cloud[data-st=ok]{font-size:0;padding:0 10px;line-height:32px;flex:none}.top .pill.cloud[data-st=ok]::after{content:'☁ ✓';font-size:14px}}
+@media(max-width:480px){.home .ht{display:none}}
 html.exe .top .logo{pointer-events:none}
 
 @media(max-height:860px){.prod{min-height:108px}}
@@ -387,7 +387,7 @@ html.exe .top .logo{pointer-events:none}
 .demoN{grid-column:1/-1;border:1.5px solid #ffb84d;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4;background:var(--card)}
 #dupl{position:fixed;inset:0;z-index:960;background:rgba(0,0,0,.82);display:grid;place-items:center;padding:20px}#dupl>div{background:var(--card);color:var(--ink);border-radius:20px;padding:26px;max-width:460px;text-align:center;font-size:16px;line-height:1.5}#dupl .btn{margin-top:18px}
 .pill.bar{cursor:pointer;border:1px solid var(--acc);color:var(--acc);font-weight:600;flex:none!important}.pill.bar.late{border-color:#ff6b6b;color:#ff6b6b}@media(max-width:480px){.pill.bar{padding:6px 9px}}
-.pill.cloud{cursor:pointer;border:1px solid var(--line)}.pill.cloud[data-st=ok]{color:var(--acc)}.pill.cloud[data-st=err]{color:#ff6b6b}.pill.cloud[data-st=wait]{color:#ffb84d}
+.pill.cloud{cursor:pointer;border:1px solid var(--line)}/* All is well: nothing in the top bar, the details are in «Ещё» → «Облако». */.top .pill.cloud[data-st=ok]{display:none}.pill.cloud[data-st=err]{color:#ff6b6b}.pill.cloud[data-st=wait]{color:#ffb84d}
 .cst.ok{color:var(--acc)}.cst.err{color:#ff6b6b}.cst.wait{color:#ffb84d}
 /* ---- «Классика» login screen: picture left, keypad panel right (as staff know it). Nero's own art, no foreign brand. ---- */
 :root[data-layout=classic] .app{grid-template-rows:minmax(0,1fr)}
@@ -450,7 +450,7 @@ html.exe .top .logo{pointer-events:none}
   <span class="pill hide-s" id="perPill" style="display:none"></span>
   <button class="pill bar" id="barPill" style="display:none"></button>
   <button class="pill bar" id="dlvPill" style="display:none"></button>
-  <button class="pill cloud" id="cloudPill" aria-label="Облако">Облако</button>
+  <button class="pill cloud" id="cloudPill" data-st="ok" aria-label="Облако">Облако</button>
   <button class="who" id="who" aria-label="Сменить кассира"></button>
   <span class="sp"></span>
   <button class="btn2" id="bChecks">Чеки</button>
@@ -2742,7 +2742,7 @@ if(window.NCLK)NCLK.on((why,was,d,from)=>{
 /* ---- Cloud (Supabase): sign in once per kasa; staff keep using PINs. ---- */
 function cloudLabel(){if(!window.NC||!NC.ready)return['off','Облако: нет модуля'];const n=NC.pending();
  if(!NC.place)return['off','Облако: не подключено'];if(clkDay()&&/offline|error/.test(NC.state))return['err',`Дата в Windows неверная · ждут ${n}`];if(NC.state==='offline')return['wait',`Нет интернета · ждут ${n}`];
- if(NC.state==='signin')return['err',n?`Облако: войдите снова · ждут ${n}`:'Облако: войдите снова'];if(NC.state==='error')return['err',n?`Облако: ошибка · ждут ${n}`:'Облако: ошибка'];if(n>3)return['wait',`Отправка · ${n}`];return S.main===false?['wait','Не главная касса']:['ok','Облако ✓']}
+ if(NC.state==='signin')return['err',n?`Облако: войдите снова · ждут ${n}`:'Облако: войдите снова'];if(NC.state==='error')return['err',n?`Облако: ошибка · ждут ${n}`:'Облако: ошибка'];if(n>3)return['wait',`Отправка · ${n}`];return S.main===false?['ok','Не главная касса']:['ok','Облако ✓']}
 function cloudPill(){const [c,t]=cloudLabel(),el=$('#cloudPill');if(el){el.textContent=t;el.dataset.st=c}}
 function cloudSheet(){let err='',busy=false;
  const draw=()=>{const P=NC.place,[c,t]=cloudLabel();
@@ -2851,6 +2851,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Наверху меньше надписей','«Не главная касса» и «Облако ✓» больше не занимают место. Облако появится наверху, только если нет интернета или продажи не уходят.','Ещё → Облако']]],
+['Версия 0.4.78',[
  ['Окно напитка на весь экран','Размер, молоко и добавки открываются на весь экран: случайное касание у края больше не закрывает окно. Закрыть: «Отмена».','Товар → размер и добавки']]],
 ['Версия 0.4.77',[
  ['Комментарий не печатается на чеке','«Без сахара» и другие комментарии видны на экране, на баре и в «Чеках», но на чек гостя больше не выходят.','']]],
