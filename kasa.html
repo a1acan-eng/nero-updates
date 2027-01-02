@@ -2847,6 +2847,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Смену закрыли в Telegram: касса сама просит PIN','Ничего нажимать не нужно. Открытые заказы остаются и ждут следующего. Если на смене больше никого нет, бот сначала попросит закрыть заказы на кассе.','']]],
+['Версия 0.4.69',[
  ['Касса теперь внутри Nero','Бонус с продаж, расход из кассы, заказ на склад центра, доставка, отчёт после передачи смены и контроль видны в самом Nero, там же, где смены и зарплата. Отдельный Wallet больше не нужен.','Ещё → Бот смен → «Кто есть кто»']]],
 ['Версия 0.4.68',[
  ['Нет пустых мест между товарами','Когда товар уходит из категории, на его место встаёт последний товар. Остальные стоят там же, где стояли.','']]],
@@ -3603,9 +3605,13 @@ function takeAck(rows){let n=0;
 /* Money given out, a bonus or a deduction written in the office or on the owner's phone: into this kasa's books, each once. */
 /* The place of the shop, set on the owner's page (place.js): the newest stays and goes to the hours bot at once. */
 /* The end of a working day, both ways. w.be = the bot knows it (or it was there first). Days older than 12 hours are not sent when the link is new. */
-NLNK.work({ended:()=>{const o=[];S.work.forEach(w=>{if(!w.out||w.be)return;w.be=1;const u=S.staff.find(u=>u.n===w.n);if(u&&u.bot&&w.out>Date.now()-432e5)o.push({uid:u.bot,ts:w.out,...(w.cups?{cups:w.cups}:{})});delete w.cups});if(o.length)save();return o.sort((a,b)=>a.ts-b.ts)},
- end:L=>{const o=[];for(const x of L){const u=S.staff.find(u=>u.bot&&String(u.bot)===String(x.u)),w=u&&S.work.find(w=>w.n===u.n&&!w.out);if(!w||w.hs!=null||x.at<w.in)continue;w.out=Math.min(x.at,Date.now());w.be=1;log('clock_out',{by:u.n,item:u.n,comment:'закрыл(а) смену в боте'});o.push(u.n)}
-  if(!o.length)return;planSoon();save();if(!$('#shade').classList.contains('on'))render();toast(`${o.join(', ')}: смена закрыта в Telegram, часы остановлены`)}});
+NLNK.work({open:()=>{const L=halt?[]:S.orders.filter(o=>o.lines.length),by={};L.forEach(o=>{const u=S.staff.find(u=>u.n===o.by);if(u&&u.bot)by[u.bot]=(by[u.bot]||0)+1});return{n:L.length,w:S.work.filter(w=>!w.out&&!stale(w)).length,by}},ended:()=>{const o=[];S.work.forEach(w=>{if(!w.out||w.be)return;w.be=1;const u=S.staff.find(u=>u.n===w.n);if(u&&u.bot&&w.out>Date.now()-432e5)o.push({uid:u.bot,ts:w.out,...(w.cups?{cups:w.cups}:{})});delete w.cups});if(o.length)save();return o.sort((a,b)=>a.ts-b.ts)},
+ end:L=>{const o=[];for(const x of L){const u=S.staff.find(u=>u.bot&&String(u.bot)===String(x.u)),w=u&&S.work.find(w=>w.n===u.n&&!w.out);if(!w||w.hs!=null||x.at<w.in)continue;w.out=Math.min(x.at,Date.now());w.be=w.tg=1;log('clock_out',{by:u.n,item:u.n,comment:'закрыл(а) смену в боте'});o.push(u.n)}
+  if(!o.length)return;planSoon();save();if(!$('#shade').classList.contains('on'))render();toast(`${o.join(', ')}: смена закрыта в Telegram, часы остановлены`);tgOut()}});
+/* The person at the till closed the day in the bot: the kasa asks for the PIN by itself. Orders stay for the next person. An open window (payment) is finished first. */
+function tgOut(){if(!S.user||halt||$('#shade').classList.contains('on')||$('#nclk'))return;const w=S.work.filter(w=>w.n===S.user).at(-1);if(!w||!w.out||!w.tg)return;
+ const n=S.orders.filter(o=>o.lines.length).length,u=S.user;S.user=null;save();render();toast(`${u}: смена закрыта в Telegram.${n?` Открытых заказов: ${n}, они ждут следующего.`:''} Введите PIN`)}
+setInterval(tgOut,1000);
 NLNK.who(()=>staff().filter(u=>u.bot&&u.pin).map(u=>({n:u.n,pin:u.pin,bot:u.bot})));
 NLNK.geo({get:()=>S.geo&&S.geo.lat!=null?S.geo:null,set:g=>{const p=NPLC.norm(g);if(p){S.geo={...p,at:+g.at||0,by:''};save()}}});
 /* «Касса» in Nero on the phone (phone.js). An entry is booked once (S.phOps), and with the name of the person whom the bot knows, never one the phone says. */
