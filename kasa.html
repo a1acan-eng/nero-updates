@@ -179,14 +179,14 @@ button:active:enabled{outline:3px solid var(--selb);outline-offset:-3px;box-shad
 .qb{width:36px;height:36px;min-height:36px;border-radius:50%;background:var(--bg);font-size:20px;line-height:1}
 .qn,.la{display:inline-flex;align-items:center;gap:6px}
 /* Wide screens: one compact row per line (name · − n + · sum), like iiko, so a long order fits; tap the line for Изменить / Убрать.
-   «Убрать» stands alone on the left: under «+» a fast finger took the whole line away. */
+   «Убрать» stands alone on the left, the rest in the middle, and nothing at all under − and +: a fast finger slips down there (--qr = the width kept free). */
 @media(min-width:761px){.ln{grid-template-columns:minmax(0,1fr) auto 11ch;grid-template-areas:"t q p" "m m m" "a a a";align-items:center;padding:6px 0;gap:0 8px;cursor:pointer}
  .ln .t{grid-area:t}.ln .pr{grid-area:p}.ln .mods{grid-area:m}.ln .mrow{grid-area:m}.ln .qty{display:contents}.ln .qty .sp{display:none}.ln .qn{grid-area:q}
- .ln .la{grid-area:a;display:none;justify-content:flex-end}.ln.open,.ln.last{margin:0 -16px;padding:6px 16px;box-shadow:inset 5px 0 0 var(--selb)}.ln.last{background:var(--sel)}.ln.open{background:var(--bg)}.ln.open .qb{background:var(--line)}.ln.open .la{display:flex}.ln .lk.x{order:-1;margin-right:auto}
+ .ln .la{grid-area:a;display:none;justify-content:flex-end}.ln.open,.ln.last{margin:0 -16px;padding:6px 16px;box-shadow:inset 5px 0 0 var(--selb)}.ln.last{background:var(--sel)}.ln.open{background:var(--bg)}.ln.open .qb{background:var(--line)}.ln.open .la{display:flex}.ln .la{--qr:calc(11ch + 104px);padding-right:var(--qr);flex-wrap:nowrap}.fxm .ln .la{--qr:104px;flex-wrap:nowrap}.ln .lk.x{order:-1}.ln .lk.x,.ln .la>:nth-last-child(2){margin-right:auto}
  .ln .qb{width:32px;height:32px;min-height:32px}.ln .mods:empty{display:none}
  .lines{container-type:inline-size}}
 /* Narrow order panel (1024 px screen): the name gets the whole first row, − n + moves down next to the comment button. */
-@media(min-width:761px){@container(max-width:340px){.ln{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t p" "n q" "m m" "a a"}.ln .mrow{display:contents}.ln .nb{grid-area:n}.ln .mods{grid-area:m}}}
+@media(min-width:761px){@container(max-width:340px){.ln .la{--qr:104px}.ln .lk.e2{display:none}.ln .lk[data-split]{margin-right:auto}.ln{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t p" "n q" "m m" "a a"}.ln .mrow{display:contents}.ln .nb{grid-area:n}.ln .mods{grid-area:m}}}
 .bt th,.bt td{padding:6px 5px;white-space:nowrap;text-align:right;font-size:14px}.bt th{font-size:12px}
 /* On a phone a wide table turns into cards: the name on top, below it every value under the heading of its column (ptab() writes the headings into data-l). */
 @media(max-width:620px){.pt tr:first-child{display:none}.pt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:end}.pt.c2 tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rows.pt.pt td{border:0;padding:0;text-align:left;white-space:normal;min-width:0}.pt td:first-child{grid-column:1/-1}.pt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;line-height:1.25;color:var(--mute);font-weight:400;margin-bottom:3px}.pt td input,.pt td select{width:100%!important;min-width:0}
@@ -1613,7 +1613,7 @@ function render(){
  const warn=(easyPin().length&&can(me(),'staff')?`<div class="demoN"><b>PIN из примера: ${esc(easyPin().join(', '))}.</b> Его знает любой, кто видел Nero. Поменяйте: «Ещё» → «Настройки» → «Сотрудники и PIN».</div>`:'')+(CLOUDMENU?'':'<div class="demoN"><b>Это меню-пример, не ваше.</b> Чтобы получить настоящее меню, откройте «Ещё» → «Облако» и войдите в аккаунт заведения.</div>');
  const body=!o?`<div class="lines">${fx&&warn?`<div style="display:grid;gap:8px;margin-top:8px">${warn}</div>`:''}<p class="empty">${fx?(S.szm==='card'?'Нажмите на размер: напиток сразу в заказе.<br>Нажмите на фото: молоко, сироп, добавки.':'Нажмите на напиток: откроется окно с размером, молоком и сиропами.')+'<br>Ещё один гость? «+» внизу.':'Нажмите на товар: заказ создастся сам.<br>Несколько гостей сразу? «+ Новый заказ» откроет ещё один.'}</p></div>`
  :`<div class="oh2${dlvHere()&&S.otypes.length>1?' t3':''}"><div class="seg">${(T=>T.includes(o.type)?T:[...T,o.type])(dlvHere()?[...S.otypes,'Доставка']:S.otypes).map(x=>`<button class="${o.type===x?'on':''}" data-type="${esc(x)}">${esc(x)}</button>`).join('')}</div><input id="oname" placeholder="${hallOn()?'Имя гостя':'Имя гостя или стол'}" value="${esc(o.name)}" aria-label="${hallOn()?'Имя гостя':'Имя гостя или стол'}">${hallOn()||o.tn?`<button class="tbB${o.tn?' on':''}" id="tbB">${esc(o.tn||'Стол')}</button>`:''}</div>${dlvBar(o)}
-  <div class="lines">${o.lines.length?o.lines.map((l,i)=>l.sv?`<div class="ln svl"><span class="t">${esc(l.name)}${l.desc?` <i class="lz">${esc(l.desc)}</i>`:''}</span><span class="pr">${so(l.price*l.qty)}</span></div>`:`<div class="ln ${l.sent?'sent':''} ${openLn===i?'open':l===lastLn?'last'+(fx&&!l.sent&&lineG(l)?' lg':''):''}" data-ln="${i}"><span class="t">${esc(l.name)}${fx&&SZ[l.size]?` <i class="lz">${SZ[l.size].l}</i>`:''}</span><span class="pr">${so(l.price*l.qty)}</span><div class="mrow"><button class="nb${l.note?' on':''}" data-note="${i}" aria-label="Комментарий к ${esc(l.name)}" title="Комментарий">${ic('note',1.8)}</button><div class="mods">${modRows(l,fx)}</div></div><div class="qty"><span class="qn"><button class="qb" data-dec="${i}" aria-label="Меньше">−</button><b>${l.qty}</b><button class="qb" data-inc="${i}" aria-label="Больше">+</button></span><span class="sp"></span><span class="la">${!l.sent&&l.qty>1?`<button class="lk" data-split="${i}">Один иначе</button>`:''}${l.sent?'':`<button class="lk" data-edit="${i}">${fx&&lineG(l)?'+ '+lineG(l):'Изменить'}</button>`}<button class="lk x" data-rm="${i}" aria-label="Убрать ${esc(l.name)}">Убрать</button></span></div></div>`).join(''):'<p class="empty">Заказ пуст. Нажмите на товар.</p>'}</div>
+  <div class="lines">${o.lines.length?o.lines.map((l,i)=>l.sv?`<div class="ln svl"><span class="t">${esc(l.name)}${l.desc?` <i class="lz">${esc(l.desc)}</i>`:''}</span><span class="pr">${so(l.price*l.qty)}</span></div>`:`<div class="ln ${l.sent?'sent':''} ${openLn===i?'open':l===lastLn?'last'+(fx&&!l.sent&&lineG(l)?' lg':''):''}" data-ln="${i}"><span class="t">${esc(l.name)}${fx&&SZ[l.size]?` <i class="lz">${SZ[l.size].l}</i>`:''}</span><span class="pr">${so(l.price*l.qty)}</span><div class="mrow"><button class="nb${l.note?' on':''}" data-note="${i}" aria-label="Комментарий к ${esc(l.name)}" title="Комментарий">${ic('note',1.8)}</button><div class="mods">${modRows(l,fx)}</div></div><div class="qty"><span class="qn"><button class="qb" data-dec="${i}" aria-label="Меньше">−</button><b>${l.qty}</b><button class="qb" data-inc="${i}" aria-label="Больше">+</button></span><span class="sp"></span><span class="la">${!l.sent&&l.qty>1?`<button class="lk" data-split="${i}">Один иначе</button>`:''}${l.sent?'':`<button class="lk${l.qty>1?' e2':''}" data-edit="${i}">${fx&&lineG(l)?'+ '+lineG(l):'Изменить'}</button>`}<button class="lk x" data-rm="${i}" aria-label="Убрать ${esc(l.name)}">Убрать</button></span></div></div>`).join(''):'<p class="empty">Заказ пуст. Нажмите на товар.</p>'}</div>
   <div class="foot"><div class="tot"><span>${count} шт.</span><span>${so(s)}</span></div>
   ${o.disc&&(disc0(o)||!o.disc.auto)?`<div class="tot"><button class="lnk" id="disc">${esc(discLabel(o.disc))}</button><span class="dsc">−${so(disc0(o))}</span></div>`:''}
   ${gOn()?gRow(o):''}
@@ -2815,6 +2815,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Под «−» и «+» больше ничего нет','Кнопки строки стоят посередине. Молоко, сироп и добавки: дважды быстро нажмите на напиток в заказе.','']]],
+['Версия 0.4.65',[
  ['Смена закрывается в двух местах сразу','Закрыли на кассе: закрыта и в Telegram. Закрыли в Telegram: часы на кассе тоже остановлены.','Ещё → Бот смен',1],
  ['Меньше нагрузки на облако','Два открытых окна Nero больше не будят друг друга.','']]],
 ['Версия 0.4.64',[
@@ -3427,9 +3429,14 @@ const close=()=>{$('#shade').classList.remove('on');onCancel=null};
 const cancel=()=>{const f=onCancel;close();f&&f();render()};
 $('#shade').addEventListener('click',e=>{if(e.target.id==='shade')cancel()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#shade').classList.contains('on'))cancel()});
+/* Two quick presses on a line of the order open its window (milk, syrups). The first one may have moved the lines, so the second never counts
+   for what has come under the finger: TL keeps the line that was pressed. */
+let TL=null;
 $('#view').addEventListener('click',e=>{
  if(!S.user)return;const b=e.target.closest('button');
- if(!b){const ln=e.target.closest('.ln');if(ln&&!ln.classList.contains('svl')){const i=+ln.dataset.ln;openLn=openLn===i?-1:i;render()}return}const o=cur(),d=b.dataset;if(d.dec===undefined&&d.inc===undefined)openLn=-1;
+ if(TL){const x=TL;TL=null;if(x.p!==LP&&performance.now()-x.t<450&&Math.hypot(LP.x-x.p.x,LP.y-x.p.y)<36&&e.target.closest('.lines')){
+  const i=cur()?cur().lines.indexOf(x.l):-1,p=i<0||x.l.sent?0:P.find(p=>p.id===x.l.pid);if(p){openLn=-1;productSheet(p,x.l,'edit',i)}return}}
+ if(!b){const ln=e.target.closest('.ln');if(ln&&!ln.classList.contains('svl')){const i=+ln.dataset.ln;TL={l:cur().lines[i],t:performance.now(),p:LP};openLn=openLn===i?-1:i;render()}return}const o=cur(),d=b.dataset;if(d.dec===undefined&&d.inc===undefined)openLn=-1;
  if(d.fpg!==undefined){fpage=+d.fpg;render()}
  else if(d.cell!==undefined)moveCell(+d.cell);
  else if(b.id==='mvK'){mv=null;save();render()}
