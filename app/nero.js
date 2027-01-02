@@ -20,9 +20,27 @@ window.NeroPhone=(()=>{
   try{const r=await old(N.BOT+u,o);if(u==='/api/state'){if(r.ok){up=true;hide()}else if(r.status===401||r.status===403){N.set(N.KEY+'-t','');location.replace('index.html')}else if(first)show('Сервер Nero сейчас не отвечает.','Попробовать ещё раз')}return r}
   catch(e){if(first)show('Нет интернета. Nero откроется, как только появится связь.','Попробовать ещё раз');throw e}};
  addEventListener('online',()=>{if(!up&&box)location.replace('index.html')});
- /* An Android whose own web part (WebView) was never updated: Nero works, some colours are missing. Said once a week, with the way to update it. */
- addEventListener('load',()=>{const K='nero-app-webview';if(N.os!=='android'||CSS.supports('color','color-mix(in srgb,red 50%,blue)')||Date.now()-(+N.get(K)||0)<6048e5)return;
-  setTimeout(()=>{N.bar('Обновите «Android System WebView» в Google Play: Nero будет выглядеть как надо.','Обновить',()=>window.open('https://play.google.com/store/apps/details?id=com.google.android.webview','_blank'));N.set(K,String(Date.now()))},4000)});
+ /* A weak Android (little memory or an old WebView, such as the shop tablet): no blur and no endless decoration, they cost a repaint of every frame. Spinners stay. */
+ const old111=!CSS.supports('color','color-mix(in srgb,red 50%,blue)'),each=f=>{f(document.documentElement);new MutationObserver(()=>f(document.documentElement)).observe(document,{childList:true})}; /* the page puts a new <html> in place of this one while it starts */
+ if(N.os==='android'&&(old111||(navigator.deviceMemory||8)<=4))each(root=>{root.classList.add('nlow');const s=document.createElement('style');
+  s.textContent='html.nlow *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.nlow *::before{animation:none!important}'+['norbdrift','norbbreath','norbspin','ntabpulse','ntabsoft','n2PulseG','tvPulseG','n2GlowG','nlive'].map(n=>`html.nlow [style*="${n}"]`).join()+'{animation:none!important}';root.append(s)});
+ if(old111)window.NMIX=mixer();
+ /* color-mix() for a WebView before 111: the colours are worked out here. Names (--t1) come from the same rule, then from the page's theme, then from the class rules. Not known: the stronger of the two. */
+ function mixer(){const M='color-mix(',cx=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),seen=new Map(),texts=new Map(),T=new MutationObserver(()=>paint());let root,rs,defs=null;
+  const rgba=c=>{cx.fillStyle='#010203';cx.fillStyle=c;const f=cx.fillStyle;if(f==='#010203')return null;if(f[0]==='#')return[1,3,5].map(i=>parseInt(f.slice(i,i+2),16)).concat(1);return f.match(/[\d.]+/g).map(Number)};
+  const own=(css,n)=>{const r=new RegExp('(?:^|[;{\\s])'+n+'\\s*:\\s*([^;}]+)').exec(css);return r&&r[1].trim()};
+  const cls=n=>{if(!defs){defs={};for(const t of texts.values())for(const r of t.matchAll(/([^{}]+)\{([^{}]*)\}/g)){const q=r[1].trim(),a=/^:root(\[[^\]]+\])/.exec(q);if(/^:root[^\s]*$/.test(q)||a&&!root.matches(a[1]))continue;for(const d of r[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g))defs[d[1]]=d[2].trim()}}return defs[n]};
+  const val=(c,css,k=0)=>{const r=/^var\((--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(c);if(!r||k>5)return c.includes(M)?sub(c,css):c;const v=own(css,r[1])||rs.getPropertyValue(r[1]).trim()||cls(r[1])||r[2];return v?val(v,css,k+1):c};
+  const mix=(x,css)=>{const a=[];let d=0,f=0;for(let i=0;i<x.length;i++){if(x[i]==='(')d++;else if(x[i]===')')d--;else if(x[i]===','&&!d){a.push(x.slice(f,i));f=i+1}}a.push(x.slice(f));
+   const c=a.slice(1).map(y=>{const r=/\s([\d.]+)%\s*$/.exec(y);return{c:y.replace(/\s[\d.]+%\s*$/,'').trim(),p:r?+r[1]/100:null}});if(c.length<2)return'transparent';const p=c[0].p??(c[1].p==null?.5:1-c[1].p),A=rgba(val(c[0].c,css)),B=rgba(val(c[1].c,css));
+   if(!A||!B)return p>=.5?c[0].c:c[1].c;const al=A[3]*p+B[3]*(1-p),o=i=>al?Math.round((A[i]*A[3]*p+B[i]*B[3]*(1-p))/al):0;return`rgba(${o(0)},${o(1)},${o(2)},${+al.toFixed(3)})`};
+  function sub(css,around){let i;while((i=css.lastIndexOf(M))>=0){let d=1,j=i+M.length;for(;j<css.length&&d;j++)d+=css[j]==='('?1:css[j]===')'?-1:0;css=css.slice(0,i)+mix(css.slice(i+M.length,j-1),around)+css.slice(j)}return css}
+  /* A rule's own name may be given anew for some of its elements (.nico{--c:grey} .nico[data-i="lock"]{--c:red}): those get their own copy of the colours. */
+  const sheet=t=>{const all=[...t.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(r=>[r[1].trim(),r[2]]);return t.replace(/([^{}]+)\{([^{}]*)\}/g,(m,q,b)=>{if(!b.includes(M))return m;const s=q.trim(),ds=b.split(';').filter(d=>d.includes(M)),more=s[0]!=='.'?[]:all.filter(([x,y])=>x!==s&&x.startsWith(s+'[')&&!x.includes(',')&&/--[\w-]+\s*:/.test(y));return q+'{'+sub(b,b)+'}'+more.map(([x,y])=>x+'{'+sub(ds.join(';'),y+';'+b)+'}').join('')})};
+  const paint=()=>{defs=null;seen.clear();for(const[s,t]of texts)if(t.includes(M))s.textContent=sheet(t)};
+  each(r=>{root=r;rs=getComputedStyle(r);T.disconnect();T.observe(r,{attributes:true,attributeFilter:['data-theme','data-brand']})});
+  const f=css=>{let o=seen.get(css);if(!o){o=sub(css,css);if(rs.getPropertyValue('--t1'))seen.set(css,o)}return o};
+  f.sheet=(el,t)=>{texts.set(el,t);el.textContent=t;defs=null;if(t.includes(M))paint()};return f}
  const WHY={DENIED:'denied',OFF:'off'};
  return{os:N.os,base:N.BOT,info:'',out:()=>N.out(),owner:()=>location.replace('index.html#owner'),settings:()=>N.call('NeroPlace','settings').catch(()=>{}),
   place:async()=>{try{const x=await N.call('NeroPlace','get');return{lat:x.lat,lon:x.lon,acc:x.acc,mock:!!x.mock}}catch(e){throw{code:WHY[e&&e.code]||'nowhere'}}}};
