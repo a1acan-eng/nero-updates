@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Nero</title>
+<style>
+:root{color-scheme:dark;--on:#0b0b0c;--bg:#0b0b0c;--card:#161719;--card2:#1e1f22;--ink:#f4f4f1;--mute:#9b9c97;--line:#27282b;--acc:#d4ff3a;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{min-height:calc(100dvh - env(safe-area-inset-top));max-width:420px;margin:0 auto;padding:24px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center}
+svg{display:block;width:72px;height:72px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:22px 0 6px}
+p{margin:0;color:var(--mute)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.who{display:block;width:100%;margin-top:12px;padding:18px 20px;text-align:left;border:1px solid var(--line);border-radius:20px;background:var(--card)}
+.who b{display:block;font-size:18px}.who span{color:var(--mute);font-size:14px}.who:active{border-color:var(--acc)}
+.list{margin-top:18px}
+.in{display:block;width:100%;height:54px;margin-top:12px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit}
+.go{width:100%;height:54px;margin-top:16px;border-radius:16px;background:var(--acc);color:var(--on);font-weight:700;font-size:17px}.go:disabled{opacity:.45}
+.back{align-self:flex-start;min-height:44px;margin:0 0 8px -4px;padding:0 4px;color:var(--mute)}
+#er{color:var(--bad);margin-top:12px;min-height:24px}
+#v{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;font-size:12px}
+@media(max-height:560px){#v{display:none}}
+</style>
+<link rel="stylesheet" href="app.css"><script src="app.js"></script>
+</head>
+<body>
+<main id="m" hidden></main>
+<p id="v"></p>
+<script>window.NERO_DEVICE_KIND=NAPP.role()==='owner'?'owner':'wallet'</script>
+<script src="vendor/supabase.js"></script>
+<script src="clock.js"></script>
+<script src="cloud.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),PAGE={staff:'wallet.html',owner:'sahip.html'},LOGO='<svg viewBox="0 0 100 100" role="img" aria-label="Nero"><rect width="100" height="100" rx="24" fill="#161719"/><path d="M31 71V29l38 42V29" fill="none" stroke="#d4ff3a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const open=r=>{NAPP.setRole(r);location.replace(PAGE[r])};
+let mail='';
+function choose(){$('#m').innerHTML=`${LOGO}<h1>Nero</h1><p>Чей это телефон?</p><div class="list"><button class="who" data-r="staff"><b>Сотрудника</b><span>Свои смены, зарплата и бонус</span></button><button class="who" data-r="owner"><b>Владельца или управляющего</b><span>Выручка, прибыль, люди и зарплаты точки</span></button></div>`;$('#m').hidden=false}
+function form(r){$('#m').innerHTML=`<button class="back" id="na-back">← Назад</button><h1>${r==='owner'?'Вход владельца':'Вход сотрудника'}</h1><p>${r==='owner'?'Почта и пароль заведения, те же, что на кассе в «Облаке».':'Почту и пароль заведения вводит управляющий, один раз на этом телефоне. Потом ты входишь своим PIN.'}</p>
+ <form id="f"><input class="in" id="le" type="email" inputmode="email" autocapitalize="none" placeholder="Почта" aria-label="Почта" autocomplete="username"><input class="in" id="lp" type="password" placeholder="Пароль" aria-label="Пароль" autocomplete="current-password"><div id="er" role="alert"></div><button class="go" id="go">Войти</button></form>`;
+ $('#le').value=mail;
+ $('#f').onsubmit=async e=>{e.preventDefault();const b=$('#go'),er=$('#er'),p=$('#lp').value;mail=$('#le').value.trim();if(!mail||!p){er.textContent='Введите почту и пароль';return}b.disabled=true;er.textContent='';
+  try{await NC.signIn(mail,p);
+   /* An account made only for workers never opens the owner page. */
+   if(r==='owner'&&NC.role==='staff'){await NC.signOut();throw new Error('Это вход сотрудников. Для страницы владельца нужен вход владельца.')}
+   open(r)}
+  catch(x){const t=String(x&&x.message||x);er.textContent=t==='Invalid login credentials'?'Неверная почта или пароль':/fetch|network|load failed/i.test(t)?'Нет интернета. Проверьте связь и попробуйте ещё раз.':t;b.disabled=false}}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)form(b.dataset.r);if(b.id==='na-back')choose()});
+(async()=>{if(await NAPP.swap())return;const r=NAPP.role();if(r&&NC.place)return location.replace(PAGE[r]);choose();
+ try{const [o,i]=await Promise.all([NAPP.own(),NAPP.call('App','getInfo').catch(()=>null)]);$('#v').textContent='Версия '+(i?i.version+' · ':'')+o.v.slice(0,6)}catch(e){}})();
+}
+</script>
+</body>
+</html>
