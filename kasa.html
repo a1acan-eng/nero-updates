@@ -94,7 +94,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .mvb .mvt{flex:1;min-width:0;font-weight:600;font-size:17px;line-height:1.25}
 /* Order lines in two rows: name, size, sum / comment, options, − n +. Twice as many fit as before. */
 /* Buttons that are pressed all day never start a scroll (see the touch code at «A fast finger slips»). */
-.pbar>button,.pbar .pm button,.rd button,.ocb,.key,.kp button,.cpin-keys button,.paysh .opt,.ckh button,.sbar button,.psh.fit .opt{touch-action:none}
+.pbar>button,.pbar .pm button,.ocb,.key,.kp button,.cpin-keys button,.paysh .opt,.ckh button,.sbar button,.psh.fit .opt{touch-action:none}
 @media(min-width:761px){.fxm .ln{grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"t t p" "n m q" "a a a";gap:3px 8px;padding:7px 0}.fxm .ln.open,.fxm .ln.last{padding:7px 16px}.fxm .ln .mrow{display:contents}.fxm .nb{grid-area:n;height:32px;min-height:32px}.fxm .ln .mods{grid-area:m;align-self:center;line-height:1.25}.fxm .ln .mods:empty{display:block}
  .fxm .lines{scrollbar-width:thin}.fxm .ln .lz{font-style:normal;font-weight:600;color:var(--mute);white-space:nowrap}.fxm .ln.lg .la{display:flex}.fxm .ln .la{flex-wrap:wrap;gap:0 4px}.fxm .ln .lk{min-height:38px;padding:0 5px}
  @container(max-width:340px){.fxm .ln .la{gap:0}.fxm .ln .lk{padding:0 4px;font-size:13px;letter-spacing:-.01em}.fxm .ln .mods{font-size:12.5px}.fxm .ln .mods div{gap:4px}}
@@ -439,12 +439,11 @@ html.exe .top .logo{pointer-events:none}
 .spin,.spin *{animation-duration:revert!important}
 
 /* ---- The new look («Вид кассы», S.look): calm white ground, big cup in the window of a drink, usual choices and payment methods one tap away. 'old' = as before 0.4.80. ---- */
-.rd{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px}.sheet .rd button{min-height:62px;border-radius:12px;background:var(--ink);color:#fff;text-align:left;padding:6px 12px;font-weight:700;font-size:17px;line-height:1.15;display:flex;flex-direction:column;justify-content:center;gap:2px}.rd small{font-size:13px;font-weight:500;opacity:.8}
-.pbar .pm{flex:none;display:flex;align-self:stretch}.pbar .pm button{height:auto;min-height:70px;min-width:min(380px,40vw*var(--z,1));padding:0 24px;border-radius:26px 0 0 0;background:var(--acc);color:#fff;font-weight:700;font-size:22px;white-space:nowrap}.pbar .pm button:disabled{opacity:.35}
+.pbar .pm{flex:none;display:flex;align-self:stretch}.pbar .pm button{height:auto;min-height:70px;min-width:min(380px,40vw*var(--z,1));padding:0 24px;border-radius:0;background:var(--acc);color:#fff;font-weight:700;font-size:22px;white-space:nowrap}.pbar .pm button:disabled{opacity:.35}
 .pbar:has(.pm):not(.arr) .parr{display:none}.pbar:has(.pm) .parr{width:36px}.pbar:has(.pm) .padd{position:sticky;right:0;box-shadow:-6px 0 0 var(--card)}.pbar:has(.pm){container-type:inline-size}@container(max-width:900px){.pbar .pm button{min-width:250px;padding:0 14px;font-size:19px}}.pbar.row2{flex-wrap:wrap}.pbar.row2 .pbt{flex:1 1 40%}.pbar.row2 .pm{flex:1 1 100%}.pbar.row2 .pm button{flex:1 1 auto;min-width:0;padding:0 6px}.pbar.row2{padding-top:8px}.pbar.many .ptab{min-width:54px}.pbar.many .ptab small{display:none}.pbar:has(.pm){padding:0 0 0 14px;gap:8px;min-height:80px}
 .shade:has(.paysh){align-items:stretch;padding:0}.sheet.wide.paysh{width:100%;max-width:none;max-height:none;border-radius:0;display:flex;flex-direction:column}
 /* The main button fills the corner: a press at the very edge of the screen counts. */
-@media(min-width:761px){.sheet.psh .sbar,.sheet.psh.tight .sbar,.sheet.paysh .sbar{gap:0;padding:0;border:0;margin:0 -18px;align-items:stretch}.sheet.paysh .sbar{margin:auto -28px 0}.sheet:is(.psh,.psh.tight,.paysh) .sbar :is(.btn,.btn2){height:78px;min-height:78px;border-radius:0;font-size:22px}.sheet:is(.psh,.psh.tight,.paysh) .sbar .btn2{flex:0 0 22%;height:auto;min-height:0;margin:9px 16px 13px 18px;border-radius:18px;font-size:19px}.sheet:is(.psh,.paysh) .sbar .btn{border-radius:26px 0 0 0}.sheet.psh.tight .sbar :is(.btn,.btn2){height:66px;min-height:66px}.sheet.wide.paysh{padding:20px 28px 0}}
+@media(min-width:761px){.sheet.psh .sbar,.sheet.psh.tight .sbar,.sheet.paysh .sbar{gap:0;padding:0;border:0;margin:0 -18px;align-items:stretch}.sheet.paysh .sbar{margin:auto -28px 0}.sheet:is(.psh,.psh.tight,.paysh) .sbar :is(.btn,.btn2){height:78px;min-height:78px;border-radius:0;font-size:22px}.sheet:is(.psh,.psh.tight,.paysh) .sbar .btn2{flex:0 0 22%;height:auto;min-height:0;margin:0;border-radius:0;font-size:20px}.sheet.psh.tight .sbar :is(.btn,.btn2){height:66px;min-height:66px}.sheet.wide.paysh{padding:20px 28px 0}}
 :root[data-look=new]{--bg:#f4f4f6;--line:#ececf0;--ink:#1d1d1f;--mute:#6e6e73}
 :root[data-look=new]{
  & body{background:#fff}
@@ -462,23 +461,26 @@ html.exe .top .logo{pointer-events:none}
  & .pbar{border:0;background:#fff}& .pbar .btn{border-radius:999px}& .ptab{border:0;background:#f4f4f6;border-radius:18px}& .ptab.on{border:0!important;background:var(--ink);color:#fff}& .ptab.on small{color:#ffffffb0}& .pbar .parr{border:0!important;background:none}
  
  & .sheet.psh{background:#fff}& .psh .cap{background:none;border:0;padding:6px 0 4px}& .psh .cap .pl{background:none;padding:0;color:var(--ink);font-size:17px;font-weight:700}& .psh .cap em{color:var(--mute)}
- & .psh .opt{border:2px solid transparent!important;background:#f4f4f6;border-radius:14px}& .psh .opt img{background:none!important;mix-blend-mode:multiply}& .psh .opt.on{background:#fff;border-color:var(--acc)!important;box-shadow:none}& .psh .opt.on::after{background:var(--acc);color:#fff}
+ & .psh .opt{border:2.3px solid transparent!important;background:#f4f4f6;border-radius:14px}& .psh .opt img{background:none!important;mix-blend-mode:multiply}& .psh .opt.on{background:#fff;border-color:var(--acc)!important;box-shadow:none}& .psh .opt.on::after{background:var(--acc);color:#fff}
  & .psh .ded:empty{display:none}& .psh textarea{border:0;background:#f4f4f6;border-radius:14px}& .ocb{border:0;background:#f4f4f6;border-radius:999px}& .ocb.on{background:var(--ink);color:#fff}
  & .sbar .btn,& .sbar .btn2{border:0!important}& .sheet:not(.psh,.paysh) .sbar :is(.btn,.btn2){border-radius:999px}& .sheet:is(.psh,.paysh) .sbar .btn2{background:#f4f4f6}
  
- & .paysh .pays .opt{border:2px solid transparent!important;background:#f4f4f6;border-radius:20px;box-shadow:none}& .paysh .pays .opt.on{background:var(--ink);color:#fff}& .paysh .opt.on::after{display:none}
+ & .paysh .pays .opt{border:2.3px solid transparent!important;background:#f4f4f6;border-radius:20px;box-shadow:none}& .paysh .pays .opt.on{background:var(--ink);color:#fff}& .paysh .opt.on::after{display:none}
  & .paysh .payg .opts .opt{border:0;background:#f4f4f6;border-radius:16px;font-weight:700}& .paysh .kp button,& .paysh .payg .kp button{background:#f4f4f6;border-radius:20px;height:min(11.8vh*var(--z,1),(100vh*var(--z,1) - 414px)/4)}& .paysh .kp{align-self:stretch}& .paysh .amt{font-size:52px;font-weight:700;letter-spacing:-.03em}& .paysh .ph{color:var(--ink);font-size:inherit}
 }
 :root[data-look=new] .psh>.sbody{align-items:stretch}
 :root[data-look=new] .psh.roomy .opt.mph{font-size:15px;grid-template-columns:38px minmax(0,1fr);column-gap:8px;padding-right:2px}:root[data-look=new] .psh.roomy .opt.mph img{width:38px;height:42px}
 .hero{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:stretch;margin-bottom:4px}.hero .hcup{height:236px;border-radius:24px;background:#f6f6f8;display:flex;align-items:flex-end;justify-content:center;padding:12px;overflow:hidden}.hero .hcup img{height:calc(100%*var(--cs,.8));max-width:100%;object-fit:contain;mix-blend-mode:multiply;transition:height .18s ease-out}
-.hero h3{margin:2px 0 8px!important;font-size:34px;letter-spacing:-.03em;line-height:1.05}.hero .rdh{font-size:13px;color:var(--mute);margin-bottom:6px}.psh .hero .rd{grid-template-columns:1fr;gap:7px}.psh .hero .rd button{min-height:50px;border-radius:16px;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}.hero .rd small{white-space:nowrap}
+.hero h3{margin:2px 0 8px!important;font-size:34px;letter-spacing:-.03em;line-height:1.05}.hero .rdh{font-size:13px;color:var(--mute);margin-bottom:6px}.hero>div:last-child{display:flex;flex-direction:column;min-width:0}
+/* Sizes beside the cup, as large as the room allows. */
+.hero .hsz{flex:1;display:flex;min-height:0}.hero .hsz h4{display:none}.psh .hero .hsz .szs{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;margin:0}.psh .hero .hsz .opt.sz{width:auto;min-width:0;height:auto;min-height:56px;padding:4px 6px;font-size:23px;font-weight:700;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}.psh .hero .hsz .opt.sz small{font-size:15px;font-weight:500;margin:0}
 .okp{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 0 10px}.okp i{width:84px;height:84px;border-radius:50%;background:#34c759;color:#fff;font:700 46px/84px Inter,sans-serif}.okp h3{font-size:30px;margin:16px 0 4px}.okp .chg{font-size:64px;font-weight:700;letter-spacing:-.04em;line-height:1.1;margin:0 0 6px}.okp .note{font-size:17px}
-.psh.hlow .hero{grid-template-columns:130px minmax(0,1fr);gap:12px}.psh.hlow .hcup{height:auto;min-height:130px;max-height:172px;border-radius:18px;padding:8px}.psh.hlow .hero h3{font-size:25px;margin-bottom:5px!important}.psh.hlow .hero .rdh{display:none}.psh.hlow .hero .rd{gap:5px}.psh.hlow .hero .rd button{min-height:44px;border-radius:12px;font-size:16px}.psh.hslim .hero .rd button{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;line-height:1.15}.psh.hlow .cmR{margin-top:6px}.psh.hlow.tight .hero{grid-template-columns:minmax(0,1fr)}.psh.hlow.tight .hcup{display:none}.psh.hlow.tight .hero .rd{grid-template-columns:repeat(3,minmax(0,1fr))}.psh.hlow.tight .hero .rd button{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:3px 10px;line-height:1.1}
+.psh.hlow .hero{grid-template-columns:130px minmax(0,1fr);gap:12px}.psh.hlow .hcup{height:auto;min-height:130px;max-height:172px;border-radius:18px;padding:8px}.psh.hlow .hero h3{font-size:25px;margin-bottom:5px!important}.psh.hlow .hero .rdh{display:none}.psh.hlow .hero .hsz .szs{gap:6px}.psh.hlow .hero .hsz .opt.sz{min-height:46px;border-radius:13px;font-size:18px}.psh.hlow .hero .hsz .opt.sz small{font-size:13px}.psh.hlow .cmR{margin-top:6px}.psh.hlow.tight .hero{grid-template-columns:minmax(0,1fr)}.psh.hlow.tight .hcup{display:none}.psh.hlow.tight .hero .hsz .szs{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
 /* Thin edges around everything that can be pressed, and lines between the parts of the screen. Drawn inside the box: no size changes. */
-:root[data-look=new]{--edge:#cfcfd6;
- & :is(.fx:not(.col,.plain,.in),.fq input,.fcb:not(.on),.oh2 .seg,.oh2 input,.ln.last,.qb,.acts .btn2,.ptab:not(.on),.pbar .parr,.pbar .hlB,.top .btn2,.top .who,.hcup,.ocb:not(.on)),& .psh :is(.opt:not(.on),textarea),& .paysh :is(.opt:not(.on),.kp button),& .sbar .btn2{box-shadow:inset 0 0 0 1px var(--edge)!important}
- & .main>.order{box-shadow:inset -1px 0 var(--edge)}& .top{box-shadow:inset 0 -1px var(--edge)}& .pbar{box-shadow:inset 0 1px var(--edge)}& .foot{box-shadow:inset 0 1px var(--edge)}& .ln:not(.last){box-shadow:inset 0 -1px #e4e4e9}
+:root[data-look=new]{--edge:#c3c3cc;
+ & :is(.fx:not(.col,.plain,.in),.fq input,.fcb:not(.on),.oh2 .seg,.oh2 input,.ln.last,.qb,.acts .btn2,.ptab:not(.on),.pbar .parr,.pbar .hlB,.top .btn2,.top .who,.hcup,.ocb:not(.on)),& .psh textarea,& .paysh :is(.payg .opts .opt:not(.on),.kp button),& .sheet:not(.psh,.paysh) .sbar .btn2{box-shadow:inset 0 0 0 2px var(--edge)!important}
+ & .psh .opt:not(.on),& .paysh .pays .opt:not(.on){border-color:var(--edge)!important}& .psh .opt.on{box-shadow:inset 0 0 0 1px var(--acc)}& .sheet:is(.psh,.paysh) .sbar .btn2{background:#ececf0;box-shadow:inset 0 2px var(--edge)}
+ & .main>.order{box-shadow:inset -2px 0 var(--edge)}& .top{box-shadow:inset 0 -2px var(--edge)}& .pbar{box-shadow:inset 0 2px var(--edge)}& .foot{box-shadow:inset 0 2px var(--edge)}& .ln:not(.last){box-shadow:inset 0 -1px #d6d6dd}
 }
 .cmR{display:flex;gap:8px;align-items:center;margin-top:10px}.cmR textarea{flex:1;margin:0!important}.cmR .ocb{margin:0!important;min-height:48px}
 </style>
@@ -1763,12 +1765,10 @@ function fitOpts(){const H=[72,66,60,54,50,46,43],s=$('#sheet'),b=$('#sheet .sbo
  if(!s.classList.contains('p1')&&s.parentNode.clientWidth>1240){s.classList.add('wide');if(fit(...H))return}
  s.classList.add('tight');if(!fit(46,43,40,37,34))s.classList.remove('fit')}
 const newL=()=>S.look!=='old';
-/* What guests really take of this drink: size + options, most sold first. Nothing sold yet = nothing shown. */
-function usual(p,n=3){const m=new Map();S.sales.slice(-1500).forEach(s=>s.refund||(s.lines||[]).forEach(l=>{if(l.pid!==p.id||!p.pr[l.size]||l.note||l.oc)return;const k=l.size+'|'+p.g.map(g=>[...(l.sel&&l.sel[g]||[])].sort().join()).join('|'),x=m.get(k)||{size:l.size,sel:l.sel||{},q:0};x.q+=l.q;m.set(k,x)}));
- return [...m.values()].filter(x=>!sizeMiss(p,x.size)&&p.g.every(g=>GR[g]&&(x.sel[g]||[]).every(id=>{const o=GR[g].opts.find(o=>o.id===id);return o&&!optOff(o)})&&(!GR[g].req||(x.sel[g]||[]).length))).filter(x=>x.q>1).sort((a,b)=>b.q-a.q).slice(0,n)}
-const usT=(p,x)=>{const base=defSel(p);return p.g.flatMap(g=>(x.sel[g]||[]).filter(id=>!(base[g]||[]).includes(id)).map(id=>GR[g].opts.find(o=>o.id===id).n)).join(', ')};
-function productSheet(p,pre,mode,idx){const US=newL()&&!mode?usual(p):[];if(US.length&&!pre)pre={size:US[0].size,sel:defSel(p),note:''};
- const sizes=Object.keys(p.pr),okS=sizes.filter(k=>!sizeMiss(p,k));let size=pre?pre.size:(okS.length?okS:sizes).reduce((a,b)=>(+p.pr[b]<+p.pr[a]?b:a),(okS.length?okS:sizes)[0]);
+/* The size guests take most of this drink: the window opens on it. Fewer than two sold = the cheapest, as before. */
+function topSize(p){const q={};S.sales.slice(-1500).forEach(s=>s.refund||(s.lines||[]).forEach(l=>{if(l.pid===p.id&&p.pr[l.size]&&!sizeMiss(p,l.size))q[l.size]=(q[l.size]||0)+l.q}));return Object.keys(q).filter(k=>q[k]>1).sort((a,b)=>q[b]-q[a])[0]}
+function productSheet(p,pre,mode,idx){const top=newL()&&!pre&&topSize(p);
+ const sizes=Object.keys(p.pr),okS=sizes.filter(k=>!sizeMiss(p,k));let size=pre?pre.size:top||(okS.length?okS:sizes).reduce((a,b)=>(+p.pr[b]<+p.pr[a]?b:a),(okS.length?okS:sizes)[0]);
  let sel=pre?clone(pre.sel):defSel(p),note=pre?.note||'',oc=pre&&pre.oc?1:0,more=false;
  /* Built once; a tap only flips classes and texts in place (no redraw), so the window never moves or flickers. */
  const lbl=()=>`${mode==='edit'?'Сохранить':'Добавить'} · ${so(linePrice(p,size,sel))}`;
@@ -1782,10 +1782,9 @@ function productSheet(p,pre,mode,idx){const US=newL()&&!mode?usual(p):[];if(US.l
   /* The cup is the guest's: same price, our cup and lid are not written off. */
   const ocB=Object.keys(recipe(p,size,sel)).some(cupKey)?`<button class="ocb${oc?' on':''}" id="ocb" aria-pressed="${!!oc}" title="Стакан и крышка не спишутся со склада">Свой стакан</button>`:'';
   const cmB=`<div class="cmb"><section class="cap"><h4><span class="pl">Комментарий для бара</span></h4><textarea id="note" class="auto" rows="1" placeholder="Напр. меньше пены">${esc(note)}</textarea></section><div class="ded" id="ded">${dedTxt()}</div></div>`;
-  const rdB=US.length?`<div class="rd">${US.map((x,i)=>{const t=usT(p,x);return `<button data-us="${i}"><span>${[SZ[x.size]?SZ[x.size].l:'',esc(t)].filter(Boolean).join(' · ')||'Как обычно'}</span><small>${so(linePrice(p,x.size,x.sel))}</small></button>`}).join('')}</div>`:'';
   const req=p.g.filter(g=>GR[g].req),ext=p.g.filter(g=>!GR[g].req);if(fx)$('#sheet').classList.add('psh',...(ext.length?[]:['p1']));
-  $('#sheet').innerHTML=`<div class="sbody">${fx&&newL()?`<div class="co"><div class="hero"><div class="hcup">${p.img?`<img src="${esc(p.img)}" alt="">`:''}</div><div><h3>${esc(p.n)}</h3>${rdB?`<div class="rdh">Часто берут: одно нажатие, и в заказе</div>${rdB}`:`<div class="rdh">${nt}</div>`}</div></div>${szB}${req.map(grB).join('')}<div class="cmR"><textarea id="note" class="auto" rows="1" placeholder="Комментарий для бара">${esc(note)}</textarea>${ocB}</div><div class="ded" id="ded">${dedTxt()}</div></div>${ext.length?`<div class="co">${ext.map(grB).join('')}</div>`:''}`:fx?`<div class="pt"><h3>${esc(p.n)}</h3><div class="note">${nt}</div>${ocB}</div><div class="co">${szB}${req.map(grB).join('')}${cmB}</div>${ext.length?`<div class="co">${ext.map(grB).join('')}</div>`:''}`:`<h3>${esc(p.n)}</h3><div class="note">${nt}</div>${ocB}
-  ${rdB?`<section class="cap"><h4><span class="pl">Часто берут</span> <span class="mx">сразу в заказ</span></h4>${rdB}</section>`:''}${szB}${p.g.map(grB).join('')}${cmB}`}</div>
+  $('#sheet').innerHTML=`<div class="sbody">${fx&&newL()?`<div class="co"><div class="hero"><div class="hcup">${p.img?`<img src="${esc(p.img)}" alt="">`:''}</div><div><h3>${esc(p.n)}</h3>${mode||!szB?`<div class="rdh">${nt}</div>`:''}${szB.replace('class="cap"','class="hsz"')}</div></div>${req.map(grB).join('')}<div class="cmR"><textarea id="note" class="auto" rows="1" placeholder="Комментарий для бара">${esc(note)}</textarea>${ocB}</div><div class="ded" id="ded">${dedTxt()}</div></div>${ext.length?`<div class="co">${ext.map(grB).join('')}</div>`:''}`:fx?`<div class="pt"><h3>${esc(p.n)}</h3><div class="note">${nt}</div>${ocB}</div><div class="co">${szB}${req.map(grB).join('')}${cmB}</div>${ext.length?`<div class="co">${ext.map(grB).join('')}</div>`:''}`:`<h3>${esc(p.n)}</h3><div class="note">${nt}</div>${ocB}
+  ${szB}${p.g.map(grB).join('')}${cmB}`}</div>
   <div class="sbar"><button class="btn2" id="cx">Отмена</button><button class="btn" id="add">${lbl()}</button></div>`;
   const ta=$('#note');ta.oninput=e=>{note=e.target.value;grow(ta)};grow(ta);
  };
@@ -1794,7 +1793,6 @@ function productSheet(p,pre,mode,idx){const US=newL()&&!mode?usual(p):[];if(US.l
   {const b=$('#ocb');if(b){b.classList.toggle('on',!!oc);b.setAttribute('aria-pressed',!!oc)}}$('#add').textContent=lbl();$('#ded').innerHTML=dedTxt()};
  reset();draw();cupS();open();twice();fitOpts();$('#sheet').scrollTop=0;$('#sheet .sbody').scrollTop=0;if(mode==='split')onCancel=()=>{cur().lines[idx].qty++;save();render()};
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.dataset.us){const x=US[+b.dataset.us];twice();putLine(p,x.size,x.sel,'');save();close();render();return}
   if(b.dataset.size){size=b.dataset.size;upd()}else if(b.id==='ocb'){oc=oc?0:1;upd()}else if(b.id==='fdb'){more=!more;upd();$('#sheet').classList.remove('tight','wide','hlow','hslim');fitOpts()}
   else if(b.dataset.g){const g=GR[b.dataset.g],a=sel[b.dataset.g]||[],o=b.dataset.o;
    if(g.req)sel[b.dataset.g]=[o];else if(a.includes(o))sel[b.dataset.g]=a.filter(x=>x!==o);else if(a.length<(g.max||1))sel[b.dataset.g]=[...a,o];else if((g.max||1)===1)sel[b.dataset.g]=[o];else toast(`Не больше ${g.max}`);upd()}
@@ -2906,11 +2904,13 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Размеры рядом со стаканом','В окне напитка размеры стали крупнее и стоят сразу у фото. Блок «Часто берут» убран. Окно по-прежнему открывается на самом продаваемом размере.','Напиток → размер'],
+ ['«Отмена» и «Назад» внизу, у самого края','В окне напитка и в оплате нижние кнопки идут сплошной полосой по краю экрана. Рамки стали заметнее.','Окно напитка, оплата']]],
+['Версия 0.4.81',[
  ['Одна кнопка «Оплатить»','На экране заказа снова одна большая кнопка в правом нижнем углу. Способ оплаты выбирается в окне оплаты.','Заказ → Оплатить'],
  ['Видны границы','У товаров, категорий и кнопок появилась тонкая рамка: сразу понятно, где что нажимать.','Экран заказа']]],
 ['Версия 0.4.80',[
  ['Новый вид кассы','Спокойный белый экран, фото у категорий, большой стакан в окне напитка, крупная сдача после оплаты. Товары остались на своих местах. Вернуть прежний вид можно в любой момент.','Ещё → Настройки → Вид кассы'],
- ['Часто берут','Самые продаваемые варианты напитка стоят первыми: одно нажатие, и он в заказе. Касса узнаёт их из продаж.','Напиток → Часто берут'],
  ['Окно не закроется от случайного касания','Оплата теперь на весь экран. Касание пустого места ничего не закрывает: только «Назад», «Отмена» или «Готово». Главная кнопка в самом углу экрана.','Заказ → оплата']]],
 ['Версия 0.4.79',[
  ['Наверху меньше надписей','«Не главная касса» и «Облако ✓» больше не занимают место. Облако появится наверху, только если нет интернета или продажи не уходят.','Ещё → Облако']]],
