@@ -1496,15 +1496,17 @@ function tile(p){const min=Math.min(...Object.values(p.pr)),more=Object.keys(p.p
 /* ---- Fixed product screen. On a wide screen it is the usual one; «Настройки» → «Экран товаров» brings the scrolling list back. Phones always scroll. ---- */
 const fixOn=()=>S.scr!=='list'&&innerWidth>=761,nm=n=>so(n).replace(/\s*сум$/,'');
 let fpage=0,mv=null,FX={k:'',n:null};
-/* Cells of a category: product ids, null = empty. A product that left the menu leaves its cell empty and a new one takes the first free cell, so the
-   others never move. The manager changes the order with «Расставить». Mostly different products = another menu: start from its own order. */
+/* Cells of a category: product ids, null = empty. When a product leaves, the last one of the category takes its cell: no hole, and the others
+   never move (user 2027-01-02: «Boşluk kalmış»). A new one takes the first free cell. The manager changes the order with «Расставить»; a cell left empty there stays empty.
+   h: holes from before 0.4.68 are closed, so every empty cell is the manager's. Mostly different products = another menu: start from its own order. */
 function cellsOf(c,list){const ids=list.map(p=>p.id),was=(S.place[c]&&S.place[c].a||[]).filter(id=>!id||!TWICE[id.slice(1)]||ids.includes(id));
  /* The empty cells behind the two wafers close once, when the new menu came before this version. */
  if(!S.wf&&list.some(p=>p.n===TWICE['pcf-wafer30'])){S.wf=1;for(let i=was.length-1;i>0;i--){const p=!was[i]&&list.find(p=>p.id===was[i-1]);if(p&&Object.values(TWICE).includes(p.n))was.splice(i,1)}}
- const n0=was.filter(Boolean).length,a=was.map(id=>ids.includes(id)?id:null),left=a.filter(Boolean).length;
- if(!left||left*2<Math.min(n0,ids.length))a.splice(0,a.length,...ids);
- ids.forEach(id=>{if(a.includes(id))return;const i=a.indexOf(null);if(i<0)a.push(id);else a[i]=id});
- while(a.length&&!a.at(-1))a.pop();S.place[c]={...S.place[c],a};return a}
+ const n0=was.filter(Boolean).length,P=S.place[c]||{},gone=[],a=was.map((id,i)=>{if(ids.includes(id))return id;if(id||!P.h)gone.push(i);return null}),left=a.filter(Boolean).length;
+ if(!left||left*2<Math.min(n0,ids.length)){a.splice(0,a.length,...ids);gone.length=0}
+ ids.forEach(id=>{if(a.includes(id))return;const i=gone.length?gone.shift():a.indexOf(null);if(i<0)a.push(id);else a[i]=id});
+ const trim=()=>{while(a.length&&!a.at(-1))a.pop()};trim();for(const i of gone){if(i>=a.length)break;a[i]=a.pop();trim()}
+ S.place[c]={...P,a,h:1};return a}
 /* Columns and rows for n cells in W × H: no cell smaller than a finger needs, the rest as big as fits. t: 4…1 = size buttons in a cell, 0 = photo, −1 = text only.
    was = columns of last time: they stay while they are nearly as good, so one new product does not move everything. cups = a photo page of drinks:
    a cup is high and narrow, so its cell is higher. */
@@ -2843,6 +2845,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Нет пустых мест между товарами','Когда товар уходит из категории, на его место встаёт последний товар. Остальные стоят там же, где стояли.','']]],
+['Версия 0.4.67',[
  ['Каждое нажатие считается с первого раза','Палец чуть соскользнул, задел край кнопки или задержался: кнопка всё равно сработает. Под пальцем она сразу подсвечивается.','']]],
 ['Версия 0.4.66',[
  ['Чеки показывают весь заказ','Размер, добавки и комментарий к напитку видны в чеке. Чек открывается на весь экран, соседние листаются пальцем или стрелками.','Чеки'],
