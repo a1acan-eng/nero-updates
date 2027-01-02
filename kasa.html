@@ -136,7 +136,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .search input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:inherit}
 .prod{position:relative;background:var(--card);border-radius:18px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:132px;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .12s}
 /* The finger is on it: frame at once, for every button. */
-button:active:enabled{outline:3px solid var(--selb);outline-offset:-3px;box-shadow:inset 0 0 0 99px var(--press)}
+button:active:enabled,button.dn:enabled{outline:3px solid var(--selb);outline-offset:-3px;box-shadow:inset 0 0 0 99px var(--press)}
 /* Already in the open order: frame and how many. */
 .prod.in{outline:3px solid var(--selb);outline-offset:-1px}.prod.col.in{outline-color:var(--ink)}
 .prod .inq{position:absolute;top:7px;right:7px;min-width:32px;height:32px;padding:0 8px;border-radius:999px;background:var(--selb);color:var(--seli);font-weight:700;font-size:18px;line-height:32px;text-align:center;box-shadow:0 0 0 2px var(--card)}.prod.col .inq{background:var(--ink);color:var(--bg)}
@@ -2843,6 +2843,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Каждое нажатие считается с первого раза','Палец чуть соскользнул, задел край кнопки или задержался: кнопка всё равно сработает. Под пальцем она сразу подсвечивается.','']]],
+['Версия 0.4.66',[
  ['Чеки показывают весь заказ','Размер, добавки и комментарий к напитку видны в чеке. Чек открывается на весь экран, соседние листаются пальцем или стрелками.','Чеки'],
  ['Чек печатается обычным шрифтом','Раньше весь чек был жирным. Комментарий к напитку теперь тоже на чеке заказа.',''],
  ['Сначала заказы, выручка по кнопке','В «Чеках» сразу видны прошлые заказы по дням. Выручка за сегодня, 7 или 30 дней: кнопка «Выручка и даты».','Чеки'],
@@ -3503,22 +3505,39 @@ $('#view').addEventListener('click',e=>{
 /* «Расставить»: the first tap takes a product, the second puts it into the other cell; what stood there changes places with it. */
 function moveCell(i){const a=S.place[cat].a;if(mv.i==null){if(a[i])mv.i=i;return render()}
  if(mv.i!==i){while(a.length<=Math.max(i,mv.i))a.push(null);[a[i],a[mv.i]]=[a[mv.i],a[i]];while(a.length&&!a.at(-1))a.pop();save()}mv.i=null;render()}
-/* A fast finger slips a little, and a browser then drops the tap. On the buttons that are pressed all day (products, categories, options, payment, PIN)
-   a touch counts when the finger leaves on the button where it came down. The browser's own click of that touch is not used, so nothing is added twice
-   and nothing under a window that has just opened is pressed. A button drawn again in between is known by its data. */
+/* A hurried finger slips a little, rolls over the edge of a button, comes down while the other hand still touches the glass or stays too long, and a browser then drops
+   the press: «I have to press twice». So every button (and every line of the order) is pressed here, by finger, pen and mouse alike (Windows gives some touch screens out as
+   a mouse): it counts when the finger leaves on the button where it came down, or not further than SLIP away from that place. The browser's own click of that press is not
+   used, so nothing is added twice and nothing under a window that has just opened is pressed. A button drawn again in between is known by its data.
+   A list that really moved under the finger was scrolled: no press. */
 /* The second press of a double tap falls on what has just opened or closed under the finger (a syrup, «Добавить», the next product): it is not meant and does not count.
+   That is a press before the new picture is on the screen, or within 0.28 s; a later one is meant. Times are those of the presses themselves, a slow computer changes nothing.
    LP = the last press, twice() = "the window of a product opened or closed by it". */
-let LP={x:0,y:0},TW=null;const twice=()=>{TW={t:performance.now(),x:LP.x,y:LP.y}};
-{const A='.grid.fix button,.pbar button,.foot button,.ln .qb,.key,.cpin-keys button,.kp button,.paysh .opt,.psh .opt,.ckh button,.sbar button',D=new Map(),sig=b=>b.id+'|'+JSON.stringify(b.dataset);let mine=false,ours=false;
- const T=(n,f)=>document.addEventListener(n,f,true);
- T('pointerdown',e=>{LP={x:e.clientX,y:e.clientY,no:!!TW&&performance.now()-TW.t<400&&Math.hypot(e.clientX-TW.x,e.clientY-TW.y)<40};if(e.pointerType==='mouse'){ours=false;return}const b=e.target.closest&&e.target.closest(A);ours=!!b;if(b)D.set(e.pointerId,sig(b))});
- T('pointercancel',e=>D.delete(e.pointerId));
- T('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});   // a long press is not a right click here
+let LP={x:0,y:0,t:0},TW=null;const twice=()=>{const w=TW={t:LP.u||LP.t,x:LP.x,y:LP.y,w:1};requestAnimationFrame(()=>setTimeout(()=>{w.w=0}))};
+{const A='button,.ln[data-ln]',SLIP=24,D=new Map(),sig=b=>{const d=JSON.stringify(b.dataset);return b.id||d!=='{}'?b.id+'|'+d:'|'+b.className.replace(/ ?\bdn\b/,'')+'|'+b.textContent};let mine=false,ours=false,rolled=0;
+ window.nPress=1;   // press.js leaves the presses of this page to us
+ const T=(n,f)=>document.addEventListener(n,f,{capture:true,passive:n.startsWith('touch')});
+ const boxes=b=>{const L=[];for(let e=b.parentElement;e;e=e.parentElement)if(e.scrollHeight>e.clientHeight||e.scrollWidth>e.clientWidth)L.push([e,e.scrollTop,e.scrollLeft]);return L};
+ const moved=r=>r.S.some(([e,y,x])=>e.isConnected&&(Math.abs(e.scrollTop-y)>1||Math.abs(e.scrollLeft-x)>1)),up=r=>setTimeout(()=>r.b.classList.remove('dn'),90);
  /* What was typed counts before the button does its work: the field is left first. */
  const leave=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()};
- T('pointerup',e=>{const k=D.get(e.pointerId);D.delete(e.pointerId);if(k===undefined)return;leave();const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest(A);if(!b||sig(b)!==k)return;mine=true;try{b.click()}finally{mine=false}});
- T('click',e=>{if(LP.no&&(mine||e.isTrusted&&e.detail)){e.stopImmediatePropagation();e.preventDefault();return}
-  if(!mine&&ours&&e.isTrusted&&(e.pointerType==='touch'||e.pointerType==='pen')){e.stopImmediatePropagation();e.preventDefault()}})}
+ const press=(r,x,y,t)=>{LP.u=t;leave();const el=document.elementFromPoint(x,y);let b=el&&el.closest(A);
+  if(!b||sig(b)!==r.k){if(Math.hypot(x-r.x,y-r.y)>SLIP)return;b=r.b.isConnected&&sig(r.b)===r.k?r.b:(e=>e&&e.closest(A))(document.elementFromPoint(r.x,r.y));if(!b||sig(b)!==r.k||!b.offsetWidth)return}
+  mine=true;try{b.click()}finally{mine=false}};
+ T('pointerdown',e=>{LP={x:e.clientX,y:e.clientY,t:e.timeStamp,no:!!TW&&(!!TW.w||e.timeStamp-TW.t<280)&&Math.hypot(e.clientX-TW.x,e.clientY-TW.y)<40};
+  ours=false;if(e.button||e.timeStamp-rolled<80)return;const b=e.target.closest&&e.target.closest(A);if(!b||b.closest('.nh-m.ed'))return;   // a list still rolling: the finger stops it; tables of the hall are dragged
+  ours=true;b.classList.add('dn');D.set(e.pointerId,{b,k:sig(b),x:e.clientX,y:e.clientY,S:boxes(b)})});
+ T('pointerup',e=>{const r=D.get(e.pointerId);if(!r)return;D.delete(e.pointerId);up(r);if(!moved(r))press(r,e.clientX,e.clientY,e.timeStamp)});
+ /* The browser takes the finger for scrolling after a slip of a few pixels, even where nothing can scroll. The touch itself still tells where it ends. */
+ T('pointercancel',e=>{const r=D.get(e.pointerId);if(!r)return;D.delete(e.pointerId);up(r);if(e.pointerType==='touch')D.set('c'+Math.round(r.x)+','+Math.round(r.y),r)});
+ const F=new Map();
+ T('touchstart',e=>{for(const c of e.changedTouches)F.set(c.identifier,'c'+Math.round(c.clientX)+','+Math.round(c.clientY))});
+ T('touchend',e=>{for(const c of e.changedTouches){const k=F.get(c.identifier),r=D.get(k);F.delete(c.identifier);if(!r)continue;D.delete(k);if(!moved(r)&&Math.hypot(c.clientX-r.x,c.clientY-r.y)<=32)press(r,c.clientX,c.clientY,e.timeStamp)}});
+ T('touchcancel',e=>{for(const c of e.changedTouches){D.delete(F.get(c.identifier));F.delete(c.identifier)}});
+ T('scroll',e=>{const s=e.target;if(s.nodeType===1&&(s.sT!==s.scrollTop||s.sL!==s.scrollLeft)){if(s.sT!==undefined)rolled=e.timeStamp;s.sT=s.scrollTop;s.sL=s.scrollLeft}});
+ T('dragstart',e=>{if(ours)e.preventDefault()});   // a mouse that slips on a photo would carry the photo away
+ T('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});   // a long press is not a right click here
+ T('click',e=>{if(LP.no&&(mine||e.isTrusted&&e.detail)||!mine&&ours&&e.isTrusted&&e.detail){e.stopImmediatePropagation();e.preventDefault()}})}
 const guard=f=>()=>{if(S.user)f()};
 $('#who').onclick=()=>{S.user=null;save();render()};
 $('#bChecks').onclick=guard(histSheet);$('#barPill').onclick=guard(barSheet);$('#dlvPill').onclick=guard(()=>dlvSheet());
