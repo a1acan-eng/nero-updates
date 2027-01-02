@@ -32,15 +32,23 @@ window.NPHN=(()=>{
   return o}
  /* The goods of the central warehouse. s = what to order so that it lasts 1, 2, 3, 5, 7 days, with and without a reserve of 20 %. */
  function supply(W,sup,now){const t=now-(+NR.norm(W.rules).cut||5)*36e5,br=W.branch,inf=i=>{const x=sup.use&&sup.use[i.id];return x?{have:x[0],today:x[1],w:x.slice(2)}:null};
-  return{dl:sup.deadline||'',cloud:sup.cloud?1:0,cats:NS.CATS,items:sup.items.map(i=>{const x=inf(i),h=x&&NS.hint(i,x,br,t);return{id:i.id,n:i.n,c:i.c,u:i.u,p:+i.pack||1,q:+i.qty||0,...(h?{h:[h[0],h[1]?1:0]}:{}),...(x?{s:[20,0].map(r=>[1,2,3,5,7].map(n=>NS.suggest(i,x,n,r,br,t))),low:NS.lasts(i,x,br,t)<1?1:0}:{})}}),
+  return{v:2,dl:sup.deadline||'',cloud:sup.cloud?1:0,cats:NS.CATS,items:sup.items.map(i=>{const x=inf(i),h=x&&NS.hint(i,x,br,t);return{id:i.id,n:i.n,c:i.c,u:i.u,p:+i.pack||1,q:+i.qty||0,...(h?{h:[h[0],h[1]?1:0]}:{}),...(x?{s:[20,0].map(r=>[1,2,3,5,7].map(n=>NS.suggest(i,x,n,r,br,t))),low:NS.lasts(i,x,br,t)<1?1:0}:{})}}),
    ord:(sup.orders||[]).slice().sort((a,b)=>b.ts-a.ts).slice(0,6).map(o=>({id:o.id,no:o.no,ts:o.ts,by:o.by,n:o.lines.length,st:NS.ST[o.status]||o.status,come:o.status==='sent'?1:0}))}}
+ /* Nero's «Заказ» writes «Молоко 3,2% (упак, 12 л)» × 2, the warehouse counts 24 л of «Молоко 3,2%». nkey: the same good by its words without their endings (a brand or a size in brackets counts too),
+    size: how much is in one. A good that is not surely the same goes on by its own name: nothing is lost, nothing wrong is sent. nkey and size also stand in bot-kopya/nero/kasa.js. */
+ const SZ=/(\d+(?:[.,]\d+)?)\s*(кг|г|л|мл|шт|бут|уп|бан|кор)(?![а-я])/g,nkey=n=>[...new Set(String(n).toLowerCase().replace(/ё/g,'е').replace(/\([^()]*\)/g,g=>g.replace(SZ,' ').replace(/(\d+\s*)?(упак|пачка)/g,' ')).match(/\d+(?:[.,]\d+)?%?|[a-zа-я]+/g)||[])].filter(w=>!/^(мл|для|на|по)$/.test(w)).map(w=>/^\d/.test(w)?w.replace('.',','):w.replace(/(?:(?:ов|ев|ьн|н)?(?:ый|ий|ая|ое|ые|ой)|ов|[аеиоуыья])$/,'')).sort().join(' ');
+ const size=n=>{const g=(String(n).toLowerCase().match(/\(([^()]*)\)/g)||[]).join(' '),p=g.search(/упак|пачк/),L=[...(p<0?g:g.slice(p)).matchAll(SZ)],m=p<0?L.at(-1):L[0];return m?{v:+m[1].replace(',','.'),u:m[2],p:p>=0}:null};
+ const inOne=(n,u)=>{const s=size(n),U=String(u||'').toLowerCase().replace(/\.$/,''),T={кг:['г',1000],г:['кг',.001],л:['мл',1000],мл:['л',.001]};if(s&&s.u===U)return s.v;if(s&&T[s.u]&&T[s.u][0]===U)return s.v*T[s.u][1];if(/^(уп|упак|пач|бут|бан|кор)/.test(U))return 1;return U==='шт'&&(!s||!s.p)?1:0};
+ const same=(n,items)=>{const ex=items.filter(i=>n===i.n||n.startsWith(i.n+' ('));if(ex.length)return ex[0];const k=nkey(n),L=items.filter(i=>nkey(i.n)===k);return L.length===1?L[0]:null};
+ const goods=(lines,items)=>{const o={};(lines||[]).forEach(l=>{const n=String(l.n||''),q=+l.q||0,i=same(n,items),x=i&&inOne(n,i.u),k=x?i.id:'n:'+n;if(!n||!(q>0))return;const r=o[k]=o[k]||{id:k,n:x?i.n:n,u:x?i.u:/упак|пачк/i.test(n)?'упак':'шт',q:0};r.q=Math.round((r.q+q*(x||1))*1000)/1000});return Object.values(o)};
  /* An entry from a phone → what the kasa books, or why not. u = the person here, W = {work, shift, hand, rules}. */
  function check(o,u,W){const on=W.work.some(w=>w.n===u.n&&!w.out),p=o.p||{},by=u.n,ts=Math.min(Date.now(),+o.ts||Date.now());
   if(o.k==='exp'){if(!on)return'Сначала начните смену на кассе';const c=NR.norm(W.rules).exps.find(x=>x.kasa&&x.n===p.cat);if(!c)return'Такой статьи на кассе нет';if(!(+p.amount>0))return'Нет суммы';if(c.note&&!String(p.note||'').trim())return'Для этой статьи нужна заметка';return{kind:'expense',p:{ts,by,shift:((W.hand||[]).find(h=>h.go.includes(by))||W.shift||{}).id??null,cat:c.n,note:p.note||'',amount:R(+p.amount),from:'wallet'}}}
-  if(o.k==='sup')return on?{kind:'supply',p:{id:'np-'+o.id,ts,by,note:p.note||'',lines:(p.lines||[]).map(l=>({id:l.id,q:+l.q}))}}:'Сначала начните смену на кассе';
+  /* Goods for the shop: who may order, the bot has already checked (on shift, or the owner). */
+  if(o.k==='sup')return{kind:'supply',p:{id:'np-'+o.id,ts,by,note:p.note||'',lines:goods(p.lines,NS.load().items)}};
   if(o.k==='dlv')return on?{kind:'dlv_st',p:{id:p.id,st:p.st,by,t:ts}}:'Сначала начните смену на кассе';
   if(o.k==='acc')return BOSS.includes(u.role)&&acc(NR.norm(W.rules),u.role)?{kind:'shift_ack',p:{id:p.id,acc:true,by,ts}}:'Смену принимает управляющий';
   if(o.k==='hand')return{kind:'hand_rep',p:{id:p.id,cut:p.cut,by,ts,left:p.left||{},lt:Object.fromEntries(Object.entries(p.lt||{}).map(([k,v])=>[k,v*1000])),cash:String(p.cash),pay:String(p.pay||''),exp:p.exp||[]}};
   return'Касса не знает такую запись: обновите Nero Касса'}
- return{cards,check}
+ return{cards,check,goods}
 })();

@@ -2849,6 +2849,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Заказ из Nero сразу на складе','Заказ товаров с телефона теперь в одном месте, в разделе «Заказ» в Nero. Касса сама передаёт его на склад центра, в нужных единицах.','']]],
+['Версия 0.4.74',[
  ['Свои готовые комментарии','Напишите комментарий и нажмите «+ В готовые»: он станет кнопкой рядом с «Без сахара». Ненужные убираются через «Убрать лишние».','Строка заказа → комментарий']]],
 ['Версия 0.4.73',[
  ['Касса всегда светлая','Остался один вид: белый. Чёрная, тёмная и синяя темы убраны.','']]],
@@ -3626,7 +3628,7 @@ NLNK.who(()=>staff().filter(u=>u.bot&&u.pin).map(u=>({n:u.n,pin:u.pin,bot:u.bot}
 NLNK.geo({get:()=>S.geo&&S.geo.lat!=null?S.geo:null,set:g=>{const p=NPLC.norm(g);if(p){S.geo={...p,at:+g.at||0,by:''};save()}}});
 /* «Касса» in Nero on the phone (phone.js). An entry is booked once (S.phOps), and with the name of the person whom the bot knows, never one the phone says. */
 NLNK.phone({cards:()=>MAIN&&arcReady&&!arcBad&&!arcGap&&!halt?NPHN.cards(walletSum(),S.staff,dlvOn()?dlvDoc().L:null):null,
- take:async o=>{const A=S.phOps=S.phOps||[],was=A.find(x=>x[0]===o.id);if(was)return was[1];if(!MAIN||halt)return null;const u=S.staff.find(u=>u.bot&&String(u.bot)===String(o.u));let r=u?NPHN.check(o,u,{work:S.work,shift:S.shift,hand:handSum(),rules:RULES}):'Касса вас не знает';
+ take:async o=>{const A=S.phOps=S.phOps||[],was=A.find(x=>x[0]===o.id);if(was)return was[1];if(!MAIN||halt)return null;const u=S.staff.find(u=>u.bot&&String(u.bot)===String(o.u));let r=u||o.k==='sup'&&o.p&&o.p.by?NPHN.check(o,u||{n:String(o.p.by)},{work:S.work,shift:S.shift,hand:handSum(),rules:RULES}):'Касса вас не знает';
   if(typeof r==='object'){const rows=[{kind:r.kind,payload:r.p}],busy=$('#shade').classList.contains('on');
    if(r.kind==='expense')takeExp(rows);else if(r.kind==='supply')r=takeSup(rows)?r:'Этих товаров нет в списке склада';else if(r.kind==='dlv_st')takeDlv(rows);else if(r.kind==='shift_ack')takeAck(rows);
    else if(busy&&R)return null;else r=takeHand(rows)?r:'Эта смена уже закрыта на кассе';if(typeof r==='object')r='ok'}
