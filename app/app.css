@@ -8,14 +8,13 @@ body{overscroll-behavior-y:none;-webkit-user-select:none;user-select:none;paddin
 input,textarea,.paper,[contenteditable]{-webkit-user-select:text;user-select:text}
 /* iPhone zooms into a field whose text is smaller than 16px. */
 input,select,textarea{font-size:max(16px,1em)}
-/* The start page of the web version does not exist here. */
-a.home[href="index.html"]{display:none!important}a.mark[href="index.html"]{pointer-events:none}
+/* «← Nero» leads to the choice between Nero and the owner page (app.js). */
+a.mark[href="index.html"]{pointer-events:none}
 /* A phone has no print window. */
 [data-print]{display:none!important}
 .ph{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.wrap{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 body>.ph nav,#app>nav{bottom:calc(10px + env(safe-area-inset-bottom))}
 /* Content that scrolls up does not show through behind the clock. */
 body::before{content:"";position:fixed;z-index:50;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg)}
-#na-sw{display:block;margin:22px auto 0;padding:0 18px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);font:500 14px Inter,system-ui,sans-serif}
 .na-bar{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:436px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--card2);color:var(--ink);border:1px solid var(--acc);font:500 14px/1.35 Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .na-bar span{flex:1}.na-bar button{flex:none;min-height:40px;padding:0 14px;border-radius:12px;border:0;background:var(--acc);color:var(--on);font:700 14px Inter,system-ui,sans-serif}.na-bar button.x{background:none;color:var(--mute);padding:0 6px}
