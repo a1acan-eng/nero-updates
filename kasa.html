@@ -104,7 +104,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .mvb .mvt{flex:1;min-width:0;font-weight:600;font-size:17px;line-height:1.25}
 /* Order lines in two rows: name, size, sum / comment, options, − n +. Twice as many fit as before. */
 /* Buttons that are pressed all day never start a scroll (see the touch code at «A fast finger slips»). */
-.pbar>button,.key,.kp button,.cpin-keys button,.paysh .opt,.sbar button,.psh.fit .opt{touch-action:none}
+.pbar>button,.key,.kp button,.cpin-keys button,.paysh .opt,.ckh button,.sbar button,.psh.fit .opt{touch-action:none}
 @media(min-width:761px){.fxm .ln{grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"t t p" "n m q" "a a a";gap:3px 8px;padding:7px 0}.fxm .ln.open,.fxm .ln.last{padding:7px 16px}.fxm .ln .mrow{display:contents}.fxm .nb{grid-area:n;height:32px;min-height:32px}.fxm .ln .mods{grid-area:m;align-self:center;line-height:1.25}.fxm .ln .mods:empty{display:block}
  .fxm .lines{scrollbar-width:thin}.fxm .ln .lz{font-style:normal;font-weight:600;color:var(--mute);white-space:nowrap}.fxm .ln.lg .la{display:flex}.fxm .ln .la{flex-wrap:wrap;gap:0 4px}.fxm .ln .lk{min-height:38px;padding:0 5px}
  @container(max-width:340px){.fxm .ln .la{gap:0}.fxm .ln .lk{padding:0 4px;font-size:13px;letter-spacing:-.01em}.fxm .ln .mods{font-size:12.5px}.fxm .ln .mods div{gap:4px}}
@@ -217,6 +217,14 @@ button:active:enabled{outline:3px solid var(--selb);outline-offset:-3px;box-shad
 @media(max-width:520px){.opts.stg{flex-wrap:nowrap;overflow-x:auto;margin-right:-20px;padding:0 20px 4px 0}.stg .opt{flex:none}}
 @media(min-width:900px){.sheet.more{width:min(1240px,98%);max-height:calc(97vh*var(--z,1))}.more .mgr{grid-template-columns:repeat(5,minmax(0,1fr))}.more .mg{margin-bottom:9px}.more .mgt{margin-bottom:4px}.more .mgr .opt{gap:10px;padding-left:10px;padding-right:8px}.more .mgr .opt .mi{flex-basis:34px;width:34px;height:34px}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start;margin-top:8px}.hq{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:16px 0 2px}.hq input{flex:1 1 260px;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 14px}@media(max-width:620px){.two{gap:0 16px}.two .rows td{font-size:13px;padding:7px 0;letter-spacing:-.01em}.two .rows td+td{white-space:nowrap;padding-left:4px}}.opts.eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.opts.eq .opt{text-align:left;min-height:58px}
+/* «Чеки»: the orders themselves come first, money and dates are behind one button. */
+.hq .btn2{min-height:44px;height:auto;border:1px solid var(--line);font-weight:600}.hq .btn2.on{background:var(--sel);box-shadow:inset 0 0 0 2px var(--selb)}.hsp{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0 4px}
+.hday{font-size:14px;font-weight:700;color:var(--mute);margin:18px 0 6px}.hck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;width:100%;text-align:left;padding:11px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:15px;cursor:pointer;overflow-wrap:anywhere}.hck>b{white-space:nowrap}.hck .it{grid-column:1/-1;line-height:1.35}.hck .it i{font-style:normal;color:var(--mute)}.hck .it em,.ckl em{font-style:normal;font-weight:700;color:var(--pe)}
+/* One receipt over the whole window; the neighbours are a swipe or an arrow away. */
+.sheet.ckv{width:min(1260px,99%);height:calc(97vh*var(--z,1));max-height:none;display:flex;flex-direction:column;overflow:hidden;padding-top:14px;user-select:none;-webkit-user-select:none}.ckv,.ckb,.ckb *{touch-action:pan-y}@media(min-width:900px){.shade:has(.ckv){padding-top:calc(1.5vh*var(--z,1))}}
+.ckh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}.ckh>div{text-align:center}.ckh h3{font-size:30px;margin:0}.ckh .note{margin:2px 0 0}.ckh button{height:60px;border:1px solid var(--line);font-size:17px;font-weight:600;justify-self:start;white-space:nowrap;min-width:60px}.ckh #ckN{justify-self:end}.ckh button:disabled{opacity:.35}
+.ckl .note{text-align:right;font-size:15px;align-self:center}.ckl p.note{text-align:left}.ckb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,34%);gap:0 24px}.ckl,.ckt{overflow:auto;min-height:0;padding:6px 0 12px}.ckt{border-left:1px solid var(--line);padding-left:24px}.ckt .rows{font-size:17px}.ckt .big td{font-size:26px;font-weight:700;letter-spacing:-.02em;border:0}.ckl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:17px}.ckl b{font-size:22px;letter-spacing:-.01em}.ckl .full{grid-column:1/-1}.ckl em{display:block;margin-top:5px;padding:8px 12px;border-radius:10px;background:var(--sel);color:var(--ink);font-size:19px;overflow-wrap:anywhere}.ckv .sbar{flex:none;margin:0 -2px;padding:12px 0 14px}.ckv .ckm{overflow-wrap:anywhere}
+@media(max-width:760px){.sheet.ckv{height:calc(92vh*var(--z,1))}.ckb{display:block;overflow:auto}.ckl,.ckt{overflow:visible}.ckt{border:0;padding-left:0}.ckh{gap:6px}.ckh h3{font-size:21px}.ckh button{padding:0 12px}.ckh button span{display:none}.ckl b{font-size:19px}}
 /* «Состав и аллергены»: many dishes at once, as cards side by side. */
 .opts.fdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:7px}.fdg .opt{min-height:46px;padding:6px 11px;min-width:0;overflow-wrap:anywhere}.fdg .opt b{font-weight:600}.mg{margin:0 0 12px}.mgt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.55;margin:0 0 6px 2px}.mgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgr .opt{min-height:60px;display:flex;flex-direction:row;align-items:center;gap:12px;justify-content:flex-start;text-align:left;font-weight:600;min-width:0}.mgr .opt>span{display:flex;flex-direction:column;min-width:0}.mgr .opt .mi{flex:0 0 38px;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--acc2);color:var(--acc)}.mgr .opt .mi svg{width:22px;height:22px}.mgr .opt small{font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:520px){.mgr{grid-template-columns:repeat(2,minmax(0,1fr))}.mgr .opt{gap:8px;padding:8px;overflow-wrap:anywhere}.mgr .opt .mi{flex-basis:30px;width:30px;height:30px}
@@ -371,14 +379,14 @@ html.exe .top .logo{pointer-events:none}
 @media(max-height:860px){.prod{min-height:108px}}
 @media(min-width:1700px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 @media print{@page{margin:0}html,body{background:#fff!important}body>*:not(#prt){display:none!important}
- #prt{display:block;color:#000;background:#fff;font:700 14px/1.3 Consolas,'Courier New',monospace;padding:2mm 2mm;word-break:break-word}
- /* Thermal printers dither grey: print everything pure black and bold so the slip is sharp. */
+ #prt{display:block;color:#000;background:#fff;font:400 14px/1.3 Consolas,'Courier New',monospace;padding:2mm 2mm;word-break:break-word}
+ /* Thermal printers dither grey: everything is pure black. The text is of normal weight (the user, 2027-01-02: all bold is too heavy), only headings and labels are bold. */
  #prt,#prt *{color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-shadow:none!important}
  #prt.w80{width:72mm}#prt.w58{width:48mm;font-size:12px}#prt b{font-weight:700}#prt .c{text-align:center}#prt hr{border:0;border-top:2px dashed #000;margin:4px 0}
  #prt .r{display:flex;justify-content:space-between;gap:6px}#prt .r>span:last-child{white-space:nowrap;text-align:right;flex:none}#prt .big{font-size:17px;font-weight:700}#prt .h{text-align:center;font-weight:700;margin:2px 0}#prt .tt{text-align:center;font-weight:700;font-size:16px;margin:4px 0}
  #prt .st{white-space:nowrap;overflow:hidden}#prt .r3{display:grid;grid-template-columns:minmax(0,1fr) auto 9ch;gap:6px}#prt .r3>span:nth-child(n+2){text-align:right;white-space:nowrap}
  #prt .lbl{font:700 14px/1.3 'Segoe UI',Arial,sans-serif}#prt .lbl .ln1{font-size:18px;margin-bottom:3px}#prt .lbl .ex{font-size:16px;border:2px solid #000;padding:2px 4px;margin:3px 0}
- #prt .fz{font:700 14.5px/1.4 'Segoe UI',Arial,sans-serif}#prt hr.sol{border-top:1px solid #000}#prt .it{padding:2px 0 2px 4px}#prt .fx{border:1px dashed #000;padding:4px;margin:4px 0}
+ #prt .fz{font:400 14.5px/1.4 'Segoe UI',Arial,sans-serif}#prt hr.sol{border-top:1px solid #000}#prt .it{padding:2px 0 2px 4px}#prt .fx{border:1px dashed #000;padding:4px;margin:4px 0}
  #prt .tq{text-align:right;white-space:nowrap}#prt .mi{padding-left:2ch}#prt .ln{border-bottom:1px solid #000;margin-top:14px}
  #prt .pb{break-after:page;page-break-after:always;height:10mm}}
 #warnBar{display:none;position:fixed;left:0;right:0;top:0;z-index:950;background:#d92d20;color:#fff;font:600 15px/1.35 Inter,system-ui,sans-serif;padding:10px 16px;text-align:center}#warnBar.on{display:block}
@@ -528,7 +536,7 @@ function rcRows(l){const p=P.find(x=>x.id===l.pid),q=l.q;
   p.g.forEach(gid=>{const g=GR[gid];if(!g)return;(l.sel[gid]||[]).forEach(oid=>{const o=g.opts.find(x=>x.id===oid);if(!o)return;
    const first=g.n.split(' ')[0].toLowerCase(),nm=o.n.toLowerCase().includes(first)||/^\d/.test(g.n)?o.n:g.n+' '+o.n.toLowerCase();
    rows.push({n:nm,q,u:o.p||0,mx:o.mxik||'',mod:1})})});
-  if(l.note)rows.push({n:`“${l.note}”`,q,u:0,mod:1});
+  if(l.note)rows.push({n:`“${l.note}”`,q,u:0,mod:1,cm:1});
   if(rows.reduce((a,r)=>a+r.u,0)===l.p)return rows}
  return [{n:l.n,q,u:l.p,mx:p?.mxik||''},...(l.desc?[{n:l.desc,q,u:0,mod:1}]:[])]}
 const dtf=(ts,sec)=>{const d=new Date(ts),z=x=>String(x).padStart(2,'0');return{d:`${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()}`,t:`${z(d.getHours())}:${z(d.getMinutes())}${sec?':'+z(d.getSeconds()):''}`}};
@@ -572,7 +580,7 @@ function sumWords(n){n=Math.round(Math.abs(n));if(!n)return 'Ноль сум';
  const w=out.join(' ').replace(/\s+/g,' ').trim();return w[0].toUpperCase()+w.slice(1)+' сум'}
 /* «Товарный чек» like iiko: each row «q шт x price sum», modifiers indented, count of rows, sum in words, «Отпустил» with a signature line. */
 function tovSlip(s,copy){const P=S.prn,D=dtf(s.ts),st='<div class="st">'+'*'.repeat(60)+'</div>',dl='<div class="st">'+'-'.repeat(80)+'</div>',head=P.head||'Caffelito';
- const rows=(s.lines||[]).flatMap(l=>{const p=P_(l.pid),u=p&&Object.keys(p.pr).some(k=>k!=='x')?'порц':'шт';return rcRows(l).map(r=>({...r,un:r.mod?'порц':u}))}),
+ const rows=(s.lines||[]).flatMap(l=>{const p=P_(l.pid),u=p&&Object.keys(p.pr).some(k=>k!=='x')?'порц':'шт';return rcRows(l).filter(r=>!r.cm).map(r=>({...r,un:r.mod?'порц':u}))}),
   sh=(S.shifts||[]).find(x=>x.id===s.shift)||(S.shift&&S.shift.id===s.shift?S.shift:null);
  return `${st}<div>${esc(head)}</div>${P.org?`<div>----- ${esc(P.org)}</div>`:''}<div>ИНН${P.inn?' '+esc(P.inn):''}</div>${st}
  <div class="tt">ТОВАРНЫЙ ЧЕК${copy?' (КОПИЯ)':''}</div>
@@ -1575,6 +1583,8 @@ function pinView(){
   v=k==='⌫'?v.slice(0,-1):(v+k).slice(0,4);dots('dots',v.length);
   if(v.length===4){const u=staff().find(s=>s.pin===v);if(u){v='';dots('dots',0);enter(u)}else{toast('Неверный PIN');v='';dots('dots',0)}}};
 }
+/* The comment is the last part of the description: receipts, refunds and the Office read the description, and two drinks with different wishes stay two lines. */
+const noteDesc=(l,n)=>{const w=x=>x?`“${x}”`:'',o=w(l.note),d=l.desc||'';return[o&&d.endsWith(o)?d.slice(0,-o.length).replace(/ · $/,''):d,w(n)].filter(Boolean).join(' · ')};
 /* Comment on a line (user 2026-12-20): the note button left of the name opens a short box; the note goes to the bar slip and receipt. */
 function noteSheet(i){const o=cur(),l=o&&o.lines[i];if(!l)return;reset();
  $('#sheet').innerHTML=`<h3>Комментарий</h3><p class="note">${esc(l.name)}</p><textarea id="ntx" class="auto" rows="2" placeholder="Напр. меньше пены, без сахара, горячее">${esc(l.note||'')}</textarea>
@@ -1584,7 +1594,7 @@ function noteSheet(i){const o=cur(),l=o&&o.lines[i];if(!l)return;reset();
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.t){t.value=t.value.trim()?t.value.trim()+', '+b.dataset.t.toLowerCase():b.dataset.t;grow(t);t.focus();return}
   if(b.id==='cx')return close();
-  l.note=b.id==='nclr'?'':t.value.trim().slice(0,200);save();close();render()}}
+  {const n=b.id==='nclr'?'':t.value.trim().slice(0,200);l.desc=noteDesc(l,n);l.note=n}save();close();render()}}
 const modRows=(l,fx)=>{const p=P.find(x=>x.id===l.pid);if(!p)return esc(l.desc||'');
  /* Size and free options on one short line; paid add-ons each on their own row with the price, so a long order stays compact. */
  const r=[],free=!fx&&l.size!=='x'&&SZ[l.size]?[SZ[l.size].l]:[];
@@ -1875,11 +1885,11 @@ const cashSay=(r,e,tap)=>{const b=v=>`<div class="opts" style="margin-top:10px;c
  if(!NCASH.real(r,e))return `<div class="warn" role="alert"><b>${e-r<NCASH.NOTES[0]?'Такой суммы купюрами не собрать.':'Проверьте сумму.'}</b> Набрано ${so(e)}, а к оплате ${so(r)}. Может быть, гость дал:${b(NCASH.guess(r,e))}</div>`;
  return z?`<div class="note tip">Гость дал именно <b>${so(e)}</b>? Если нет, нажмите:${b(z)}</div>`:''};
 const bonItems=(o,goods)=>{const seller=sellerOf(o),sh=disShare(o),f=gShare(o);return o.lines.map((l,i)=>({l,i})).filter(({l,i})=>lineBonus(l,seller,goods)*f(i)>0).map(({l,i})=>({n:COF.includes(P.find(x=>x.id===l.pid)?.c)&&!S.bonus[l.pid]?.on&&!NPAY.salesPct(S.pay,roleOf(seller),P.find(x=>x.id===l.pid)?.c)?l.name+' · сироп':l.name,q:l.qty,b:Math.round(lineBonus(l,seller,goods)*f(i)*sh)}))};
-function finishPay(o,parts,change){
+function finishPay(o,parts,change){o.lines.forEach(l=>{if(l.note)l.desc=noteDesc(l,l.note)});   // orders opened before the comment was part of the description
  const t=total(o),d=discAmt(o),used=useStock(o.lines),b=orderBonus(o),R=gCalc(o),seller=sellerOf(o),ms=[...new Set(parts.map(p=>p.m))];
  const sale={ts:Date.now(),no:o.no,at:tm(Date.now()),total:t,sub:sub(o),disc:discOf(o),m:ms.length>1?'Смешанная':ms[0],parts:parts.map(p=>({...p})),change,type:o.type,name:o.name,...(o.tn?{tb:o.tn}:{}),svc:svcAmt(o),cc:S.concept,
   items:o.lines.map(lineIt),by:seller,cashier:S.user,shift:S.shift?.id,
-  lines:o.lines.map((l,i)=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,q:l.qty,p:l.price,...(l.sv?{sv:1}:{}),...(R&&R.g[i]?{g:R.g[i]}:{}),...(R&&R.e[i]?{e:R.e[i]}:{}),...(l.oc?{oc:1}:{}),...(l.per?{per:l.per,p0:l.p0}:{})})),bonus:b,team:teamSplit(teamBonus(o),seller),cups:teamCups(o),bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
+  lines:o.lines.map((l,i)=>({pid:l.pid,n:l.name,size:l.size,sel:l.sel,desc:l.desc,...(l.note?{note:l.note}:{}),q:l.qty,p:l.price,...(l.sv?{sv:1}:{}),...(R&&R.g[i]?{g:R.g[i]}:{}),...(R&&R.e[i]?{e:R.e[i]}:{}),...(l.oc?{oc:1}:{}),...(l.per?{per:l.per,p0:l.p0}:{})})),bonus:b,team:teamSplit(teamBonus(o),seller),cups:teamCups(o),bday:NR.bdayKey(Date.now(),RULES.cut),risk:[...(o.cut?['cut']:[]),...(o.disc&&!o.disc.auto&&o.disc.id!=='hh'?['disc']:[]),...(NR.hanging(RULES,S.shift)?['late']:[])],fee:Math.round(NR.fee(RULES,{parts})),
   bItems:bonItems(o)};
  if(R)gPaid(sale,o,R);applyMot(sale,o);barAdd(o,o.lines.filter(l=>!l.sent));S.sales.push(sale);S.orders=S.orders.filter(x=>x!==o);S.cur=S.orders.find(x=>x.lines.length)?.id||null;paidMore(sale,o);save();if(!o.bqk)drwAuto(parts.filter(p=>!p.pre));custPaid(sale);receipt(sale,used)}
 function receipt(s,used){reset();const own=printOwn();
@@ -2256,39 +2266,57 @@ function stopSheet(){let tab=stopSheet.tab||'p';
   const id=b.dataset.s;if(!id)return;const p=P.find(x=>x.id===id);if(offP(p)&&!S.stop[id])return toast('Этот стоп поставил офис. Снять: Офис → «Стоп-листы»');if(S.stop[id]){delete S.stop[id];log('stop_off',{item:p.n})}else{S.stop[id]=Date.now();log('stop_on',{item:p.n})}save();draw();render()}}
 
 /* ---- Receipts (Poster-style history) with refund from the receipt ---- */
-let H={r:'today'};
-function histSheet(ok){if(!ok&&!can(me(),'hist'))return need('hist',null,'Архив чеков',()=>histSheet(true));
+let H={r:''};
+/* What a line of a receipt was made of: size and add-ons one by one, the comment apart. Read from the description, so a dish changed since then still shows what was sold. */
+const lineParts=l=>{const d=String(l.desc||''),i=d.startsWith('“')?0:d.indexOf(' · “'),n=l.note||(i>=0&&d.endsWith('”')?d.slice(i?i+4:1,-1):'');
+ return{m:(i>=0&&d.endsWith('”')?d.slice(0,i):d).split(' · ').filter(Boolean),n}};
+/* Prices of the add-ons: only when they still add up to the price it was sold at. */
+const partPr=l=>{const p=P.find(x=>x.id===l.pid),o={};if(!p||!l.sel||p.pr[l.size]==null)return{};let t=p.pr[l.size];p.g.forEach(g=>(l.sel[g]||[]).forEach(id=>{const x=GR[g]&&GR[g].opts.find(y=>y.id===id);if(x&&x.p){o[x.n]=x.p;t+=x.p}}));return t===l.p?o:{}};
+const dayName=t=>{const t0=bdayStart(Date.now());return t===t0?'Сегодня':t===bdayStart(t0-1)?'Вчера':new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'})};
+function histSheet(ok,back){if(!ok&&!can(me(),'hist'))return need('hist',null,'Архив чеков',()=>histSheet(true));
  /* Days run from the business-day cutoff (05:00 by default): a sale at 02:00 is in yesterday's list. */
  const day=d=>bdayStart(d),D=86400000,t0=day(Date.now());
  const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  const ranges={today:['Сегодня',t0,t0+D],yest:['Вчера',t0-D,t0],w:['7 дней',t0-6*D,t0+D],m:['30 дней',t0-29*D,t0+D]};
- let ss=[];if(!H.k){H.q='';H.n=150}H.k=0;
- /* Digits look for the number of a receipt or its sum, letters for a product, a person, a way of payment. */
+ /* Opened anew: all past orders, the newest on top. Coming back from a receipt everything stands as it was left. */
+ let ss=[];if(!back)H={r:'',q:'',n:150,risk:false,open:false,a:H.a,b:H.b,top:0};
+ /* Digits look for the number of a receipt or its sum, letters for a product, an add-on, a comment, a person, a way of payment. */
+ const row=s=>`<button class="hck" data-s="${S.sales.indexOf(s)}"><span>${s.refund?'<span class="tagx r">Возврат</span>':''}<b>№${s.no}</b>${s.tb?' · '+esc(s.tb):''}${s.name?' · '+esc(s.name):''} · ${tm(s.ts)} · ${esc(s.by)} · ${esc(s.m)}${s.ref?` <span class="tagx r">возврат ${so(s.ref)}</span>`:''}${NR.risks(s).filter(k=>k!=='refund').map(k=>` <span class="tagx r" title="Чек с риском">⚠ ${esc(NR.RISK[k])}</span>`).join('')}</span><b class="${s.total<0?'neg':''}">${so(s.total)}</b>
+  ${s.lines&&s.lines.length?s.lines.map(l=>{const x=lineParts(l);return `<span class="it">${l.q}× ${esc(l.n)}${x.m.length?` <i>${esc(x.m.join(' · '))}</i>`:''}${x.n?` <em>“${esc(x.n)}”</em>`:''}</span>`}).join(''):`<span class="it">${s.items.map(esc).join(', ')}</span>`}</button>`;
  const list=()=>{const q=H.q.trim().toLowerCase(),d=q.replace(/[\s.,]/g,''),no=/^[#№]\d+$/.test(d)?d.slice(1):'',num=/^\d+$/.test(d)?d:'';
-  const L=(q?ss.filter(s=>no?String(s.no)===no:num?String(s.no).startsWith(num)||String(Math.abs(s.total)).startsWith(num):[...s.items,s.by,s.m,s.name||'',s.tb||'',s.type||''].join(' ').toLowerCase().includes(q)):ss).slice().reverse();
-  $('#hl').innerHTML=`<table class="rows">${L.slice(0,H.n).map(s=>`<tr class="rowb" data-s="${S.sales.indexOf(s)}"><td style="text-align:left">${s.refund?'<span class="tagx r">Возврат</span>':''}<b>#${s.no}</b>${s.tb?' · '+esc(s.tb):''} · ${new Date(s.ts).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})} ${tm(s.ts)} · ${esc(s.by)} · ${esc(s.m)}${s.ref?` <span class="tagx r">возврат ${so(s.ref)}</span>`:''}${NR.risks(s).filter(k=>k!=='refund').map(k=>` <span class="tagx r" title="Чек с риском">⚠ ${esc(NR.RISK[k])}</span>`).join('')}<div class="note">${s.items.map(esc).join(', ')}</div></td><td class="${s.total<0?'neg':''}">${so(s.total)}</td></tr>`).join('')||`<tr><td class="note">${q?'Такого чека за эти даты нет':'За эти даты продаж нет'}</td></tr>`}</table>${L.length>H.n?`<button class="btn2" id="hm" style="width:100%;margin-top:10px">Показать ещё · осталось ${L.length-H.n}</button>`:''}`};
- const draw=()=>{
-  let a,b;if(H.r==='c'){a=day(H.a||t0);b=day(H.b||t0)+D}else[,a,b]=ranges[H.r];
-  const all=S.sales.filter(s=>s.ts>=a&&s.ts<b);ss=H.risk?all.filter(s=>NR.risks(s).length):all;const by=byM(all),sales=all.filter(s=>!s.refund),rf=all.filter(s=>s.refund),nRisk=all.filter(s=>NR.risks(s).length).length;
-  const sum=all.reduce((x,s)=>x+s.total,0);
-  $('#sheet').innerHTML=`<h3>Чеки</h3><p class="note">День считается с ${String(RULES.cut).padStart(2,'0')}:00 до ${String(RULES.cut).padStart(2,'0')}:00.</p>
-  <div class="opts">${Object.entries(ranges).map(([k,v])=>`<button class="opt ${H.r===k?'on':''}" data-r="${k}">${v[0]}</button>`).join('')}<button class="opt ${H.r==='c'?'on':''}" data-r="c">Выбрать даты</button><button class="opt ${H.risk?'on':''}" id="hrisk">Чеки с риском${nRisk?' · '+nRisk:''}</button></div>
-  ${H.r==='c'?`<div class="rf" style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="date" class="w" id="ha" value="${iso(a)}" aria-label="Начало"> – <input type="date" class="w" id="hb" value="${iso(b-D)}" aria-label="Конец"></div>`:''}
+  const L=H.L=(q?ss.filter(s=>no?String(s.no)===no:num?String(s.no).startsWith(num)||String(Math.abs(s.total)).startsWith(num):[...s.items,...(s.lines||[]).map(l=>l.note||''),s.by,s.m,s.name||'',s.tb||'',s.type||''].join(' ').toLowerCase().includes(q)):ss).slice().reverse();let p=0;
+  $('#hl').innerHTML=(L.slice(0,H.n).map(s=>{const k=day(s.ts),h=k!==p?`<div class="hday">${dayName(k)}</div>`:'';p=k;return h+row(s)}).join('')||`<p class="note">${q?'Такого чека нет':H.r||H.risk?'За эти даты чеков нет':'Чеков пока нет'}</p>`)+(L.length>H.n?`<button class="btn2" id="hm" style="width:100%;margin-top:2px">Показать ещё · осталось ${L.length-H.n}</button>`:'')};
+ /* Revenue and dates: closed until asked for. */
+ const money=all=>{const by=byM(all),sales=all.filter(s=>!s.refund),rf=all.filter(s=>s.refund),nRisk=all.filter(s=>NR.risks(s).length).length,sum=all.reduce((x,s)=>x+s.total,0);
+  return `<div class="hsp"><div class="opts">${Object.entries(ranges).map(([k,v])=>`<button class="opt ${H.r===k?'on':''}" data-r="${k}">${v[0]}</button>`).join('')}<button class="opt ${H.r==='c'?'on':''}" data-r="c">Выбрать даты</button><button class="opt ${H.risk?'on':''}" id="hrisk">Чеки с риском${nRisk?' · '+nRisk:''}</button></div>
+  ${H.r==='c'?`<div class="rf" style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="date" class="w" id="ha" value="${iso(H.a||t0)}" aria-label="Начало"> – <input type="date" class="w" id="hb" value="${iso(H.b||t0)}" aria-label="Конец"></div>`:''}
   <div class="two"><table class="rows"><tr><td><b>Выручка</b></td><td><b>${so(sum)}</b></td></tr><tr><td>Чеков</td><td>${sales.length}</td></tr><tr><td>Средний чек</td><td>${so(sales.length?sales.reduce((x,s)=>x+s.total,0)/sales.length:0)}</td></tr>${rf.length?`<tr><td>Возвратов</td><td class="neg">${rf.length} · ${so(rf.reduce((x,s)=>x+s.total,0))}</td></tr>`:''}</table>
   <table class="rows">${Object.keys(by).filter(p=>by[p]).map(p=>`<tr><td>${esc(p)}</td><td>${so(by[p])}</td></tr>`).join('')}${NR.fee(RULES,all)?`<tr><td>Комиссия платёжных систем</td><td class="neg">−${so(NR.fee(RULES,all))}</td></tr>`:''}</table></div>
-  <div class="hq"><input id="hq" value="${esc(H.q)}" placeholder="Найти чек: номер, сумма, товар" aria-label="Найти чек" autocomplete="off"><span class="note">Нажмите на чек: подробности и возврат</span></div><div id="hl"></div>
+  <p class="note" style="margin:8px 0 0">День считается с ${String(RULES.cut).padStart(2,'0')}:00 до ${String(RULES.cut).padStart(2,'0')}:00.</p></div>`};
+ const draw=()=>{
+  let a=-Infinity,b=Infinity;if(H.r==='c'){a=day(H.a||t0);b=day(H.b||t0)+D}else if(H.r)[,a,b]=ranges[H.r];
+  const all=S.sales.filter(s=>s.ts>=a&&s.ts<b);ss=H.risk?all.filter(s=>NR.risks(s).length):all;
+  const nm=[H.r==='c'?'Выбранные даты':H.r&&ranges[H.r][0],H.risk&&'с риском'].filter(Boolean).join(', ');
+  $('#sheet').innerHTML=`<h3>Чеки${nm?` <span class="note">${nm}</span>`:''}</h3>
+  <div class="hq" style="margin-top:8px"><input id="hq" value="${esc(H.q)}" placeholder="Найти чек: номер, сумма, товар" aria-label="Найти чек" autocomplete="off"><button class="btn2 ${H.open?'on':''}" id="hp" aria-expanded="${H.open}">Выручка и даты ${H.open?'▴':'▾'}</button>${nm?'<button class="btn2" id="hrAll">Все чеки</button>':''}</div>${H.open?money(all):''}<div id="hl"></div>
   <div class="sbar"><button class="btn" id="cx">Готово</button></div>`;list()};
- reset();draw();open();
- $('#sheet').onclick=e=>{const r=e.target.closest('[data-s]');if(r)return checkView(S.sales[+r.dataset.s]);const b=e.target.closest('button');if(!b)return;if(b.dataset.r){H.r=b.dataset.r;H.n=150;draw()}else if(b.id==='hrisk'){H.risk=!H.risk;H.n=150;draw()}else if(b.id==='hm'){H.n+=300;list()}else if(b.id==='cx')close()};
- $('#sheet').oninput=e=>{if(e.target.id==='hq'){H.q=e.target.value;H.n=150;return list()}if(e.target.id==='ha'||e.target.id==='hb'){H.a=new Date($('#ha').value+'T00:00').getTime();H.b=new Date($('#hb').value+'T00:00').getTime();draw()}};
+ reset();$('#sheet').classList.add('wide');draw();open();$('#sheet').scrollTop=H.top;
+ $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s){H.top=$('#sheet').scrollTop;return checkView(S.sales[+b.dataset.s])}
+  if(b.dataset.r){H.r=b.dataset.r;H.n=150;draw()}else if(b.id==='hp'){H.open=!H.open;if(H.open&&!H.r)H.r='today';H.n=150;draw()}else if(b.id==='hrAll'){H.r='';H.risk=H.open=false;H.n=150;draw()}
+  else if(b.id==='hrisk'){H.risk=!H.risk;H.n=150;draw()}else if(b.id==='hm'){H.n+=300;list()}else if(b.id==='cx')close()};
+ $('#sheet').oninput=e=>{if(e.target.id==='hq'){H.q=e.target.value;H.n=150;return list()}if(e.target.id==='ha'||e.target.id==='hb'){const a=new Date($('#ha').value+'T12:00').getTime(),b=new Date($('#hb').value+'T12:00').getTime();if(a&&b){H.a=a;H.b=b;draw()}}};
 }
-function checkView(s){reset();const left=s.total-(s.ref||0);
- $('#sheet').innerHTML=`<h3>${s.refund?'Возврат по чеку №'+s.refundOf:'Чек №'+s.no}</h3><p class="note">${new Date(s.ts).toLocaleString('ru-RU')} · ${esc(s.by)}${s.type?' · '+esc(s.type):''}${s.tb?' · '+esc(s.tb):''}${s.name?' · '+esc(s.name):''}${s.refund?' · '+esc(s.reason)+(s.ok?' · подтвердил '+esc(s.ok):''):''}</p>
- <table class="rows">${(s.lines||[]).map((l,i)=>`<tr><td style="text-align:left">${l.q}× ${esc(l.n)}${l.desc?`<div class="note">${esc(l.desc)}</div>`:''}${s.refQ?.[i]?` <span class="tagx r">возвращено ${s.refQ[i]}</span>`:''}</td><td>${so(l.p*l.q)}</td></tr>`).join('')}
- ${s.disc?`<tr><td>${esc(discLabel(s.disc))}</td><td>−${so(s.disc.a)}</td></tr>`:''}${s.svc?`<tr><td>Сервисный сбор</td><td>+${so(s.svc)}</td></tr>`:''}${(s.parts||[{m:s.m,a:s.total}]).map(p=>`<tr><td>${esc(p.m)}</td><td>${so(p.a)}</td></tr>`).join('')}<tr><td><b>Итого</b></td><td><b>${so(s.total)}</b></td></tr></table>
- ${s.ref?`<p class="note">Уже возвращено: ${so(s.ref)}. Осталось: ${so(left)}.</p>`:''}
+/* One receipt, large. Left = the order before it, right = the one after it, like the arrows of the open orders; the finger pulls the neighbour in. Only what the list shows is leafed through. */
+function checkView(s){reset();$('#sheet').classList.add('ckv');const left=s.total-(s.ref||0),L=H.L||[],i=L.indexOf(s),older=i>=0?L[i+1]:null,newer=i>0?L[i-1]:null,go=x=>{if(x)checkView(x)};
+ const info=[['Кассир',s.by],['Тип',s.type],['Стол',s.tb],['Гость',s.name],['Причина',s.refund?[s.reason,s.comment].filter(Boolean).join(': '):''],['Подтвердил',s.refund?s.ok:'']].filter(x=>x[1]);
+ $('#sheet').innerHTML=`<div class="ckh"><button class="btn2" id="ckP" aria-label="Предыдущий чек" ${older?'':'disabled'}>‹${older?` <span>№${older.no}</span>`:''}</button><div><h3>${s.refund?'Возврат по чеку №'+s.refundOf:'Чек №'+s.no}</h3><p class="note">${dayName(bdayStart(s.ts))} · ${new Date(s.ts).toLocaleDateString('ru-RU')} ${tm(s.ts)}</p></div><button class="btn2" id="ckN" aria-label="Следующий чек" ${newer?'':'disabled'}>${newer?`<span>№${newer.no}</span> `:''}›</button></div>
+ <div class="ckb"><div class="ckl">${(s.lines||[]).map((l,i)=>{const x=lineParts(l),pr=partPr(l);return `<div><b>${l.q}× ${esc(l.n)}</b><b>${so(l.p*l.q)}</b>${x.m.map(m=>`<span>${esc(m)}</span><span class="note">${pr[m]?'+'+so(pr[m]*l.q):''}</span>`).join('')}${x.n?`<em class="full">“${esc(x.n)}”</em>`:''}${s.refQ?.[i]?`<span class="full"><span class="tagx r">возвращено ${s.refQ[i]}</span></span>`:''}</div>`}).join('')||`<p class="note">${(s.items||[]).map(esc).join(', ')}</p>`}</div>
+ <div class="ckt"><table class="rows">${s.disc?`<tr><td>${esc(discLabel(s.disc))}</td><td>−${so(s.disc.a)}</td></tr>`:''}${s.svc?`<tr><td>Сервисный сбор</td><td>+${so(s.svc)}</td></tr>`:''}<tr class="big"><td>Итого</td><td>${so(s.total)}</td></tr>${(s.parts||[{m:s.m,a:s.total}]).map(p=>`<tr><td>${esc(p.m)}</td><td>${so(p.a)}</td></tr>`).join('')}${s.change?`<tr><td>Сдача</td><td>${so(s.change)}</td></tr>`:''}</table>
+ ${s.ref?`<p class="note">Уже возвращено: ${so(s.ref)}. Осталось: ${so(left)}.</p>`:''}<p class="note ckm">${info.map(([k,v])=>`${k}: <b>${esc(v)}</b>`).join('<br>')}</p></div></div>
  <div class="sbar"><button class="btn2" id="bk">Назад</button><button class="btn2" id="pr">Печать копии</button>${!s.refund?'<button class="btn2" id="tc">Товарный чек</button>':''}${!s.refund&&left>0?'<button class="btn" id="rf">Возврат</button>':''}</div>`;open();
- $('#sheet').onclick=e=>{const id=e.target.id;if(id==='bk'){H.k=1;histSheet()}if(id==='tc')printTov(s);if(id==='pr'){if(can(me(),'reprint'))printSale(s,true);else need('reprint',null,`Повторная печать чека №${s.no}`,()=>printSale(s,true))}if(id==='rf'){if(!S.shift)return toast('Сначала откройте смену');refundSheet(s)}}}
+ let p0=null;$('#sheet').onpointerdown=e=>{p0=e.target.closest('button')?null:{x:e.clientX,y:e.clientY}};$('#sheet').onpointercancel=()=>{p0=null};
+ $('#sheet').onpointerup=e=>{if(!p0)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y;p0=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))go(dx>0?older:newer)};
+ $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='ckP')go(older);if(id==='ckN')go(newer);if(id==='bk')histSheet(true,true);if(id==='tc')printTov(s);if(id==='pr'){if(can(me(),'reprint'))printSale(s,true);else need('reprint',null,`Повторная печать чека №${s.no}`,()=>printSale(s,true))}if(id==='rf'){if(!S.shift)return toast('Сначала откройте смену');refundSheet(s)}}}
 /* Refund: choose items, reason, method. Goes into this shift's X and Z reports and takes the bonus back. */
 function refundSheet(s){
  const lines=s.lines||[],pr=l=>l.p-(l.g||0)/l.q,sv=svLines(lines),svK=s.svc&&s.total>s.svc?s.total/(s.total-s.svc):1,gdT=s.total-sv*svK,full=lines.reduce((a,l)=>a+(l.sv?0:pr(l)*l.q),0),ratio=full?gdT/full:1;s.refQ=s.refQ||{};
@@ -2815,6 +2843,9 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Чеки показывают весь заказ','Размер, добавки и комментарий к напитку видны в чеке. Чек открывается на весь экран, соседние листаются пальцем или стрелками.','Чеки'],
+ ['Чек печатается обычным шрифтом','Раньше весь чек был жирным. Комментарий к напитку теперь тоже на чеке заказа.',''],
+ ['Сначала заказы, выручка по кнопке','В «Чеках» сразу видны прошлые заказы по дням. Выручка за сегодня, 7 или 30 дней: кнопка «Выручка и даты».','Чеки'],
  ['Под «−» и «+» больше ничего нет','Кнопки строки стоят посередине. Молоко, сироп и добавки: дважды быстро нажмите на напиток в заказе.','']]],
 ['Версия 0.4.65',[
  ['Смена закрывается в двух местах сразу','Закрыли на кассе: закрыта и в Telegram. Закрыли в Telegram: часы на кассе тоже остановлены.','Ещё → Бот смен',1],
@@ -3422,13 +3453,14 @@ function ordersSheet(){reset();const s=$('#sheet');s.classList.add('wide');
  s.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cx')return close();
   if(b.dataset.oc){S.cur=+b.dataset.oc;save();close();render()}
   else if(b.dataset.on){close();if(!S.shift)return openShift();const o=cur();if(o&&!o.lines.length)return toast('Этот заказ ещё пуст');newOrder();render()}}}
-const reset=()=>{const s=$('#sheet');s.className='sheet';s.oninput=s.onchange=s.onclick=s.onpointerdown=null;s.scrollTop=0;onCancel=null};
+const reset=()=>{const s=$('#sheet');s.className='sheet';s.oninput=s.onchange=s.onclick=s.onpointerdown=s.onpointerup=s.onpointercancel=null;s.scrollTop=0;onCancel=null};
 const open=()=>{$('#shade').classList.add('on')};
 let onCancel=null;
 const close=()=>{$('#shade').classList.remove('on');onCancel=null};
 const cancel=()=>{const f=onCancel;close();f&&f();render()};
 $('#shade').addEventListener('click',e=>{if(e.target.id==='shade')cancel()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#shade').classList.contains('on'))cancel()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#shade').classList.contains('on'))cancel();
+ const k={ArrowLeft:'#ckP',ArrowRight:'#ckN'}[e.key];if(k&&$('#shade').classList.contains('on')&&$('#sheet').classList.contains('ckv'))$(k).click()});
 /* Two quick presses on a line of the order open its window (milk, syrups). The first one may have moved the lines, so the second never counts
    for what has come under the finger: TL keeps the line that was pressed. */
 let TL=null;
@@ -3477,7 +3509,7 @@ function moveCell(i){const a=S.place[cat].a;if(mv.i==null){if(a[i])mv.i=i;return
 /* The second press of a double tap falls on what has just opened or closed under the finger (a syrup, «Добавить», the next product): it is not meant and does not count.
    LP = the last press, twice() = "the window of a product opened or closed by it". */
 let LP={x:0,y:0},TW=null;const twice=()=>{TW={t:performance.now(),x:LP.x,y:LP.y}};
-{const A='.grid.fix button,.pbar button,.foot button,.ln .qb,.key,.cpin-keys button,.kp button,.paysh .opt,.psh .opt,.sbar button',D=new Map(),sig=b=>b.id+'|'+JSON.stringify(b.dataset);let mine=false,ours=false;
+{const A='.grid.fix button,.pbar button,.foot button,.ln .qb,.key,.cpin-keys button,.kp button,.paysh .opt,.psh .opt,.ckh button,.sbar button',D=new Map(),sig=b=>b.id+'|'+JSON.stringify(b.dataset);let mine=false,ours=false;
  const T=(n,f)=>document.addEventListener(n,f,true);
  T('pointerdown',e=>{LP={x:e.clientX,y:e.clientY,no:!!TW&&performance.now()-TW.t<400&&Math.hypot(e.clientX-TW.x,e.clientY-TW.y)<40};if(e.pointerType==='mouse'){ours=false;return}const b=e.target.closest&&e.target.closest(A);ours=!!b;if(b)D.set(e.pointerId,sig(b))});
  T('pointercancel',e=>D.delete(e.pointerId));
