@@ -204,7 +204,7 @@ button:active:enabled,button.dn:enabled{outline:3px solid var(--selb);outline-of
 .grp{margin:18px 0 0}.grp h4{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:500}
 .grp h4 em{font-style:normal;color:var(--acc)}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
-.ntq{margin-top:8px}.ntq .opt{max-width:100%;min-height:46px;overflow-wrap:anywhere}@media(min-width:900px){.wide .ntq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.wide .ntq .opt{padding:4px 10px;line-height:1.1}}.ntq .ntn{border-style:dashed!important;color:var(--mute);font-weight:600}.ntq .ntd b{color:#c62828;margin-left:4px}
+.ntq{margin-top:8px}.ntq .opt{max-width:100%;min-height:46px;overflow-wrap:anywhere}@media(min-width:900px){.wide .ntq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.wide .ntq .opt{padding:4px 10px;line-height:1.1}}.ntq .ntn{border-color:transparent!important;background:#5b616b;color:#fff;font-weight:700}.ntq .ntn.add{background:#1b7f45}.ntq .ntn.del{background:#c62828}.ntq .ntd b{color:#c62828;margin-left:4px}
 @media(max-width:520px){.opts.stg{flex-wrap:nowrap;overflow-x:auto;margin-right:-20px;padding:0 20px 4px 0}.stg .opt{flex:none}}
 @media(min-width:900px){.sheet.more{width:min(1240px,98%);max-height:calc(97vh*var(--z,1))}.more .mgr{grid-template-columns:repeat(5,minmax(0,1fr))}.more .mg{margin-bottom:9px}.more .mgt{margin-bottom:4px}.more .mgr .opt{gap:10px;padding-left:10px;padding-right:8px}.more .mgr .opt .mi{flex-basis:34px;width:34px;height:34px}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start;margin-top:8px}.hq{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:16px 0 2px}.hq input{flex:1 1 260px;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 14px}@media(max-width:620px){.two{gap:0 16px}.two .rows td{font-size:13px;padding:7px 0;letter-spacing:-.01em}.two .rows td+td{white-space:nowrap;padding-left:4px}}.opts.eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.opts.eq .opt{text-align:left;min-height:58px}
@@ -1588,7 +1588,7 @@ function noteSheet(i){const o=cur(),l=o&&o.lines[i];if(!l)return;let ed=false;re
  $('#sheet').innerHTML=`<h3>Комментарий</h3><p class="note">${esc(l.name)}</p><textarea id="ntx" class="auto" rows="2" placeholder="Напр. меньше пены, без сахара, горячее">${esc(l.note||'')}</textarea>
  <div class="opts ntq" id="ntq"></div>
  <div class="sbar">${l.note?'<button class="btn2" id="nclr">Удалить</button>':''}<button class="btn2" id="cx">Отмена</button><button class="btn" id="nok">Сохранить</button></div>`;
- const t=$('#ntx'),chips=()=>{$('#sheet').classList.toggle('wide',notes().length>8);$('#ntq').innerHTML=notes().map((n,i)=>ed?`<button class="opt ntd" data-nx="${i}" aria-label="Убрать «${esc(n)}»">${esc(n)} <b>×</b></button>`:`<button class="opt" data-t="${esc(n)}">${esc(n)}</button>`).join('')+(ed?'<button class="opt ntn" id="ned">Готово</button>':`<button class="opt ntn" id="nad">+ В готовые</button>${notes().length?'<button class="opt ntn" id="ned">Убрать лишние</button>':''}`)};
+ const t=$('#ntx'),chips=()=>{$('#sheet').classList.toggle('wide',notes().length>8);$('#ntq').innerHTML=notes().map((n,i)=>ed?`<button class="opt ntd" data-nx="${i}" aria-label="Убрать «${esc(n)}»">${esc(n)} <b>×</b></button>`:`<button class="opt" data-t="${esc(n)}">${esc(n)}</button>`).join('')+(ed?'<button class="opt ntn" id="ned">Готово</button>':`<button class="opt ntn add" id="nad">+ В готовые</button>${notes().length?'<button class="opt ntn del" id="ned">Убрать лишние</button>':''}`)};
  chips();grow(t);t.oninput=()=>grow(t);open();setTimeout(()=>{t.focus();t.setSelectionRange(t.value.length,t.value.length)},30);
  $('#sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
@@ -2849,6 +2849,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Кнопки готовых комментариев видны сразу','«+ В готовые» зелёная, «Убрать лишние» красная: их не спутать с самими комментариями.','Строка заказа → комментарий']]],
+['Версия 0.4.75',[
  ['Заказ из Nero сразу на складе','Заказ товаров с телефона теперь в одном месте, в разделе «Заказ» в Nero. Касса сама передаёт его на склад центра, в нужных единицах.','']]],
 ['Версия 0.4.74',[
  ['Свои готовые комментарии','Напишите комментарий и нажмите «+ В готовые»: он станет кнопкой рядом с «Без сахара». Ненужные убираются через «Убрать лишние».','Строка заказа → комментарий']]],
