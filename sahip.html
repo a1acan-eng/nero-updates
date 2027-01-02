@@ -106,6 +106,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="acct.js"></script>
 <script src="forecast.js"></script>
 <script src="med.js"></script>
+<script src="deliv.js"></script>
+<script src="place.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -211,7 +213,7 @@ const boP=t=>'backoffice.html#p='+encodeURIComponent(t),isShop=()=>!!(window.NC&
 function mgrView(){const L=[['Люди',[['team','Сотрудники и категории оплаты'],['plan','График смен'],['pay','Зарплата и авансы'],[boP('Медкнижки'),'Медкнижки']]],
   ['Меню',[['backoffice.html#v=dishes',isShop()?'Меню центра и свои блюда':'Блюда и цены'],['backoffice.html#v=stop','Стоп-лист'],['backoffice.html#v=plist','Прайс-лист и ценники']]],
   ['Склад',[[boP('Остатки'),'Остатки'],[boP('Что закупить'),'Что закупить'],[boP('Пересчёты'),'Пересчёты'],[boP('Контроль сроков'),'Сроки хранения']]],
-  ['Касса',[[boP('Правила касс'),'Оплата, расходы и права'],[boP('Кассовые смены'),'Кассовые смены'],[boP('Состояние касс'),'Состояние касс'],[boP('Точки и реквизиты'),'Реквизиты для чека']]],
+  ['Касса',[[boP('Правила касс'),'Оплата, расходы и права'],[boP('Кассовые смены'),'Кассовые смены'],[boP('Состояние касс'),'Состояние касс'],['geo','Место кофейни'],[boP('Точки и реквизиты'),'Реквизиты для чека']]],
   ['Гости',[[boP('Бонусы гостей'),'Бонусы гостей'],[boP('Специальные предложения'),'Акции'],[boP('Гости'),'Список гостей']]],
   ['Зал и доставка',[[boP('Схема зала'),'Схема зала'],[boP('Экраны'),'Экраны'],[boP('Зоны и настройки'),'Доставка'],[boP('Банкеты и резервы'),'Банкеты и резервы']]]];
  return`<h2 class="cd">Управление</h2>${isShop()?`<p class="lbl" style="margin:0 0 12px">Меню и цены присылает центр ${esc(NC.netName||'сети')}. Остальным управляете вы: людей, зарплаты и отчёты вашей точки центр не видит.</p>`:''}<div class="mgr">${L.map(([h,I])=>`<div><b>${h}</b>${I.map(([k,n])=>/^backoffice/.test(k)?`<a href="${k}">${n}</a>`:`<button data-rp="${k}">${n}</button>`).join('')}</div>`).join('')}</div>`}
@@ -274,11 +276,14 @@ async function staffPage(el,k){const cl=SRC==='cloud',C=NPLAN.cloud;el.innerHTML
 /* People, PINs and pay categories (team.js). */
 function teamPage(el){const cl=SRC==='cloud',can=cl&&!!S.team;el.innerHTML=`<h2 class="cd" style="margin-top:0">Сотрудники</h2><p class="lbl" style="margin:0 0 12px">${!cl?'Касса в этом браузере: здесь только просмотр, меняют в «Настройках» кассы.':can?'Изменения касса получает сама, обычно за минуту.':'Чтобы менять отсюда, обновите Nero на главной кассе. Пока только просмотр.'}<span></span></p><div></div>`;
  HUI=NTEAM.mount(el.lastElementChild,{data:()=>NTEAM.queue.view(S),edit:can,shop:isShop(),toast:t=>{const e=el.querySelector('p span');if(e){e.textContent=' · '+t;e.className='pos'}},send:o=>{NTEAM.queue.add({...o,by:'Владелец'})}})}
+/* Where the shop stands: near it a phone may start a shift (place.js). */
+function geoPage(el){const can=SRC==='cloud'&&!!S.geo;el.innerHTML=`<h2 class="cd" style="margin-top:0">Место кофейни</h2><p class="lbl" style="margin:0 0 12px">${can?'Если смену начинают с телефона, сотрудник должен быть рядом с этой точкой. При каждом изменении бот смен пишет владельцу.':SRC==='cloud'?'Чтобы указать место отсюда, обновите Nero на главной кассе.':'Чтобы указать место, войдите в облако.'}</p><div></div>`;
+ if(can){HUI=NPLC.mount(el.lastElementChild,{data:()=>S.geo,edit:true,send:o=>{NPLC.queue.add({...o,by:'Владелец'})}});HUI.refresh()}}
 /* Sales report, receipts and journal (report.js) open instead of the page, in an element of their own: the page behind goes on renewing itself. */
 const monCats=()=>[...new Set([...RL.exps.filter(x=>!PAYOUT.test(x.n)).map(x=>x.n),'Налоги','Другое'])];
 /* Where the pages named in the accounting room (room.js) are here: [report, its part]. */
 const ROOM={'Прибыль и убытки':['mon','pl'],'Движение денег':['mon','cf'],'Кассовая книга':['mon','book'],'Баланс':['bal','bal'],'Задолженность':['bal','debt'],'Зарплата':['pay'],'Документы':['stk','docs'],'Закупочные цены':['stk','buy'],'Пересчёты':['stk','cnt'],'Отчёт о продажах':['rep','items'],'Чеки':['checks']};
-const RPV={team:['Сотрудники','Люди',el=>teamPage(el),1],plan:['График смен','График',el=>staffPage(el,'plan'),1],pay:['Зарплата и авансы','Зарплата',el=>staffPage(el,'pay'),1],rep:['Отчёт о продажах','Продажи',(el,o)=>NREP.mount(el,o)],fc:['Прогноз и закупка','Прогноз',(el,o)=>NFOR.mount(el,{...o,by:'Владелец',edit:SRC==='cloud',plan:async()=>{if(SRC==='cloud')await NPLAN.cloud.take();return staffData()},...(SRC==='cloud'?{}:{load:(a,b,k)=>k==='st'?NSTK.load(a,b):NREP.load(a,b)})})],checks:['Чеки','Чеки',(el,o)=>NREP.checks(el,o)],log:['Журнал действий','Журнал',(el,o)=>NREP.journal(el,o)],stk:['Склад: движение и цены','Склад',(el,o)=>NSTK.mount(el,o)],lbl:['Сроки хранения','Сроки',(el,o)=>NREP.labels(el,{...o,now:()=>S.lab?{at:0,L:S.lab}:null})],
+const RPV={geo:['Место кофейни','Место',el=>geoPage(el),3],team:['Сотрудники','Люди',el=>teamPage(el),1],plan:['График смен','График',el=>staffPage(el,'plan'),1],pay:['Зарплата и авансы','Зарплата',el=>staffPage(el,'pay'),1],rep:['Отчёт о продажах','Продажи',(el,o)=>NREP.mount(el,o)],fc:['Прогноз и закупка','Прогноз',(el,o)=>NFOR.mount(el,{...o,by:'Владелец',edit:SRC==='cloud',plan:async()=>{if(SRC==='cloud')await NPLAN.cloud.take();return staffData()},...(SRC==='cloud'?{}:{load:(a,b,k)=>k==='st'?NSTK.load(a,b):NREP.load(a,b)})})],checks:['Чеки','Чеки',(el,o)=>NREP.checks(el,o)],log:['Журнал действий','Журнал',(el,o)=>NREP.journal(el,o)],stk:['Склад: движение и цены','Склад',(el,o)=>NSTK.mount(el,o)],lbl:['Сроки хранения','Сроки',(el,o)=>NREP.labels(el,{...o,now:()=>S.lab?{at:0,L:S.lab}:null})],
  room:['Бухгалтерия','Всё вместе',(el,o)=>NROOM.mount(el,{...o,shut:()=>S.prd&&S.prd.d,wallet:async()=>{if(SRC==='cloud')await NPLAN.cloud.take();return{pay:staffData()}},waiting:L=>NMON.queue.left(L),has:p=>!!ROOM[p],
   go:(p,m)=>{const [k,t]=ROOM[p],c=NR.bdayKey(Date.now(),RL.cut).slice(0,7);if(t)RPS[k].tab=t;if(k==='bal')RPS.bal.m=m===c?'':m;else if(RPS[k])NROOM.dates(RPS[k],m,c);repOpen(k)},
   ...(SRC==='cloud'?{xls:async m=>NROOM.done(await NACT.save(m,{cut:RL.cut,shut:S.prd&&S.prd.d,wallet:async()=>{await NPLAN.cloud.take();return{data:S,pay:staffData()}}})),write:y=>{Object.assign(RPS.mon,{tab:'book',per:'m0',form:NROOM.form(y,monCats())});repOpen('mon')}}:{load:(a,b,k)=>(k==='st'?NSTK:NMON).load(a,b)})}),2],

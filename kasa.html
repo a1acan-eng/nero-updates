@@ -490,6 +490,7 @@ html.exe .top .logo{pointer-events:none}
 <script src="store.js"></script>
 <script src="cloud.js"></script>
 <script src="link.js"></script>
+<script src="place.js"></script>
 <script src="press.js"></script>
 <script>
 {
@@ -945,7 +946,7 @@ function sumDays(list){const hrs=new Map(),ppl=new Map(),days=new Map(),m0=NR.bm
 function walletSum(){const m=new Date();m.setDate(1);m.setHours(0,0,0,0);const t0=m.getTime()-86400000*31,d0=bdayStart(Date.now()),all=S.sales.filter(x=>x.ts>=t0),now=all.filter(x=>x.ts>=d0),old=all.filter(x=>x.ts<d0);
  /* Past days don't change (a refund is a new record), so they are added up once a day. */
  const sig=[d0,old.length,AB.sales,CLOUDMENU&&CLOUDMENU.version,RULES.cut].join('|');if(DAYC.sig!==sig){DAYC.sig=sig;DAYC.v=sumDays(old)}const A=DAYC.v,B=sumDays(now);
- return{v:2,at:Date.now(),device:window.NC&&NC.device,branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,...(S.hand.length?{hand:handSum()}:{}),staff:staff().map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l,rk:x.role,rate:+x.rate||0,...(x.pc?{pc:x.pc}:NR.catOf(x.cat)===''?{}:{cat:NR.catOf(x.cat)})})),team:{v:1,a:S.teamAck||[]},
+ return{v:2,at:Date.now(),device:window.NC&&NC.device,branch:BRANCH,pay:S.pay,shift:S.shift?{id:S.shift.id,at:S.shift.at,t0:S.shift.t0}:null,...(S.hand.length?{hand:handSum()}:{}),staff:staff().map(x=>({n:x.n,pin:x.pin,role:ROLE[x.role].l,rk:x.role,rate:+x.rate||0,...(x.pc?{pc:x.pc}:NR.catOf(x.cat)===''?{}:{cat:NR.catOf(x.cat)})})),team:{v:1,a:S.teamAck||[]},geo:{...(S.geo||{}),on:NLNK.on(),ok:NLNK.geoOk()},
   work:S.work.filter(w=>w.in>=t0||!w.out).map(wEnd),plan:NPLAN.lean(S.plan),hr:{att:S.hr.att,acc:S.hr.acc,ded:S.hr.ded,ops:S.hr.ops.filter(o=>!o.del&&o.d>=t0),mon:Object.fromEntries(Object.entries(S.hr.mon||{}).sort().slice(-3))},expenses:S.expenses.filter(e=>e.ts>=t0),prd:{d:(S.prd||{}).d||'',t:(S.prd||{}).t||0},med:S.med,cc:S.concepts,ot:S.otypes,lab:(S.labels||[]).slice(-80).map(l=>[l.n,l.ts,l.exp||0,l.by||'',l.rule||'']),
   sales:[...A.ppl,...now.map(x=>({ts:x.ts,by:x.by,bonus:x.bonus||0,bInfo:x.bInfo||0,teamInfo:x.teamInfo||null,team:x.team||null,...(x.g?{g:x.g,gi:x.gi||[]}:{}),cups:x.cups||0,bItems:x.bItems||[],total:x.total,refund:!!x.refund,n:(x.lines||[]).reduce((a,l)=>a+(l.q||0),0)}))],
   hrs:[...A.hrs,...B.hrs],days:[...A.days.filter(d=>!B.days.some(z=>z.d===d.d)),...B.days],
@@ -2114,7 +2115,7 @@ function startAsk(u,back,H){reset();const p=NPLAN.signIn(S.plan,u.n,Date.now()),
  <div class="sbar"><button class="btn2" id="cx">Назад</button>${H?`<button class="btn2" id="hrep">Отчёт смены №${H.sh.id}</button>`:''}<button class="btn" id="stGo">Начать смену</button></div>`;
  open();const no=()=>{if(back)back();else{close();render()}};if(back)onCancel=()=>{};
  $('#sheet').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='cx')no();else if(id==='hrep')handReport(H,u.n);
-  else if(id==='stGo'){if(!clockIn(u.n))return no();if(S.shift)log('clock_in',{by:S.user||u.n,item:u.n});if(window.NLNK)NLNK.start(u,Date.now());
+  else if(id==='stGo'){if(!clockIn(u.n))return no();log('clock_in',{by:S.user||u.n,item:u.n,...(u.bot&&NLNK.tells()?{bot:1}:{})});if(window.NLNK)NLNK.start(u,Date.now());
    const say=`${u.n} на смене с ${tm(Date.now())}`;
    if(back){save();render();back();return toast(say)}
    /* Somebody else is working: the till stays with them, each sells after their own PIN. */
@@ -2143,7 +2144,7 @@ function handDo(D){const sh=S.shift,t=Date.now(),who=S.user,H={sh,by:D.go.includ
  if(custT())drwHand(null,{item:'передача смены',cnt:1,shift:sh.id});log('hand',{item:`№${sh.id}: ${D.go.join(', ')} → ${D.to}`,sum:H.leave});
  S.work.forEach(w=>{if(!w.out&&D.go.includes(w.n))w.hs=sh.id});S.hand.push(H);R=null;
  S.shift={id:(S.shiftN=(S.shiftN||0)+1),by:D.to,cash:H.leave,at:new Date().toLocaleString('ru-RU'),t0:t,bday:NR.bdayKey(t,RULES.cut),stock0:{...S.stock}};S.user=D.to;
- log('shift_open',{sum:H.leave});save();render();reset();
+ log('shift_next',{sum:H.leave});save();render();reset();
  $('#sheet').innerHTML=`<h3>Смена №${sh.id} сдана</h3><p>За кассой: <b>${esc(D.to)}</b>, новая смена №${S.shift.id}.</p><p class="note">${esc(D.go.join(', '))}: заберите деньги, в ящике остаётся ${so(H.leave)}. Отчёт заполните в Nero Wallet на телефоне или здесь: введите свой PIN на экране входа.</p>
  <div class="sbar"><button class="btn2" id="hnow">Заполнить отчёт сейчас</button><button class="btn" id="cx">Готово</button></div>`;open();
  $('#sheet').onclick=e=>{if(e.target.id==='cx'){close();render()}if(e.target.id==='hnow')handReport(H,H.by)}}
@@ -2812,6 +2813,9 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Место кофейни задаёт владелец','Точка на карте и расстояние, с которого можно начать смену с телефона.','Владелец → Управление → Место кофейни',1],
+ ['В группу: кто начал смену','Сообщение уходит, когда человек ввёл PIN и нажал «Начать смену». Передача кассы больше не пишет «смена открыта».','']]],
+['Версия 0.4.63',[
  ['Бот смен узнаёт о кассе сразу','Телефоны сотрудников видят, что касса работает, через несколько секунд.','Ещё → Бот смен']]],
 ['Версия 0.4.62',[
  ['Категории оплаты','Ставки категорий может закрепить центр сети. Ниже точка добавляет свои: почасово или за день, с бонусами или без.','Настройки → Сотрудники и PIN → Категории оплаты'],
@@ -3524,6 +3528,11 @@ async function pullRemoteAck(){if(!MAIN||!window.NC||!NC.place)return;const rows
   if(a.fix&&+a.fix.a&&!x.fix.some(f=>f.ts===a.fix.ts)){x.fix.push({a:+a.fix.a,why:String(a.fix.why||'').slice(0,200),by:String(a.by||'Wallet'),ts:+a.fix.ts||Date.now()});log('shift_fix',{sum:+a.fix.a,comment:`смена №${x.id}: ${a.fix.why||''}`,ok:String(a.by||'')});n++}
   if(a.acc&&!x.acc){x.acc={by:String(a.by||'Wallet'),ts:+a.ts||Date.now()};n++}});save();if(n)toast('Смены: изменения с телефона/офиса')}
 /* Money given out, a bonus or a deduction written in the office or on the owner's phone: into this kasa's books, each once. */
+/* The place of the shop, set on the owner's page (place.js): the newest stays and goes to the hours bot at once. */
+NLNK.geo({get:()=>S.geo&&S.geo.lat!=null?S.geo:null,set:g=>{const p=NPLC.norm(g);if(p){S.geo={...p,at:+g.at||0,by:''};save()}}});
+async function pullRemoteGeo(){if(!MAIN||!window.NC||!NC.place)return;const rows=await NC.remoteEvents('geo_op',S.remoteGeoAt);if(!rows.length)return;let n=0;
+ for(const r of rows){const o=r.payload,p=NPLC.norm(o),at=Math.min(Date.now(),+(o&&o.ts)||0);S.remoteGeoAt=r.received_at;if(!p||!at||S.geo&&S.geo.at>=at)continue;S.geo={...p,at,by:String(o.by||'Владелец').slice(0,40)};n++;log('staff',{by:S.geo.by,item:`место кофейни: ${p.lat}, ${p.lon}, ${p.r} м`})}
+ save();if(n)NLNK.tick().then(()=>repSoon(0))}
 /* People and pay categories changed in the Office or on the owner's phone (team.js). This kasa checks every change, and answers with its summary.
    Not while a window is open: somebody may be changing the same list here. */
 async function pullRemoteTeam(){if(!MAIN||!window.NC||!NC.place||$('#shade').classList.contains('on'))return;const rows=await NC.remoteEvents('staff_op',S.remoteTeamAt);if(!rows.length||$('#shade').classList.contains('on'))return;const A=S.teamAck=S.teamAck||[];let n=0;
@@ -3559,7 +3568,7 @@ async function pullStop(){if(!window.NC||!NC.place||halt)return;const r=await NC
  if(on.length)log('stop_on',{item:on.join(', '),by:'Офис'});if(off.length)log('stop_off',{item:off.join(', '),by:'Офис'});save();render();
  toast([on.length?'Офис поставил на стоп: '+on.join(', '):'',off.length?'Офис вернул в продажу: '+off.join(', '):''].filter(Boolean).join('. '))}
 async function checkMain(claim){if(!window.NC||!NC.place||halt)return;const pid=NC.place.branch_id||NC.place.tenant_id;
- if(S.placeId!==pid){if(S.placeId)['remoteExpAt','remoteOwnAt','remoteSupAt','remoteAckAt','remoteHrAt','remoteTeamAt','teamAck','remoteMonAt','remoteTrAt','supStAt','ostop','prd','remoteDlvAt'].forEach(k=>delete S[k]);if(S.placeId){S.tr={in:[],out:[],seen:[]};S.dlv={L:[],book:{}};S.bq={on:0,L:[],ops:[]};NDLV.cloud.doc=S.dlvs=NDLV.blank();NDLV.cloud.at='';NDLV.cloud.seen=0;dlvPull()}S.placeId=pid;mAt=supAt=osAt=planAt=bookAt='';BOOK=null;evAt=null;setBranch();if(CLOUDMENU&&takeMenu(CLOUDMENU)&&S.user)render()}
+ if(S.placeId!==pid){if(S.placeId)['remoteExpAt','remoteOwnAt','remoteSupAt','remoteAckAt','remoteHrAt','remoteTeamAt','teamAck','remoteGeoAt','geo','remoteMonAt','remoteTrAt','supStAt','ostop','prd','remoteDlvAt'].forEach(k=>delete S[k]);if(S.placeId){S.tr={in:[],out:[],seen:[]};S.dlv={L:[],book:{}};S.bq={on:0,L:[],ops:[]};NDLV.cloud.doc=S.dlvs=NDLV.blank();NDLV.cloud.at='';NDLV.cloud.seen=0;dlvPull()}S.placeId=pid;mAt=supAt=osAt=planAt=bookAt='';BOOK=null;evAt=null;setBranch();if(CLOUDMENU&&takeMenu(CLOUDMENU)&&S.user)render()}
  const r=await NC.getDoc('main',claim?undefined:mAt||undefined);if(r===undefined)return;if(!(r&&r.same)){MREC=r&&r.data||null;mAt=r?r.updated_at:''}
  const now=Date.now(),mine=!!MREC&&MREC.device===NC.device,last=S.sales.at(-1);
  const gone=MREC&&!mine&&now-MREC.at>(MREC.pick?14*86400000:36*3600000)&&S.shift&&last&&last.ts>now-86400000;
@@ -3568,12 +3577,12 @@ async function checkMain(claim){if(!window.NC||!NC.place||halt)return;const pid=
  return setMain(false)}
 async function setMain(on){if(on)for(const [k,f] of [['expense','remoteExpAt'],['supply','remoteSupAt'],['shift_ack','remoteAckAt']])
   if(S[f]===undefined||S.main===false){const t=await NC.newest(k);if(t===undefined)return;S[f]=t}      // take phone events from now on, not the whole past
- if(on)['remoteHrAt','remoteTeamAt','remoteMonAt','remoteTrAt'].forEach(f=>{if(!S[f])S[f]=new Date(Date.now()-40*86400000).toISOString()});                    // these are taken once each, so nothing written before the update is lost
+ if(on)['remoteHrAt','remoteTeamAt','remoteGeoAt','remoteMonAt','remoteTrAt'].forEach(f=>{if(!S[f])S[f]=new Date(Date.now()-40*86400000).toISOString()});                    // these are taken once each, so nothing written before the update is lost
  const ch=MAIN!==on||S.main!==on;MAIN=on;S.main=on;if(ch){save();cloudPill();if(on){pullRemote();repSoon()}}}
 /* Every 15 s only the time of the newest phone event is asked for; the lists are read when it changed, and every 3 minutes in any case. */
 let evAt=null,evFull=0;
-async function pullRemote(){if(!MAIN||!window.NC||!NC.place)return;const t=await NC.lastEvent(['expense','expense_own','supply','shift_ack','hr_op','mon_op','hand_rep','staff_op',...(dlvOn()?['dlv_new','dlv_st']:[]),...(NC.many?NSHP.KINDS:[])]);if(t===undefined||t===evAt&&Date.now()-evFull<180000)return;
- evAt=t;evFull=Date.now();await pullRemoteExp();await pullRemoteSup();await pullRemoteAck();await pullRemoteHr();await pullRemoteMon();await pullRemoteTeam();await pullRemoteHand();await pullRemoteTr();await pullRemoteDlv()}
+async function pullRemote(){if(!MAIN||!window.NC||!NC.place)return;const t=await NC.lastEvent(['expense','expense_own','supply','shift_ack','hr_op','mon_op','hand_rep','staff_op','geo_op',...(dlvOn()?['dlv_new','dlv_st']:[]),...(NC.many?NSHP.KINDS:[])]);if(t===undefined||t===evAt&&Date.now()-evFull<180000)return;
+ evAt=t;evFull=Date.now();await pullRemoteExp();await pullRemoteSup();await pullRemoteAck();await pullRemoteHr();await pullRemoteMon();await pullRemoteTeam();await pullRemoteGeo();await pullRemoteHand();await pullRemoteTr();await pullRemoteDlv()}
 const mainTick=()=>checkMain(S.claimMain).then(()=>{if(MAIN&&S.claimMain){delete S.claimMain;save()}});/* The branches of the business: rarely, they change once a year. */
 const listTick=()=>{if(window.NC&&NC.place&&!halt)NC.places(true)};setTimeout(listTick,4000);setInterval(listTick,216e5);
 setTimeout(()=>mainTick().then(pullSupply).then(pullStop).then(pullPlan).then(planRun),2500);setInterval(mainTick,60000);setInterval(pullPlan,180000);setInterval(pullRemote,15000);setInterval(()=>pullSupply().then(pullStop),60000);setInterval(()=>repSoon(0),REP.GAP);
