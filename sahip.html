@@ -134,8 +134,16 @@ const D=86400000;
 /* Months run from the business-day cutoff (05:00 by default): a night sale on the 1st at 02:00 still belongs to last month. */
 const range=o=>{const a=NR.bmonth(Date.now(),RL.cut,o),b=NR.bmonth(Date.now(),RL.cut,o-1);return [a,Math.min(b,Date.now()+1),new Date(a)]};
 let mo=0;
-async function pull(){if(!window.NC||!NC.place)return;const r=await NC.walletGet(SRC==='cloud'&&!cErr?SAT:null);if(r&&r.same)return;
- if(!r||!r.data){const e=NC.error||'Касса ещё не отправила данные: войдите в облако на кассе';if(e!==cErr){cErr=e;view()}return}
+/* The last summary seen on this device stands here at once, with its time, while a newer one is on the way. Kept for the branch it belongs to. */
+const KEEP='nero-own-snap',mine=()=>[NC.place.email,NC.place.tenant_id,NC.place.branch_id].join('|');
+/* One request at a time. busy: on its way, slow: for longer than 8 s. After 45 s it is given up and asked again. */
+const PQ={busy:false,slow:false,t:0,old:false};
+async function pull(){if(!window.NC||!NC.place||PQ.busy)return;PQ.busy=true;clearTimeout(PQ.t);const late=setTimeout(()=>{PQ.slow=true;if(!typing())view()},8000);let end,r;
+ try{r=await Promise.race([NC.walletGet(SRC==='cloud'&&(PQ.old||!cErr)?SAT:null),new Promise(f=>end=setTimeout(f,45000,{late:1}))])}catch(e){r={err:1}}
+ clearTimeout(late);clearTimeout(end);const said=PQ.slow||PQ.old||cErr;PQ.busy=PQ.slow=false;
+ if(r&&r.same){PQ.old=false;cErr='';if(said&&!typing())view();return}
+ if(!r||!r.data){const e=r&&(r.late||r.err)?'Облако сейчас отвечает слишком долго. Пробуем ещё раз':/fetch|network|load failed/i.test(NC.error||'')?'Нет связи с облаком. Пробуем ещё раз':NC.error||'Касса ещё не отправила данные: войдите в облако на кассе';PQ.t=setTimeout(()=>{if(!document.hidden)pull()},15000);if(e!==cErr||said){cErr=e;if(!typing())view()}return}
+ PQ.old=false;try{localStorage.setItem(KEEP,JSON.stringify({k:mine(),at:r.updated_at,data:r.data}))}catch(e){try{localStorage.removeItem(KEEP)}catch(x){}}
  cErr='';const first=SRC!=='cloud';SRC='cloud';SAT=r.updated_at;const th=r.data.theme;norm(r.data);if(th)S.theme=th;if(first&&!has(0)&&has(1))mo=1;if(HUI)HUI.refresh();
  mnGet();if(!typing())view();door();const q=NC.hq;NC.net().then(h=>{if(h!==q&&!typing())view()}).catch(()=>{})}
 /* sahip.html#room opens the accounting room as soon as there is something to show. */
@@ -210,14 +218,18 @@ function staffTable(c){const old=Object.entries(c.st).sort((a,b)=>b[1].pay-a[1].
   ${R.length>1?`<tr><td><b>Итого</b><div class="lbl os">${Math.round(t('h'))} ч</div></td><td class="n hs">${Math.round(t('h'))}</td><td class="n">${f(t('sum'))}</td><td class="n">${t('adv')+t('paid')?f(t('adv')+t('paid')):'—'}</td><td class="n"><b>${f(t('end'))}</b></td></tr>`:''}</tbody></table>`}
 /* Everything the owner runs, in one place: people here on this page, the rest in the Office of the same business. */
 const boP=t=>'backoffice.html#p='+encodeURIComponent(t),isShop=()=>!!(window.NC&&NC.place&&NC.hq===false);
-function mgrView(){const L=[['Люди',[['team','Сотрудники и категории оплаты'],['plan','График смен'],['pay','Зарплата и авансы'],[boP('Медкнижки'),'Медкнижки']]],
+function mgrView(off){const L=[['Люди',[['team','Сотрудники и категории оплаты'],['plan','График смен'],['pay','Зарплата и авансы'],[boP('Медкнижки'),'Медкнижки']]],
   ['Меню',[['backoffice.html#v=dishes',isShop()?'Меню центра и свои блюда':'Блюда и цены'],['backoffice.html#v=stop','Стоп-лист'],['backoffice.html#v=plist','Прайс-лист и ценники']]],
   ['Склад',[[boP('Остатки'),'Остатки'],[boP('Что закупить'),'Что закупить'],[boP('Пересчёты'),'Пересчёты'],[boP('Контроль сроков'),'Сроки хранения']]],
   ['Касса',[[boP('Правила касс'),'Оплата, расходы и права'],[boP('Кассовые смены'),'Кассовые смены'],[boP('Состояние касс'),'Состояние касс'],['geo','Место кофейни'],[boP('Точки и реквизиты'),'Реквизиты для чека']]],
   ['Гости',[[boP('Бонусы гостей'),'Бонусы гостей'],[boP('Специальные предложения'),'Акции'],[boP('Гости'),'Список гостей']]],
   ['Зал и доставка',[[boP('Схема зала'),'Схема зала'],[boP('Экраны'),'Экраны'],[boP('Зоны и настройки'),'Доставка'],[boP('Банкеты и резервы'),'Банкеты и резервы']]]];
- return`<h2 class="cd">Управление</h2>${isShop()?`<p class="lbl" style="margin:0 0 12px">Меню и цены присылает центр ${esc(NC.netName||'сети')}. Остальным управляете вы: людей, зарплаты и отчёты вашей точки центр не видит.</p>`:''}<div class="mgr">${L.map(([h,I])=>`<div><b>${h}</b>${I.map(([k,n])=>/^backoffice/.test(k)?`<a href="${k}">${n}</a>`:`<button data-rp="${k}">${n}</button>`).join('')}</div>`).join('')}</div>`}
-function view(){
+ return`<h2 class="cd">Управление</h2>${isShop()?`<p class="lbl" style="margin:0 0 12px">Меню и цены присылает центр ${esc(NC.netName||'сети')}. Остальным управляете вы: людей, зарплаты и отчёты вашей точки центр не видит.</p>`:''}<div class="mgr">${L.map(([h,I])=>`<div><b>${h}</b>${I.filter(x=>!off||/^backoffice/.test(x[0])).map(([k,n])=>/^backoffice/.test(k)?`<a href="${k}">${n}</a>`:`<button data-rp="${k}">${n}</button>`).join('')}</div>`).join('')}</div>`}
+/* Signed in, but the numbers are not here yet: no invented ones in their place. */
+function waitView(){$('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a><a class="cd mark" href="index.html">Nero <b>Владелец</b></a>${shopTag()}<span class="sp"></span></header>
+ <section class="card" id="wait" aria-live="polite"><b style="font-size:20px">${cErr?'Пока нет данных кассы':'Загружаем данные кассы…'}</b><p class="lbl" style="margin:6px 0 0">${cErr?esc(cErr):PQ.slow?'Облако сейчас отвечает медленно. Ничего нажимать не нужно: цифры появятся сами.':'Обычно это несколько секунд.'}</p>
+ <p style="margin:14px 0 0"><button class="chip" id="rf" style="padding:8px 14px">Обновить</button> <button class="chip" id="so" style="padding:8px 14px;margin-left:4px">Выйти</button></p></section>${mgrView(true)}`}
+function view(){if(!SRC&&window.NC&&NC.place)return waitView();
  const c=calc(),M=c.ad.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
  const max=Math.max(c.rev,1),w=v=>Math.max(0,v)/max*100;
  /* What is taken away between gross and net profit; a minus here is money that was found, not lost. */
@@ -235,8 +247,8 @@ function view(){
  $('#app').innerHTML=`<header><a class="home" href="index.html">← Nero</a><a class="cd mark" href="index.html">Nero <b>Владелец</b></a>${shopTag()}<span class="sp"></span>
   <div class="seg">${[[0,'Этот месяц'],[1,'Прошлый месяц']].map(([k,n])=>`<button class="${mo===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div></header>
  ${c.demo?'<span class="demo">Пример: это не ваши цифры</span>':''}
- ${SRC==='cloud'?`<p class="note" style="margin:0 0 12px">Данные кассы на ${new Date(SAT).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${cErr?' · <span style="color:var(--out)">'+esc(cErr)+'</span>':''} · <button class="chip" id="rf">Обновить</button> <button class="chip" id="so" style="margin-left:4px">Выйти</button></p>`
-  :window.NC&&NC.place?`<p class="note" style="margin:0 0 12px">${cErr?'<span style="color:var(--out)">'+esc(cErr)+'</span>':'Загружаем данные кассы…'} <button class="chip" id="rf">Обновить</button> <button class="chip" id="so" style="margin-left:4px">Выйти</button></p>`
+ ${SRC==='cloud'?`<p class="note" style="margin:0 0 12px">Данные кассы на ${new Date(SAT).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${cErr?' · <span style="color:var(--out)">'+esc(cErr)+'</span>':PQ.slow?' · облако отвечает медленно, обновляем…':PQ.old?' · обновляем…':''} · <button class="chip" id="rf">Обновить</button> <button class="chip" id="so" style="margin-left:4px">Выйти</button></p>`
+  :window.NC&&NC.place?`<p class="note" style="margin:0 0 12px">${cErr?'<span style="color:var(--out)">'+esc(cErr)+'</span>':PQ.slow?'Облако отвечает медленно, загружаем…':'Загружаем данные кассы…'} <button class="chip" id="rf">Обновить</button> <button class="chip" id="so" style="margin-left:4px">Выйти</button></p>`
   :`<section class="card" style="margin-bottom:16px"><b>Войдите, чтобы увидеть свою точку</b><p class="lbl" style="margin:4px 0 10px">Почта и пароль заведения, те же, что на кассе в «Облаке». Один раз на этом устройстве.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="le" type="email" placeholder="почта" autocomplete="username" style="flex:1 1 200px"><input class="inp" id="lp" type="password" placeholder="пароль" autocomplete="current-password" style="flex:1 1 160px"><button class="btn" id="lgo" style="margin:0">Войти</button></div><p class="note" id="lerr" style="color:var(--out)"></p></section>`}
  ${many()&&SH.L?'<section class="card" style="margin-bottom:16px"><div id="shs"></div></section>':''}
@@ -334,10 +346,11 @@ $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.dataset.of){const [ts,am]=b.dataset.of.split('|').map(Number);if(OE.sure!==ts){OE.sure=ts;return view()}const x=S.expenses.concat(OWN).find(z=>z.ts===ts&&z.amount===am);if(x)ownAdd({ts:ts+1,by:'Владелец',shift:null,own:1,cat:x.cat,note:'отмена: '+(x.note||so(x.amount)),amount:-x.amount,from:'owner',rev:ts,...(x.acc?{acc:x.acc}:{}),...(x.id?{id:x.id}:{})});OE.sure=0;return view()}
  if(b.dataset.m){mo=+b.dataset.m;view()}
  if(b.id==='rf'){pull();mnGet(true);shGet(true)}
- if(b.id==='so'){(async()=>{await NC.signOut();SRC='';norm(null);location.reload()})();return}
+ if(b.id==='so'){(async()=>{await NC.signOut();localStorage.removeItem(KEEP);SRC='';norm(null);location.reload()})();return}
  if(b.id==='lgo'){const em=$('#le').value,pw=$('#lp').value;if(!em||!pw){$('#lerr').textContent='Введите почту и пароль';return}b.disabled=true;
   NC.signIn(em,pw).then(()=>{view();shGet(true);return pull()}).catch(x=>{b.disabled=false;$('#lerr').textContent=x.message==='Invalid login credentials'?'Неверная почта или пароль':x.message});return}
  if(b.id==='cp'){const t=$('#app').dataset.rep;navigator.clipboard?.writeText(t).then(()=>{b.textContent='Скопировано'},()=>{b.textContent='Не удалось скопировать'})}});
+if(!SRC&&window.NC&&NC.place)try{const o=JSON.parse(localStorage.getItem(KEEP)||'null');if(o&&o.k===mine()&&o.data){SRC='cloud';SAT=o.at;PQ.old=true;const th=o.data.theme;norm(o.data);if(th)S.theme=th;if(!has(0)&&has(1))mo=1}}catch(e){}
 view();door();pull();mnGet();shGet();setInterval(()=>{if(document.hidden)return;pull();mnGet();shGet();if(HUI&&SRC==='cloud')NPLAN.cloud.take();if(MUI&&SRC==='cloud'&&!RPS.mon.form&&NMON.queue.all().length)MUI.reload()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 if(SRC==='local'&&window.NST){const T=local();NST.hydrate(T,62).then(()=>{if(SRC==='local'){norm(T);if(!has(0)&&has(1))mo=1;view();mnGet(true)}})}
 }

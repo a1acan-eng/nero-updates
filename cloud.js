@@ -33,12 +33,13 @@ window.NC=(()=>{
  /* Sign-in lost (session ended on the server or was removed): say so plainly instead of the table error an anonymous request gets. */
  const SIGNIN_MSG='Вход в облако закончился. Нажмите «Выйти» и войдите снова: продажи ждут в кассе и уйдут после входа.';
  const gone=()=>{state='signin';lastErr=SIGNIN_MSG};
- const live=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(session)return true}catch(e){}if(place){gone();emit()}return false};
- /* Saving a sign-in wakes the other windows even when it is the same one (expires_in counts down): answering that would wake this one again,
-    once a second for as long as two windows are open. Only a new token is taken. */
- let tok='';if(sb)sb.auth.onAuthStateChange((ev,ses)=>{if(ses)tok=ses.access_token;if(ev==='SIGNED_OUT'&&place){gone();emit()}});
- if(sb)addEventListener('storage',e=>{if(e.key!=='nero-auth'||!e.newValue)return;const t=authRaw();
-  if(t&&t.access_token&&t.refresh_token&&t.access_token!==tok)tok=t.access_token,sb.auth.setSession({access_token:t.access_token,refresh_token:t.refresh_token}).then(()=>{if(state==='error')flush()}).catch(()=>{})});
+ /* A slow cloud is not a lost sign-in: while one is still kept here (a refused one is removed by the library), only this request fails. */
+ const SLOW_MSG='Облако сейчас отвечает слишком долго',late=()=>{if(!authRaw())return false;lastErr=SLOW_MSG;return true};
+ const live=async()=>{try{const {data:{session}}=await sb.auth.getSession();if(session)return true}catch(e){}if(place&&!late()){gone();emit()}return false};
+ /* The library reads the sign-in from 'nero-auth' before every request, so a renewed one of another window is used by itself. Never save it again here
+    (setSession): that wakes the other windows, which save theirs, and with a slow cloud this went on without end (170 000 requests in one hour). */
+ if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&place){gone();emit()}});
+ if(sb)addEventListener('storage',e=>{if(e.key==='nero-auth'&&e.newValue&&state==='error')soon()});
  /* The outbox is parsed again only when it changed (another window may write it too). */
  let obRaw=null,obArr=[];
  /* Another window moved this browser to another branch: a page that stayed open would go on writing into the old one. */
@@ -59,7 +60,7 @@ window.NC=(()=>{
  async function flush(again){let retry=false;
   if(busy||!sb||!place)return;if(navigator.onLine===false){state='offline';emit();return}
   busy=true;try{
-   const {data:{session}}=await sb.auth.getSession();if(!session){gone();return}
+   const {data:{session}}=await sb.auth.getSession();if(!session){if(late())state='error';else gone();return}
    for(let round=0;round<20;round++){await onDisk();const o=outbox();if(!o.length)break;const part=o.slice(0,100);
     const rows=part.map(({tenant_id:t,branch_id:b,...e})=>({device,...e,tenant_id:place.tenant_id,branch_id:t===place.tenant_id&&b?b:place.branch_id}));
     const {error}=await sb.from('device_events').upsert(rows,{onConflict:'client_id',ignoreDuplicates:true});
