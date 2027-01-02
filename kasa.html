@@ -522,15 +522,14 @@ const pr2=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
    Nero has no fiscal module yet: the second slip says so in its fiscal block and never invents FM number, fiscal sign or QR. */
 const nf=n=>Math.round(n).toLocaleString('ru-RU').replace(/[\s  ,]/g,' ');
 const CASH='Наличные',PAYLONG={Humo:'Карта Humo',Uzcard:'Карта Узкард / Uzcard','Visa / MC':'Карта Visa / Mastercard','Yagona QR':'QR Yagona',Click:'Click',Payme:'Payme'};
-/* Sale line -> printed rows: dish (with size) and each modifier on its own row, priced modifiers with their own sum, like iiko. */
+/* Sale line -> printed rows: dish (with size) and each modifier on its own row, priced modifiers with their own sum, like iiko. The comment is for the barista: never on the guest's paper. */
 function rcRows(l){const p=P.find(x=>x.id===l.pid),q=l.q;
  if(p&&l.sel&&p.pr[l.size]!=null){const rows=[{n:p.n+(l.size&&l.size!=='x'&&SZ[l.size]?` (${SZ[l.size].l})`:''),q,u:p.pr[l.size],mx:p.mxik||''}];
   p.g.forEach(gid=>{const g=GR[gid];if(!g)return;(l.sel[gid]||[]).forEach(oid=>{const o=g.opts.find(x=>x.id===oid);if(!o)return;
    const first=g.n.split(' ')[0].toLowerCase(),nm=o.n.toLowerCase().includes(first)||/^\d/.test(g.n)?o.n:g.n+' '+o.n.toLowerCase();
    rows.push({n:nm,q,u:o.p||0,mx:o.mxik||'',mod:1})})});
-  if(l.note)rows.push({n:`“${l.note}”`,q,u:0,mod:1,cm:1});
   if(rows.reduce((a,r)=>a+r.u,0)===l.p)return rows}
- return [{n:l.n,q,u:l.p,mx:p?.mxik||''},...(l.desc?[{n:l.desc,q,u:0,mod:1}]:[])]}
+ const d=lineParts(l).m.join(' · ');return [{n:l.n,q,u:l.p,mx:p?.mxik||''},...(d?[{n:d,q,u:0,mod:1}]:[])]}
 const dtf=(ts,sec)=>{const d=new Date(ts),z=x=>String(x).padStart(2,'0');return{d:`${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()}`,t:`${z(d.getHours())}:${z(d.getMinutes())}${sec?':'+z(d.getSeconds()):''}`}};
 const needFisc=s=>!s.refund&&S.prn.fisc!=='off'&&(S.prn.fisc==='all'||(s.parts||[{m:s.m}]).some(p=>p.m!==CASH));
 /* Until the fiscal module is here a sale paid by Yagona QR gives no paper by itself; «Пробный чек» prints one by hand (copy==='try'), marked as a trial. */
@@ -574,7 +573,7 @@ function sumWords(n){n=Math.round(Math.abs(n));if(!n)return 'Ноль сум';
  const w=out.join(' ').replace(/\s+/g,' ').trim();return w[0].toUpperCase()+w.slice(1)+' сум'}
 /* «Товарный чек» like iiko: each row «q шт x price sum», modifiers indented, count of rows, sum in words, «Отпустил» with a signature line. */
 function tovSlip(s,copy){const P=S.prn,D=dtf(s.ts),st='<div class="st">'+'*'.repeat(60)+'</div>',dl='<div class="st">'+'-'.repeat(80)+'</div>',head=P.head||'Caffelito';
- const rows=(s.lines||[]).flatMap(l=>{const p=P_(l.pid),u=p&&Object.keys(p.pr).some(k=>k!=='x')?'порц':'шт';return rcRows(l).filter(r=>!r.cm).map(r=>({...r,un:r.mod?'порц':u}))}),
+ const rows=(s.lines||[]).flatMap(l=>{const p=P_(l.pid),u=p&&Object.keys(p.pr).some(k=>k!=='x')?'порц':'шт';return rcRows(l).map(r=>({...r,un:r.mod?'порц':u}))}),
   sh=(S.shifts||[]).find(x=>x.id===s.shift)||(S.shift&&S.shift.id===s.shift?S.shift:null);
  return `${st}<div>${esc(head)}</div>${P.org?`<div>----- ${esc(P.org)}</div>`:''}<div>ИНН${P.inn?' '+esc(P.inn):''}</div>${st}
  <div class="tt">ТОВАРНЫЙ ЧЕК${cpT(copy)}</div>
@@ -2849,6 +2848,8 @@ function rulesSheet(){const E=JSON.parse(JSON.stringify(RULES)),ro=OFFICERULES;c
   else if(b.id==='ok'){S.rules=NR.norm(E);applyRules();log('staff',{item:'правила кассы'});save();toast('Правила сохранены');setSheet();render()}}}
 /* Short entries, newest on top: what it is, one line about it, where it stands. 1 at the end: only people who can see that section get the entry. */
 const NEWS=[['Новое',[
+ ['Комментарий не печатается на чеке','«Без сахара» и другие комментарии видны на экране, на баре и в «Чеках», но на чек гостя больше не выходят.','']]],
+['Версия 0.4.76',[
  ['Кнопки готовых комментариев видны сразу','«+ В готовые» зелёная, «Убрать лишние» красная: их не спутать с самими комментариями.','Строка заказа → комментарий']]],
 ['Версия 0.4.75',[
  ['Заказ из Nero сразу на складе','Заказ товаров с телефона теперь в одном месте, в разделе «Заказ» в Nero. Касса сама передаёт его на склад центра, в нужных единицах.','']]],
