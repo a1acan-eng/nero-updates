@@ -98,5 +98,5 @@ window.NKASA=(()=>{
   if(k==='hgo'){if(f.cash==='')return A.say('Сначала посчитайте наличные','red');if(!send('hand',{id:h.id,cut:h.cut,left:f.left,lt:f.lt,cash:f.cash,pay:f.pay||0,exp:f.exp.filter(x=>+x.a)}))return;f.sent=Date.now()}hPut(f);draw()});
  /* For the phone app: the back button, and whether the page has come up. */
  const back=()=>{if(!A)return false;const s=A.state;if(s.stack&&s.stack.length||s.view==='settings'&&s.setSec){A.back();return true}return false};
- return{sync,open,back,rest,info,up:()=>!!A,title:()=>TT[sub]||TT.bonus,inApp}
+ return{sync,open,back,rest,info,up:()=>!!A,idle:()=>!!A&&!A.state.edit&&!A.state.panel&&!A.state.stack.length&&!Object.keys(A.state.order||{}).length&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''),title:()=>TT[sub]||TT.bonus,inApp}
 })();

@@ -42,20 +42,25 @@ window.NAPP=(()=>{
  const hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
  const own=()=>fetch('app-files.json',{cache:'no-store'}).then(r=>r.json());
  const NEXT='nero-app-next',DIR='ionic_built_snapshots/';
- let upd='';
+ /* Asked at the start, when the app comes back to the front, and every two minutes while it is open: a weak connection or a web that still gives the older file is made good by the next turn. What was taken already is not taken again. */
+ const got=new Map(),net=async(u,ms)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),ms);try{const r=await fetch(u,{cache:'no-store',signal:a.signal});return r.ok?await r.blob():null}finally{clearTimeout(t)}};
+ const next=()=>{try{return JSON.parse(get(NEXT)).v}catch(e){return''}},tried=v=>{const[x,n]=get(TRY).split(' ');return x===v?+(n||3):0};
+ const tell=()=>{if(page!=='index.html'&&!told){told=true;bar('Новая версия Nero готова','Обновить',()=>location.replace('index.html'))}};
+ let upd='',told=false;
  async function update(){if(!native||upd==='busy')return;upd='busy';try{
-   const [mine,r,info]=await Promise.all([own(),fetch(WEB+'app-files.json?'+Date.now(),{cache:'no-store'}),call('App','getInfo')]);if(!r.ok)return;const web=await r.json();
-   if(!web||!/^[0-9a-f]{12}$/.test(web.v)||web.v===mine.v||!(web.at>mine.at)||get(TRY)===web.v)return;
+   const [mine,r,info]=await Promise.all([own(),net(WEB+'app-files.json?'+Date.now(),2e4),call('App','getInfo')]);if(!r)return;const web=JSON.parse(await r.text());
+   if(!web||!/^[0-9a-f]{12}$/.test(web.v)||web.v===mine.v||!(web.at>mine.at)||tried(web.v)>2)return;
+   if(next()===web.v)return tell();
    if(web.min>+info.build){if(get('nero-app-old')!==web.v)bar('Вышла новая версия Nero для телефона',...(os==='android'?['Скачать',()=>{set('nero-app-old',web.v);window.open('https://github.com/a1acan-eng/nero-updates/releases/download/phone/Nero.apk','_blank')}]:[]));return}
    const d=DIR+web.v;let last='';
    for(const [f,h] of Object.entries(web.files)){if(!/^[\w.-]+(\/[\w.-]+)*$/.test(f)||f.includes('..'))return;
-    const x=await fetch(mine.files[f]===h?f:WEB+f+'?'+h,{cache:'no-store'});if(!x.ok)return;const b=await x.blob();if(await hex(await b.arrayBuffer())!==h)return;
+    const b=got.get(h)||await net(mine.files[f]===h?f:WEB+f+'?'+h,12e4);if(!b||!got.has(h)&&await hex(await b.arrayBuffer())!==h)return;if(mine.files[f]!==h)got.set(h,b);
     last=(await call('Filesystem','writeFile',{path:d+'/'+f,data:await b64(b),directory:'LIBRARY_NO_CLOUD',recursive:true})).uri}
    await call('Filesystem','writeFile',{path:d+'/app-files.json',data:await b64(new Blob([JSON.stringify(web)])),directory:'LIBRARY_NO_CLOUD',recursive:true});
-   if(last){set(NEXT,JSON.stringify({v:web.v}));if(page!=='index.html')bar('Новая версия Nero готова','Обновить',()=>location.replace('index.html'))}
+   if(last){set(NEXT,JSON.stringify({v:web.v}));got.clear();told=false;tell()}
   }catch(e){/* no internet: next time */}finally{upd=''}}
- /* At a start: are newer pages waiting? They are tried once. → true when the phone is about to open them. */
- async function swap(){const n=native&&get(NEXT);if(!n)return false;set(NEXT,'');try{const {v}=JSON.parse(n);if((await own()).v===v||get(TRY)===v)return false;set(TRY,v);
+ /* At a start: are newer pages waiting? They are tried three times. → true when the phone is about to open them. */
+ async function swap(){const n=native&&get(NEXT);if(!n)return false;set(NEXT,'');try{const {v}=JSON.parse(n);if((await own()).v===v||tried(v)>2)return false;set(TRY,v+' '+(tried(v)+1));
    const {uri}=await call('Filesystem','getUri',{path:DIR+v,directory:'LIBRARY_NO_CLOUD'});await call('WebView','setServerBasePath',{path:decodeURIComponent(uri.replace(/^file:\/\//,''))});return true}catch(e){return false}}
  /* The page stands: keep these pages for the next starts, and throw away the older ones. */
  async function keep(){if(!native)return;try{const {path}=await call('WebView','getServerBasePath');if(!path.includes('ionic_built_snapshots'))return;await call('WebView','persistServerBasePath');
@@ -79,7 +84,11 @@ window.NAPP=(()=>{
   /* The owner page shows an example to who is not signed in; in the app the start page asks for the sign-in. */
   if(page==='sahip.html'&&window.NC&&!NC.place)return location.replace('index.html#owner');
   if(page==='sahip.html')document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.home[href="index.html"]');if(a){e.preventDefault();location.replace('index.html#menu')}});
-  if(page!=='index.html')setTimeout(()=>{const a=document.getElementById(page==='nero.html'?'dc-root':'app')||document.body;if(a.textContent.trim().length>5&&(page!=='nero.html'||window.NKASA&&NKASA.up()))keep()},page==='nero.html'?6000:3000);
-  setTimeout(update,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(update,3000)})});
+  /* A slow tablet needs longer until the page stands: looked at again for a minute. */
+  const stands=n=>{const a=document.getElementById(page==='nero.html'?'dc-root':'app')||document.body;if(a.textContent.trim().length>5&&(page!=='nero.html'||window.NKASA&&NKASA.up()))keep();else if(n)setTimeout(()=>stands(n-1),2000)};
+  if(page!=='index.html')setTimeout(()=>stands(30),page==='nero.html'?6000:3000);
+  /* Back after more than a minute, nothing begun on the page, newer pages ready: they come by themselves, without a press. */
+  let away=0;setTimeout(update,6000);setInterval(()=>{if(!document.hidden)update()},12e4);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){away=Date.now();return}if(away&&Date.now()-away>6e4&&next()&&page==='nero.html'&&window.NKASA&&NKASA.idle&&NKASA.idle())return location.replace('index.html');setTimeout(update,3000)})});
  return{native,os,call,role,setRole:r=>set(ROLE,r),get,set,KEY,BOT,device,login,ticket,save,bar,back,update,swap,out,own};
 })();
